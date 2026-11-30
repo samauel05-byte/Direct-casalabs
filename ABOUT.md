@@ -43,6 +43,7 @@
 - **Cobros envía el correo con su propio usuario**: mismo servidor SMTP de Direct, pero con una cuenta propia de Cobros (`COBROS_SMTP_USER` / `COBROS_SMTP_PASS`), separada de `soporte@saveconsult.net` que usan las licencias y el Monitor. Si no está configurada, Cobros no envía (nunca usa el correo compartido) y lo avisa en pantalla.
 - **Cobros: formulario de planes más claro**: el calendario dice «se cobra el día 25 de cada mes y se paga hasta el día 5 del mes siguiente», con un ejemplo de fechas que cambia al editar; lo técnico quedó en «Opciones avanzadas».
 - **CAMI: el RNC de una persona ya no trae su empresa**: al escribir el RNC de YURY traía AVANTSA, porque la cédula de YURY está guardada en AVANTSA. Ahora gana el RNC exacto.
+- **Cobros: el día 25 te dice si pagaron**: al crearse el cobro nuevo del mes, te llega a info@casalabs.com.do un correo «¿Pagó Save?» con el estado de los cobros anteriores (pagado, pendiente o vencido sin pagar).
 - **Direct: los accesos nuevos aparecen al recargar**: si a alguien le activan un módulo (como Cobros) mientras tiene Direct abierto, le aparece al recargar la página; ya no hace falta cerrar sesión y volver a entrar.
 - **Cobros: errores de PayPal más claros**: cuando PayPal rechaza crear el enlace de pago, el historial del plan ahora dice el motivo exacto, no solo «422».
 - **Cobros: avisos de administración a info@casalabs.com.do**: el plan de Save y los planes nuevos mandan a ese buzón cada creación de cobro, pago y corte.

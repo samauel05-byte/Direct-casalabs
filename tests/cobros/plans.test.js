@@ -325,3 +325,10 @@ test('Direct vuelve a leer los permisos al restaurar la sesión (un acceso nuevo
   assert.ok(ui.indexOf('await syncPermissions();') > ui.indexOf('refreshSession();') || ui.includes('await syncPermissions();'));
   assert.match(ui, /access_cobros/);
 });
+
+test('El día del cobro nuevo se envía al administrador un resumen de si el cliente pagó lo anterior', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../lib/cobros/api.js'), 'utf8');
+  assert.match(src, /async function planPaymentDigest\(plan, client, current\)/);
+  assert.ok(src.indexOf('await planPaymentDigest(plan, client, data);') > src.indexOf("'invoice_created'"));
+  assert.match(src, /NO PAGADO/); assert.match(src, /pagó todo lo anterior/);
+});

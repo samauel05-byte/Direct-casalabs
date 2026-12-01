@@ -248,6 +248,8 @@ Contraseña del usuario (solo en memoria del navegador)
 
 **NALA — TXT del 606:** `SCHEMAS['606']` marca `isr_retenido` («Monto Retención Renta») con `alwaysWrite`: `cellText` lo escribe siempre (`0.00` sin retención) e ignora el estilo aprendido (`blank_zero`), porque la DGII rechaza el archivo con «Retencion Renta:(), Numero NO válido» cuando va vacío. El 607 no cambia.
 
+**CAMI — «Ventas adicionales no incluidas en los archivos» en blanco por análisis:** los ocho campos manuales (`in-b02-*` e `in-sale-*`) arrancan vacíos (antes `0`) y `syncAnalysisKey()` en `public/cami/itbis-web.html` los vacía (`clearExtraSales`) cuando cambia el RNC o el período, también al traer de NALA, para no arrastrar montos de un análisis al siguiente. Si el RNC y el período no cambian, no se borra lo digitado.
+
 **CAMI ← NALA — RNC exacto antes que cédula:** si el RNC escrito coincide con el RNC de una empresa y con la cédula de otra (p. ej. la persona física y su EIRL), se usa la del RNC exacto (`lib/cami-nala.js` y `lib/nala/fiscal-summary.js`); la cédula solo se usa si no hay ninguna con ese RNC.
 
 **CAMI ← NALA (autollenado)**: `GET /api/ir2/resumen?tipo=cami-nala&rnc=&periodo=AAAAMM` (`lib/cami-nala.js`, mismo permiso de CAMI/NALA y tenant; respeta `nala_member_clients`) devuelve, por formato, las filas **aprobadas** de `nala_invoices` armadas con `formats.buildSnapshot` y las etiquetas oficiales de la DGII (`headers` + `rows`), los pendientes, el resumen de consumo B02/E32 (<RD$250.000) y los e-CF excluidos del 607. `public/cami/itbis-web.html` (`loadFromNala`) lo pasa por `process606`/`process607` como si fuera un archivo (marca `fromNala`), sin pisar archivos subidos a mano salvo con el botón «Traer de NALA». Pruebas: `tests/cami/nala-source.test.js`.

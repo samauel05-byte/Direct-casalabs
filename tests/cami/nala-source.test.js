@@ -71,3 +71,12 @@ test('el RNC exacto gana sobre una cédula igual en otra empresa (YURY vs. AVANT
   DATA.direct_clients = [DATA.direct_clients[0]];
   assert.strictEqual((await run(sess, { rnc: '00118598119', periodo: '202609' })).body.client.legal_name, 'AVANTSA EIRL');
 });
+
+test('«Ventas adicionales» de CAMI arranca en blanco y se vacía al cambiar de empresa o período', () => {
+  const html = require('fs').readFileSync(path.join(root, 'public/cami/itbis-web.html'), 'utf8');
+  for (const id of ['in-b02-count', 'in-b02-taxable', 'in-b02-exempt', 'in-b02-itbis', 'in-sale-cash', 'in-sale-transfer', 'in-sale-credit', 'in-sale-other'])
+    assert.match(html, new RegExp(`id="${id}"[^>]*value=""`));
+  assert.match(html, /function clearExtraSales\(\)/);
+  assert.match(html, /function syncAnalysisKey\(\)/);
+  assert.match(html, /addEventListener\('change',\(\)=>\{ syncAnalysisKey\(\); scheduleNala\(\); \}\)/);
+});

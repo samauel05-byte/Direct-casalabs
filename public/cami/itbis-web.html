@@ -901,35 +901,35 @@ tbody tr:nth-child(even){background:var(--surface-2);}
       <div class="manual-grid">
         <div class="field-grp">
           <label class="field-lbl" for="in-b02-count">Cantidad de facturas B02/E32 adicionales</label>
-          <input class="field-inp sales-manual-input" id="in-b02-count" type="number" min="0" step="1" placeholder="0" value="0">
+          <input class="field-inp sales-manual-input" id="in-b02-count" type="number" min="0" step="1" placeholder="0" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-b02-taxable">Base gravada adicional</label>
-          <input class="field-inp sales-manual-input" id="in-b02-taxable" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-b02-taxable" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-b02-exempt">Ventas exentas adicionales</label>
-          <input class="field-inp sales-manual-input" id="in-b02-exempt" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-b02-exempt" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-b02-itbis">ITBIS de ventas adicionales</label>
-          <input class="field-inp sales-manual-input" id="in-b02-itbis" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-b02-itbis" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-sale-cash">Cobrado en efectivo (ITBIS incluido)</label>
-          <input class="field-inp sales-manual-input" id="in-sale-cash" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-sale-cash" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-sale-transfer">Cheque / transferencia / depósito (ITBIS incluido)</label>
-          <input class="field-inp sales-manual-input" id="in-sale-transfer" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-sale-transfer" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-sale-credit">Venta a crédito (ITBIS incluido)</label>
-          <input class="field-inp sales-manual-input" id="in-sale-credit" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-sale-credit" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
         <div class="field-grp">
           <label class="field-lbl" for="in-sale-other">Otros medios de pago (ITBIS incluido)</label>
-          <input class="field-inp sales-manual-input" id="in-sale-other" type="number" min="0" step="0.01" placeholder="0.00" value="0">
+          <input class="field-inp sales-manual-input" id="in-sale-other" type="number" min="0" step="0.01" placeholder="0.00" value="">
         </div>
       </div>
       <div class="alert warn" id="sales-manual-alert" hidden style="margin-top:14px;"></div>
@@ -2845,6 +2845,16 @@ async function camiFetch(url,retried){
   return j;
 }
 let NALA_TIMER=null,NALA_BUSY=false;
+// «Ventas adicionales no incluidas en los archivos» es manual y de UN análisis: al cambiar de empresa o de período se vacía,
+// para no arrastrar montos de un análisis a otro.
+const EXTRA_SALES_IDS=['in-b02-count','in-b02-taxable','in-b02-exempt','in-b02-itbis','in-sale-cash','in-sale-transfer','in-sale-credit','in-sale-other'];
+let ANALYSIS_KEY='';
+function clearExtraSales(){ EXTRA_SALES_IDS.forEach(id=>{ const el=$(id); if(el) el.value=''; }); try{ updateIT1(); renderSalesConsolidated(); }catch(_){} }
+function syncAnalysisKey(){
+  const k=(($('in-rnc')&&$('in-rnc').value)||'').replace(/\D/g,'')+'|'+(($('in-periodo')&&$('in-periodo').value)||'');
+  if(ANALYSIS_KEY&&k!==ANALYSIS_KEY) clearExtraSales();
+  ANALYSIS_KEY=k;
+}
 // NCF → id del comprobante en NALA (para abrirlo con un clic y validarlo contra el documento).
 const NALA_LINKS={};
 function nalaStatus(txt,cls){const el=$('nala-status-txt');if(el){el.textContent=txt;el.style.color=cls==='ok'?'var(--green,#15924a)':cls==='warn'?'var(--amber,#c2710c)':'';}}
@@ -2852,6 +2862,7 @@ function nalaRowsFor(entry){return entry.rows.map(r=>{const o={};entry.headers.f
 async function loadFromNala(force){
   const rnc=($('in-rnc').value||'').replace(/\D/g,''),per=$('in-periodo').value;
   if(!rnc||!per){ if(force) showToast('Indica el RNC y el período para traer los datos de NALA.','warn'); return; }
+  syncAnalysisKey();
   if(NALA_BUSY) return; NALA_BUSY=true; nalaStatus('Buscando en NALA…');
   try{
     const j=await camiFetch(`/api/ir2/resumen?tipo=cami-nala&rnc=${encodeURIComponent(rnc)}&periodo=${per.replace('-','')}`);
@@ -2883,7 +2894,8 @@ async function loadFromNala(force){
 }
 function scheduleNala(){ clearTimeout(NALA_TIMER); NALA_TIMER=setTimeout(()=>loadFromNala(false),700); }
 document.addEventListener('DOMContentLoaded',()=>{
-  ['in-rnc','in-periodo'].forEach(id=>{const el=$(id); if(el){el.addEventListener('change',scheduleNala); el.addEventListener('blur',scheduleNala);}});
+  ['in-rnc','in-periodo'].forEach(id=>{const el=$(id); if(el){el.addEventListener('change',()=>{ syncAnalysisKey(); scheduleNala(); }); el.addEventListener('blur',scheduleNala);}});
+  syncAnalysisKey();
   const b=$('btn-nala'); if(b) b.onclick=()=>loadFromNala(true);
 });
 

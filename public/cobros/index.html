@@ -57,7 +57,7 @@ td{padding:8px 10px;border-top:1px solid var(--bdr);vertical-align:top}
 let TOKEN='', SESSION_ID='', TAB='resumen';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS=[['resumen','Resumen'],['clientes','Clientes'],['cotizaciones','Cotizaciones'],['cobros','Cobros'],['planes','Planes'],['promos','Promociones'],['historial','Historial']];
+const TABS=[['resumen','Resumen'],['clientes','Clientes'],['cotizaciones','Cotizaciones'],['cobros','Cobros'],['planes','Planes'],['promos','Promociones'],['respuestas','Respuestas'],['historial','Historial']];
 const sid=()=>SESSION_ID||localStorage.getItem('direct_session_id')||'';
 async function api(route,opts={}){
   const h={Authorization:'Bearer '+TOKEN}; if(sid()) h['X-Direct-Session']=sid(); if(opts.body) h['Content-Type']='application/json';
@@ -70,17 +70,19 @@ const TZ='America/Santo_Domingo';
 const dt=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:TZ}).format(new Date(iso)):'—';
 const dd=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(String(iso).slice(0,10)+'T12:00:00Z')):'—';
 function flash(text,kind){ $('msg').innerHTML=text?`<div class="msg ${kind||'ok'}">${esc(text)}</div>`:''; }
-function renderTabs(){ $('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}</button>`).join(''); }
+let NEWREP=0;
+function renderTabs(){ $('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}${k==='respuestas'&&NEWREP?` <b class="bad">(${NEWREP})</b>`:''}</button>`).join(''); }
 $('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ TAB=b.dataset.tab; flash(''); load(); } });
 const providerWarn=p=>{ const w=[]; if(p&&!p.email) w.push('correo de Cobros'); if(p&&!p.whatsapp) w.push('WhatsApp (Twilio)'); return w.length?`<div class="msg warn">Falta configurar ${w.join(' y ')} en el servidor: los envíos por ese canal fallarán y quedarán registrados en el historial.</div>`:''; };
 const f=(label,inner)=>`<label class="f">${label}${inner}</label>`;
 
 async function load(){
   renderTabs(); $('view').innerHTML='<p class="mut">Cargando…</p>';
-  try{ await ({resumen:vResumen,clientes:vClientes,cotizaciones:vCotizaciones,cobros:vCobros,planes:vPlanes,promos:vPromos,historial:vHistorial})[TAB](); }
+  try{ await ({resumen:vResumen,clientes:vClientes,cotizaciones:vCotizaciones,cobros:vCobros,planes:vPlanes,promos:vPromos,respuestas:vRespuestas,historial:vHistorial})[TAB](); }
   catch(e){ $('view').innerHTML=''; flash(e.message,'err'); }
+  api('replies/count').then(r=>{ if(r.count!==NEWREP){ NEWREP=r.count; renderTabs(); } }).catch(()=>{});
 }
-const TIPO={reminder:'Recordatorio',promo:'Promoción',invoice:'Cobro',receipt:'Comprobante',quote:'Cotización',factura:'Factura'}, CH={email:'Correo',whatsapp:'WhatsApp'};
+const TIPO={reminder:'Recordatorio',promo:'Promoción',invoice:'Cobro',receipt:'Comprobante',quote:'Cotización',factura:'Factura',reply:'Respuesta'}, CH={email:'Correo',whatsapp:'WhatsApp'};
 const logRows=(rows,full)=>rows.map(m=>`<tr><td>${dt(m.created_at)}</td>${full?`<td>${esc(m.client_name)}</td>`:''}<td>${CH[m.channel]}</td><td>${TIPO[m.kind]||''}</td><td>${esc(m.recipient)}</td><td class="${m.status==='failed'?'bad':'okc'}">${m.status==='failed'?'Fallido':'Enviado'}${m.error?`<div class="mut">${esc(m.error)}</div>`:''}</td>${full?`<td class="mut" title="${esc(m.body)}">${esc((m.body||'').slice(0,80))}</td>`:''}</tr>`).join('');
 
 async function vResumen(){
@@ -412,6 +414,38 @@ async function vPromos(){
     <div style="display:flex;gap:6px;flex-wrap:wrap">${ob.optouts.slice(0,60).map(o=>`<span class="btn sm" style="cursor:default">${esc(o.email)} <a href="#" data-obdel="${esc(o.email)}" title="Quitar de bajas" style="margin-left:6px;text-decoration:none">✕</a></span>`).join('')}</div></div>`);
   $('ob-add').onclick=async()=>{ try{ const r=await api('optouts',{method:'POST',body:{emails:$('ob-text').value}}); await load(); flash(r.message); }catch(er){ flash(er.message,'err'); } };
 }
+
+
+const CLS={interest:['Interesado','okc'],declined:['No le interesa','mut'],optout:['Pidió la baja','bad'],other:['Otra respuesta','mut']};
+const STAT={new:'Nueva',answered:'Atendida',dismissed:'Descartada'};
+async function vRespuestas(){
+  const d=await api('replies'); const tr=d.trial||{};
+  const warn=d.configured?'':'<div class="msg warn">Falta el IMAP del correo de Cobros en el servidor: sin él no se pueden leer las respuestas.</div>';
+  const cards=d.replies.map(r=>{ const c=CLS[r.class]||CLS.other; return `<div class="card" data-rep="${r.id}">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b>${esc(r.from_name||r.from_email)}</b><span class="mut">${esc(r.from_email)}</span><span class="${c[1]}">${c[0]}</span><span class="mut">· ${STAT[r.status]}${r.trial_link?' · prueba enviada':''}</span><span class="mut" style="margin-left:auto">${dt(r.received_at)}</span></div>
+    <p style="white-space:pre-wrap;margin:8px 0">${esc(r.body||'(sin texto)')}</p>
+    <div class="rep-act" style="display:flex;gap:8px;flex-wrap:wrap">${r.class==='optout'?'':`<button class="btn pri" data-repdraft="${r.id}">Enviar prueba…</button>`}
+    ${r.status!=='answered'?`<button class="btn" data-repst="answered" data-id="${r.id}">Marcar atendido</button>`:''}${r.status!=='dismissed'?`<button class="btn" data-repst="dismissed" data-id="${r.id}">Descartar</button>`:''}${r.status!=='new'?`<button class="btn" data-repst="new" data-id="${r.id}">Volver a pendiente</button>`:''}</div>
+    <div class="rep-form"></div></div>`; }).join('');
+  $('view').innerHTML=warn+`<div class="card"><h2 style="margin:0 0 6px;font-size:15px">Enlace de prueba de ToPo-CaSa</h2><p class="mut" style="margin:0 0 8px">Cuando alguien responde una promoción (por ejemplo «me interesa») llega aquí. Este enlace se usa en el borrador que le enviamos.</p>
+    <form id="f-trial" class="grid">${f('Enlace de prueba','<input name="link" type="url" placeholder="https://…" value="'+esc(tr.link||'')+'">')}${f('Teléfono para contactarnos (opcional)','<input name="phone" value="'+esc(tr.phone||'')+'">')}<div><button class="btn pri">Guardar</button> <button type="button" class="btn" id="rep-scan">Revisar buzón ahora</button></div></form></div>`+
+    (cards||'<p class="mut">Todavía no hay respuestas a las promociones. Se revisa el buzón cada 10 minutos.</p>');
+}
+document.addEventListener('submit',async e=>{ if(e.target.id!=='f-trial') return; e.preventDefault(); const fd=new FormData(e.target);
+  try{ await api('replies/trial',{method:'POST',body:{link:fd.get('link'),phone:fd.get('phone')}}); flash('Enlace de prueba guardado.'); }catch(er){ flash(er.message,'err'); } });
+document.addEventListener('click',async e=>{
+  const sc=e.target.closest('#rep-scan'); const dr=e.target.closest('[data-repdraft]'); const st=e.target.closest('[data-repst]'); const sd=e.target.closest('[data-repsend]');
+  if(!sc&&!dr&&!st&&!sd) return;
+  try{
+    if(sc){ sc.disabled=true; const r=await api('replies/scan',{method:'POST',body:{}}); await load(); flash(r.ok?`Buzón revisado: ${r.saved} respuesta(s) nuevas.`:(r.error||'No se pudo revisar el buzón.'),r.ok?'ok':'err'); }
+    else if(dr){ const d=await api('replies/'+dr.dataset.repdraft+'/draft'); const box=dr.closest('[data-rep]').querySelector('.rep-form');
+      box.innerHTML=`<div style="margin-top:10px">${d.trial&&d.trial.link?'':'<div class="msg warn">Aún no guardas el enlace de prueba: pégalo en el mensaje o guárdalo arriba.</div>'}
+      ${f('Asunto','<input name="subject" value="'+esc(d.subject)+'">')}${f('Mensaje','<textarea name="body" rows="11" style="width:100%">'+esc(d.body)+'</textarea>')}
+      <button class="btn pri" data-repsend="${dr.dataset.repdraft}">Enviar</button></div>`; }
+    else if(sd){ const box=sd.closest('.rep-form'); sd.disabled=true; const r=await api('replies/'+sd.dataset.repsend+'/send',{method:'POST',body:{subject:box.querySelector('[name=subject]').value,body:box.querySelector('[name=body]').value}}); await load(); flash(r.message); }
+    else { await api('replies/'+st.dataset.id+'/status',{method:'POST',body:{status:st.dataset.repst}}); await load(); }
+  }catch(er){ flash(er.message,'err'); const b=sc||sd; if(b) b.disabled=false; }
+});
 
 async function vHistorial(){
   const {log}=await api('log');

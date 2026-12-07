@@ -118,7 +118,8 @@ function world(planOver = {}, opts = {}) {
 }
 const T = iso => Date.parse(iso);
 
-test('el cobro se crea la mañana del 25 (no antes de las 8:00 de RD), con enlace de PayPal y aviso al cliente con su enlace', async () => {
+test('el cobro se crea la mañana del 25 (no antes de las 8:00 de RD), con enlace de PayPal y aviso al cliente con su enlace', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-25T12:05:00Z') });   // el aviso usa el reloj real: se fija para que no dependa del día en que corre la prueba
   const w = world();
   await w.api.processPlan(w.plan(), T('2026-11-25T11:00:00Z'));                                   // 7:00 a. m. de RD
   assert.equal(w.db.T.cobros_invoices.length, 0);
@@ -331,4 +332,21 @@ test('El día del cobro nuevo se envía al administrador un resumen de si el cli
   assert.match(src, /async function planPaymentDigest\(plan, client, current\)/);
   assert.ok(src.indexOf('await planPaymentDigest(plan, client, data);') > src.indexOf("'invoice_created'"));
   assert.match(src, /NO PAGADO/); assert.match(src, /pagó todo lo anterior/);
+});
+
+test('ciclo del mismo mes: cobrar el 5 y límite el 10 vence el mismo mes (y el corte no se adelanta)', () => {
+  const p = { ...plan0, create_day: 5, due_day: 10 };
+  assert.deepEqual(P.cycleFor(p, '2027-01-05'), { createDate: '2027-01-05', dueDate: '2027-01-10', period: '2027-01' });
+  assert.deepEqual(P.cycleFor(p, '2027-01-10'), { createDate: '2027-01-05', dueDate: '2027-01-10', period: '2027-01' });
+  assert.deepEqual(P.cycleFor(p, '2027-01-20'), { createDate: '2027-01-05', dueDate: '2027-01-10', period: '2027-01' });   // vencido: sigue ese ciclo hasta el 5
+  assert.deepEqual(P.cycleFor(p, '2027-02-03'), { createDate: '2027-01-05', dueDate: '2027-01-10', period: '2027-01' });
+  assert.deepEqual(P.cycleFor(p, '2027-02-05'), { createDate: '2027-02-05', dueDate: '2027-02-10', period: '2027-02' });
+  assert.equal(P.shouldGenerate(p, '2027-01-05', P.cycleFor(p, '2027-01-05'), false), true);
+  assert.equal(P.shouldGenerate(p, '2027-01-11', P.cycleFor(p, '2027-01-11'), false), false);   // ya venció sin crearse
+  // un cobro con otro vencimiento (p. ej. movido a mano) se corta según SU fecha, no según el ciclo
+  assert.equal(P.cutoffState(p, { status: 'pending', due_date: '2027-01-05' }, Date.parse('2027-01-04T20:00:00-04:00')), 'wait');
+  assert.equal(P.cutoffState(p, { status: 'pending', due_date: '2027-01-10' }, Date.parse('2027-01-10T11:54:00-04:00')), 'wait');
+  assert.equal(P.cutoffState(p, { status: 'pending', due_date: '2027-01-10' }, Date.parse('2027-01-10T11:55:00-04:00')), 'cutoff');
+  // el ciclo de «crear el 25, límite el 5» no cambia
+  assert.deepEqual(P.cycleFor(plan0, '2026-11-25'), { createDate: '2026-11-25', dueDate: '2026-12-05', period: '2026-12' });
 });

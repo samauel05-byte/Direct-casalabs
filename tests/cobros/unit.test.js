@@ -626,3 +626,8 @@ test('Promociones: el nombre de la lista se limpia («starley ferreira G < >» �
   for (let i = 0; i < 12; i++) { const m = L.autoPromo({ email: `t${i}@x.com` }, 'topografia'); assert.match(m.body, /ToPo-CaSa/); assert.match(m.body, /le contamos cómo funciona, sin compromiso/); assert.match(m.body, /Un saludo,\nEquipo de /); }
   assert.deepEqual(L.normalizeRecipients([{ email: 'a@x.com', name: 'starley ferreira G < >' }]).valid, [{ email: 'a@x.com', name: 'Starley Ferreira' }]);
 });
+
+test('Promociones: ToPo-CaSa no se presenta como nuevo (ya está en funcionamiento)', () => {
+  for (let i = 0; i < 12; i++) { const m = L.autoPromo({ email: `n${i}@x.com`, name: 'Ana' }, 'topografia'); assert.doesNotMatch(m.subject + m.body, /nuevo|lanz|presentamos|acabamos/i); assert.match(m.body, /ToPo-CaSa/); }
+  assert.match(read('public/cobros/index.html'), /ToPo-CaSa, nuestro sistema de topografía \(ingenieros y constructoras\)/);
+});

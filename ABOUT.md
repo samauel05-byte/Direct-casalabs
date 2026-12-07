@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Cobros: «Cobrado en total» en el Resumen**: junto a «Cobrado este mes» ahora aparece todo lo cobrado desde siempre, separado en RD$ y US$.
 - **Cobros: la factura se puede reenviar desde cualquier cobro**: cada fila (también las pagadas) tiene el botón **Reenviar** que vuelve a mandar la factura en PDF al cliente, junto a **Facturar** cuando todavía no tiene número; la tabla muestra la fecha de «Factura enviada».
 - **Cobros: los correos de promoción y de prueba ya no llevan firma propia**: se quitó el cierre «Equipo de CaSa Labs · Desarrollo Web & Tecnología · Punta Cana…» de las promociones y del borrador de respuesta, porque la firma de la cuenta de correo ya sale sola.
 - **Cobros: las respuestas a las promociones llegan a la plataforma**: nueva pestaña **Respuestas**. Cuando alguien contesta o reenvía una promoción (por ejemplo «Me interesa»), el sistema lo lee del buzón de Cobros cada 10 minutos y lo muestra con un contador, clasificado (interesado, no le interesa, pidió la baja). Desde ahí se le envía con un clic un borrador con el enlace de prueba de ToPo-CaSa pidiéndole que nos contacte; queda marcado como atendido y en el Historial. Quien pide la baja por respuesta se agrega solo a la lista de bajas.

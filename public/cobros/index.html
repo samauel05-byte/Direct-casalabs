@@ -335,7 +335,7 @@ function openPlanModal(id){
     </div>
     <div style="margin-top:14px;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:var(--surf2)">
       <div style="font-weight:600;margin-bottom:8px">📅 Calendario del cobro</div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:2.2">Se cobra el día <input name="create_day" type="number" min="1" max="28" required style="width:70px" value="${v('create_day',df.create_day)}"> de cada mes, y el cliente tiene hasta el día <input name="due_day" type="number" min="1" max="28" required style="width:70px" value="${v('due_day',df.due_day)}"> del mes siguiente para pagar.</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:2.2">Se cobra el día <input name="create_day" type="number" min="1" max="28" required style="width:70px" value="${v('create_day',df.create_day)}"> de cada mes, y el cliente tiene hasta el día <input name="due_day" type="number" min="1" max="28" required style="width:70px" value="${v('due_day',df.due_day)}"> <span id="due-where">del mes siguiente</span> para pagar. <span class="mut">(Si el día límite es mayor que el de cobrar, por ejemplo cobrar el 5 y límite el 10, es del mismo mes.)</span></div>
       <div id="plan-sum" style="margin-top:8px;font-weight:600"></div>
     </div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Opciones avanzadas (avisos, hora de corte, qué se suspende)</summary><div class="grid" style="margin-top:10px">
@@ -349,8 +349,8 @@ function openPlanModal(id){
   document.body.appendChild(m); const form=m.querySelector('form');
   m.querySelector('[data-x]').onclick=()=>m.remove(); m.addEventListener('mousedown',e=>{ if(e.target===m) m.remove(); });
   const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  const sum=()=>{ const c=+form.create_day.value||0, l=+form.due_day.value||0, t=form.cutoff_time.value||''; const now=new Date(); let mo=now.getMonth(), y=now.getFullYear(); if(now.getDate()>c){ mo++; if(mo>11){ mo=0; y++; } }
-    const nm=(mo+1)%12, ny=mo===11?y+1:y; $('plan-sum').textContent=c&&l?`Ejemplo: se cobra el ${c} de ${MES[mo]} y se paga hasta el ${l} de ${MES[nm]} de ${ny}${t?' (si no paga, el corte es ese día a las '+t+')':''}.`:''; };
+  const sum=()=>{ const c=+form.create_day.value||0, l=+form.due_day.value||0, t=form.cutoff_time.value||''; const same=l>c; const dw=$('due-where'); if(dw) dw.textContent=same?'del mismo mes':'del mes siguiente'; const now=new Date(); let mo=now.getMonth(), y=now.getFullYear(); if(now.getDate()>c){ mo++; if(mo>11){ mo=0; y++; } }
+    const nm=same?mo:(mo+1)%12, ny=same?y:(mo===11?y+1:y); $('plan-sum').textContent=c&&l?`Ejemplo: se cobra el ${c} de ${MES[mo]} y se paga hasta el ${l} de ${MES[nm]} de ${ny}${t?' (si no paga, el corte es ese día a las '+t+')':''}.`:''; };
   ['create_day','due_day','cutoff_time'].forEach(k=>form[k].addEventListener('input',sum)); sum();
   form.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(form), btn=form.querySelector('.pri'); btn.disabled=true; const body={}; for(const [k,x] of fd.entries()) body[k]=x;
     try{ const r=p?await api('plans/'+id,{method:'PATCH',body}):await api('plans',{method:'POST',body}); m.remove(); await load(); flash(r.message); }

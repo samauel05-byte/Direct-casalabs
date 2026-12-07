@@ -590,3 +590,8 @@ test('PayPal: el error 422 incluye el motivo real (details) para poder corregirl
   try { await assert.rejects(() => require('../../lib/paypal').api('/v2/invoicing/invoices', { method: 'POST', body: '{}' }), /422.*DUPLICATE_INVOICE_NUMBER.*invoice_number/); }
   finally { global.fetch = realFetch; delete require.cache[require.resolve('../../lib/paypal')]; }
 });
+
+test('Promociones: se puede agregar un correo suelto a la campaña', () => {
+  const ui = read('public/cobros/index.html');
+  assert.match(ui, /id="one-mail"/); assert.match(ui, /id="one-add"/); assert.match(ui, /const addOne=/); assert.match(ui, /aud\.value='__list'/);
+});

@@ -30,8 +30,8 @@ test('totales: RD$ y US$ separados, vencido incluye pendientes con fecha pasada,
     { amount: 80, currency: 'USD', status: 'paid', due_date: '2026-11-05', paid_at: '2026-11-10T16:00:00Z' },
     { amount: 999, currency: 'USD', status: 'paid', due_date: '2026-10-05', paid_at: '2026-10-10T16:00:00Z' },
   ], today);
-  assert.deepEqual(t.DOP, { receivable: 1750, overdue: 750, paid: 0 });
-  assert.deepEqual(t.USD, { receivable: 100, overdue: 0, paid: 80 });
+  assert.deepEqual(t.DOP, { receivable: 1750, overdue: 750, paid: 0, paidTotal: 0 });
+  assert.deepEqual(t.USD, { receivable: 100, overdue: 0, paid: 80, paidTotal: 1079 });
 });
 
 test('variables de la promoción y mensaje de recordatorio', () => {

@@ -350,3 +350,24 @@ test('ciclo del mismo mes: cobrar el 5 y límite el 10 vence el mismo mes (y el 
   // el ciclo de «crear el 25, límite el 5» no cambia
   assert.deepEqual(P.cycleFor(plan0, '2026-11-25'), { createDate: '2026-11-25', dueDate: '2026-12-05', period: '2026-12' });
 });
+
+test('plan trimestral: el ciclo solo empieza en los meses del ancla y el mensual no cambia', () => {
+  const q = { ...plan0, create_day: 5, due_day: 10, interval_months: 3, anchor_month: '2026-12' };
+  assert.deepEqual(P.cycleFor(q, '2026-12-07'), { createDate: '2026-12-05', dueDate: '2026-12-10', period: '2026-12' });
+  assert.deepEqual(P.cycleFor(q, '2027-01-20'), { createDate: '2026-12-05', dueDate: '2026-12-10', period: '2026-12' });   // entre ciclos sigue el último
+  assert.deepEqual(P.cycleFor(q, '2027-03-04'), { createDate: '2026-12-05', dueDate: '2026-12-10', period: '2026-12' });
+  assert.deepEqual(P.cycleFor(q, '2027-03-05'), { createDate: '2027-03-05', dueDate: '2027-03-10', period: '2027-03' });
+  assert.deepEqual(P.cycleFor(q, '2027-06-12'), { createDate: '2027-06-05', dueDate: '2027-06-10', period: '2027-06' });
+  assert.deepEqual(P.cycleFor(q, '2026-11-20'), { createDate: '2026-09-05', dueDate: '2026-09-10', period: '2026-09' });   // también hacia atrás
+  const next = { ...plan0, interval_months: 3, anchor_month: '2026-12' };                                                    // crear el 25, límite el 5 (mes siguiente)
+  assert.deepEqual(P.cycleFor(next, '2027-02-25'), { createDate: '2026-12-25', dueDate: '2027-01-05', period: '2027-01' });
+  assert.deepEqual(P.cycleFor(next, '2027-03-25'), { createDate: '2027-03-25', dueDate: '2027-04-05', period: '2027-04' });
+  assert.deepEqual(P.cycleFor({ ...plan0, interval_months: 1 }, '2026-11-25'), P.cycleFor(plan0, '2026-11-25'));
+  // validación
+  const base = { name: 'Jorge', concept: 'Mantenimiento', amount: 80, create_day: 5, due_day: 10 };
+  assert.equal(P.cleanPlan({ ...base, interval_months: 3, anchor_month: '2026-12' }).interval_months, 3);
+  assert.equal(P.cleanPlan({ ...base }).interval_months, 1); assert.equal(P.cleanPlan({ ...base }).anchor_month, null);
+  assert.throws(() => P.cleanPlan({ ...base, interval_months: 5 }), /frecuencia/);
+  assert.throws(() => P.cleanPlan({ ...base, interval_months: 3, anchor_month: '2026-13' }), /AAAA-MM/);
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8'), /name="interval_months"|interval_months/);
+});

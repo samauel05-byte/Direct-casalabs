@@ -612,3 +612,17 @@ test('Promociones: oferta «sistema de topografía» con asunto y mensaje propio
   const ui = read('public/cobros/index.html'); assert.match(ui, /id="offer"/); assert.match(ui, /value="topografia"/); assert.match(ui, /offer:\$\('offer'\)\.value/);
   assert.match(read('lib/cobros/api.js'), /L\.OFFERS\.includes\(b\.offer\)/);
 });
+
+test('Promociones: el nombre de la lista se limpia («starley ferreira G < >» → «Starley Ferreira») y el correo de topografía queda mejor redactado', () => {
+  assert.equal(L.cleanName('starley ferreira G < >'), 'Starley Ferreira');
+  assert.equal(L.cleanName('Ferretería Ramírez'), 'Ferretería Ramírez');
+  assert.equal(L.cleanName('FERRETERIA RAMIREZ SRL'), 'Ferreteria Ramirez SRL');
+  assert.equal(L.cleanName('"Ana María" <ana@x.com>'), 'Ana María');
+  assert.equal(L.cleanName('juan de la cruz'), 'Juan de la Cruz');
+  assert.equal(L.cleanName('Ing. Pérez'), 'Ing. Pérez');
+  assert.equal(L.cleanName('< >'), ''); assert.equal(L.cleanName('ana@x.com'), ''); assert.equal(L.cleanName(null), '');
+  const a = L.autoPromo({ name: 'starley ferreira G < >', email: 's@x.com' }, 'topografia');
+  assert.match(a.body, /^Hola Starley Ferreira,\n/); assert.doesNotMatch(a.subject + a.body, /[<>]/);
+  for (let i = 0; i < 12; i++) { const m = L.autoPromo({ email: `t${i}@x.com` }, 'topografia'); assert.match(m.body, /ToPo-CaSa/); assert.match(m.body, /le contamos cómo funciona, sin compromiso/); assert.match(m.body, /Un saludo,\nEquipo de /); }
+  assert.deepEqual(L.normalizeRecipients([{ email: 'a@x.com', name: 'starley ferreira G < >' }]).valid, [{ email: 'a@x.com', name: 'Starley Ferreira' }]);
+});

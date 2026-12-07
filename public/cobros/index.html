@@ -288,11 +288,13 @@ async function fileToText(file){
 // ── Planes de cobro recurrente (corte automático) ───────────────────────────────────────────────────
 const EV={plan_created:['🆕','Plan creado'],plan_updated:['✏️','Plan editado'],plan_paused:['⏸️','Plan pausado'],plan_resumed:['▶️','Plan activado'],mode_live:['🔴','Modo REAL'],mode_simulation:['🟡','Modo simulación'],
   invoice_created:['🧾','Cobro creado'],link_ready:['🔗','Enlace generado'],link_failed:['⚠️','Falló el enlace'],notice_sent:['✉️','Cobro enviado'],notice_failed:['⚠️','Falló el envío'],notice_skipped:['⚠️','Cobro sin enviar'],
-  paid:['✅','Pago recibido'],simulated_suspend:['🟡','SIMULACIÓN de corte'],suspended:['⛔','SUSPENDIDO'],reactivated:['🟢','REACTIVADO'],nexo_synced:['🔄','Nexo avisado del pago'],nexo_sync_error:['⚠️','No se pudo avisar a Nexo'],blocked_no_link:['🛡️','Corte evitado: sin enlace'],blocked_no_targets:['🛡️','Sin nada que suspender'],
+  paid:['✅','Pago recibido'],simulated_suspend:['🟡','SIMULACIÓN de corte'],unpaid_no_targets:['⏰','Vencido sin pagar'],suspended:['⛔','SUSPENDIDO'],reactivated:['🟢','REACTIVADO'],nexo_synced:['🔄','Nexo avisado del pago'],nexo_sync_error:['⚠️','No se pudo avisar a Nexo'],blocked_no_link:['🛡️','Corte evitado: sin enlace'],blocked_no_targets:['🛡️','Sin nada que suspender'],
   paypal_unreachable:['🛡️','Corte evitado: PayPal no respondió'],suspend_error:['⚠️','Error al suspender'],reactivate_error:['⚠️','Error al reactivar'],error:['⚠️','Error']};
 const fdt=iso=>iso?new Intl.DateTimeFormat('es-DO',{day:'numeric',month:'short',year:'numeric'}).format(new Date(iso+'T12:00:00Z')):'—';
 const fdtm=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'medium',timeStyle:'short',timeZone:TZ}).format(new Date(iso)):'—';
+const FREQ={1:'cada mes',2:'cada 2 meses',3:'cada 3 meses',4:'cada 4 meses',6:'cada 6 meses',12:'cada año'};
 function planCard(p,d){
+  const n=FREQ[p.interval_months]?p.interval_months:1, every=n===1?'de cada mes':`${FREQ[n]}${p.start_period?' (desde '+P_label(p.start_period)+')':''}`, same=Number(p.due_day)>Number(p.create_day);
   const mode=p.mode==='live'?'<span class="chip" style="background:rgba(220,38,38,.14);color:var(--bad)">🔴 MODO REAL</span>':'<span class="chip" style="background:rgba(245,158,11,.18);color:#92400e">🟡 Simulación</span>';
   const st=p.suspended?'<span class="chip" style="background:rgba(220,38,38,.14);color:var(--bad)">⛔ Suspendido</span>':p.active?'<span class="chip" style="background:rgba(21,146,74,.14);color:var(--ok)">Activo</span>':'<span class="chip" style="background:var(--surf2)">⏸️ Pausado</span>';
   const tn=(d.tenants.find(t=>t.id===p.direct_tenant_id)||{}).name;
@@ -301,13 +303,13 @@ function planCard(p,d){
   const invTxt=inv?`${money(inv.amount,inv.currency)} · <b>${inv.status==='paid'?'Pagado ✅':'Pendiente'}</b> · ${inv.payment_link?`<a href="${esc(inv.payment_link)}" target="_blank" rel="noopener noreferrer">🔗 enlace de pago</a>`:'<b class="bad">sin enlace de PayPal todavía</b>'}`:`Aún no se crea (se crea el ${fdt(cyc.createDate)} desde las 8:00 a. m.)`;
   const adm=d.is_admin;
   return `<div class="card" style="border-left:4px solid ${p.mode==='live'?'var(--bad)':'#f59e0b'}">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><h2 style="margin:0;font-size:16px">${esc(p.name)}</h2>${mode}${st}<span class="mut" style="margin-left:auto">${esc(p.client_name)} · <b>${money(p.amount,'USD')}</b> al mes</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><h2 style="margin:0;font-size:16px">${esc(p.name)}</h2>${mode}${st}<span class="mut" style="margin-left:auto">${esc(p.client_name)} · <b>${money(p.amount,'USD')}</b> ${n===1?'al mes':FREQ[n]}</span></div>
     <div class="mut" style="line-height:1.7">
-      📅 Se crea el cobro el <b>${p.create_day}</b> de cada mes · vence el <b>${p.due_day}</b> del siguiente · corte a las <b>${esc(p.cutoff_time)}</b> (hora de RD)<br>
+      📅 Se crea el cobro el <b>${p.create_day}</b> ${esc(every)} · vence el <b>${p.due_day}</b> ${same?'del mismo mes':'del mes siguiente'} · corte a las <b>${esc(p.cutoff_time)}</b> (hora de RD)<br>
       ⏳ Ciclo actual: ${esc(P_label(cyc.period))} — vence <b>${fdt(cyc.dueDate)}</b>, corte <b>${fdtm(p.cutoff_at)}</b> ${days>=0?`(faltan ${days} ${days===1?'día':'días'})`:'(ya pasó)'}<br>
       🧾 Cobro del ciclo: ${invTxt}<br>
       🔔 Avisos: ${esc((p.remind_offsets||[]).map(o=>o===0?'el día límite':o+' d antes').join(', '))}<br>
-      ✂️ Si no pagan a la hora de corte: ${p.mode==='live'?'<b class="bad">se suspende</b>':'<b>solo se registra (simulación)</b>'} ${targets}${p.notify_email?` · avisos de administración a ${esc(p.notify_email)}`:' · <b class="bad">sin correo de administración</b>'}</div>
+      ✂️ Si no pagan a la hora de corte: ${!p.direct_tenant_id&&!p.nexo_org?'<b>no se suspende nada</b> (solo cobra y recuerda)':(p.mode==='live'?'<b class="bad">se suspende</b>':'<b>solo se registra (simulación)</b>')+' '+targets}${p.notify_email?` · avisos de administración a ${esc(p.notify_email)}`:' · <b class="bad">sin correo de administración</b>'}</div>
     ${adm?`<div class="acts" style="margin:10px 0;justify-content:flex-start"><button class="btn sm" data-plan-run="${p.id}">🔍 Revisar ahora</button>${!inv?`<button class="btn sm" data-plan-gen="${p.id}">🧾 Crear el cobro ahora</button>`:''}<button class="btn sm" data-plan-edit="${p.id}">✏️ Editar</button><button class="btn sm" data-plan-active="${p.id}" data-on="${p.active?0:1}">${p.active?'⏸️ Pausar':'▶️ Activar'}</button>${p.mode==='live'?`<button class="btn sm" data-plan-mode="${p.id}" data-m="simulation">🟡 Volver a simulación</button>`:`<button class="btn sm bad" data-plan-mode="${p.id}" data-m="live">🔴 Pasar a modo REAL</button>`}${p.suspended?`<button class="btn sm pri" data-plan-react="${p.id}">🟢 Reactivar accesos</button>`:''}<button class="btn sm bad" data-plan-del="${p.id}">Eliminar</button></div>`:''}
     <details ${p.events.length&&p.events.length<=4?'open':''}><summary class="mut" style="cursor:pointer">Historial del plan (${p.events.length})</summary><div class="tw" style="margin-top:6px"><table><tbody>${p.events.map(e=>{ const x=EV[e.kind]||['•',e.kind]; return `<tr><td style="white-space:nowrap">${fdtm(e.created_at)}</td><td style="white-space:nowrap">${x[0]} ${x[1]}</td><td class="mut">${esc(e.detail||'')}</td></tr>`; }).join('')||'<tr><td class="mut">Sin eventos todavía.</td></tr>'}</tbody></table></div></details></div>`;
 }
@@ -317,7 +319,7 @@ async function vPlanes(){
   const d=await api('plans'); window.__plans=Object.fromEntries(d.plans.map(x=>[x.id,x])); window.__pd=d;
   const warnSelf=d.tenants.some(t=>t.id===d.me_tenant);
   $('view').innerHTML=`<div class="card"><h2 style="margin:0 0 6px;font-size:16px">Cobro recurrente con corte automático</h2>
-    <p class="mut" style="margin:0;line-height:1.6">Un plan crea cada mes el cobro con su enlace de PayPal y se lo envía al cliente, <b>detecta el pago solo</b> (cada 15 minutos) y, si a la hora de corte no se pagó, <b>suspende Direct y Nexo</b>; cuando pagan, los <b>reactiva solos</b>. Empieza en <b>simulación</b>: solo registra lo que habría hecho.</p>
+    <p class="mut" style="margin:0;line-height:1.6">Un plan crea cada mes (o cada 2, 3, 4, 6 o 12 meses) el cobro con su enlace de PayPal y se lo envía al cliente, <b>detecta el pago solo</b> (cada 15 minutos) y, si a la hora de corte no se pagó, <b>suspende Direct y Nexo</b>; cuando pagan, los <b>reactiva solos</b>. Empieza en <b>simulación</b>: solo registra lo que habría hecho.</p>
     ${warnSelf?'<div class="msg warn" style="margin:10px 0 0">⚠️ La firma de Direct de este plan incluye a las personas que usan Cobros. Al suspenderla se bloquea a <b>todos sus usuarios</b>; el administrador de la plataforma (root) nunca queda fuera.</div>':''}
     ${d.is_admin?`<div style="margin-top:10px"><button class="btn pri" id="plan-new">+ Nuevo plan</button></div>`:'<p class="mut" style="margin:10px 0 0">Solo el administrador de la plataforma (root) crea o cambia planes. Aquí puedes ver su estado.</p>'}</div>
     ${d.plans.map(p=>planCard(p,d)).join('')||'<div class="card mut">Aún no hay planes.</div>'}`;
@@ -331,11 +333,11 @@ function openPlanModal(id){
     <div class="grid">${f('Nombre del plan *','<input name="name" required value="'+v('name','Save Consultores — Nexo + Direct')+'">')}
     ${f('Cliente que paga *',`<select name="client_id" required><option value="">Selecciona…</option>${d.clients.map(c=>`<option value="${c.id}"${p&&p.client_id===c.id?' selected':''}>${esc(c.name)}${c.email?'':' (sin correo)'}</option>`).join('')}</select>`)}
     ${f('Concepto del cobro *','<input name="concept" required value="'+v('concept','Nexo + Direct — servicio mensual')+'">')}
-    ${f('Monto mensual (US$) *','<input name="amount" type="number" step="0.01" min="1" required value="'+v('amount',df.amount)+'">')}
+    ${f('Monto de cada cobro (US$) *','<input name="amount" type="number" step="0.01" min="1" required value="'+v('amount',df.amount)+'">')}
     </div>
     <div style="margin-top:14px;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:var(--surf2)">
       <div style="font-weight:600;margin-bottom:8px">📅 Calendario del cobro</div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:2.2">Se cobra el día <input name="create_day" type="number" min="1" max="28" required style="width:70px" value="${v('create_day',df.create_day)}"> de cada mes, y el cliente tiene hasta el día <input name="due_day" type="number" min="1" max="28" required style="width:70px" value="${v('due_day',df.due_day)}"> <span id="due-where">del mes siguiente</span> para pagar. <span class="mut">(Si el día límite es mayor que el de cobrar, por ejemplo cobrar el 5 y límite el 10, es del mismo mes.)</span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:2.2">Se cobra el día <input name="create_day" type="number" min="1" max="28" required style="width:70px" value="${v('create_day',df.create_day)}"> <select name="interval_months" style="width:auto">${[1,2,3,4,6,12].map(k=>`<option value="${k}"${(p?(FREQ[p.interval_months]?p.interval_months:1):1)===k?' selected':''}>${k===1?'de cada mes':k===3?'cada 3 meses (trimestral)':k===6?'cada 6 meses (semestral)':k===12?'cada año':'cada '+k+' meses'}</option>`).join('')}</select><span id="start-wrap"> empezando en <input name="start_period" type="month" style="width:auto" value="${v('start_period','')}"></span>, y el cliente tiene hasta el día <input name="due_day" type="number" min="1" max="28" required style="width:70px" value="${v('due_day',df.due_day)}"> <span id="due-where">del mes siguiente</span> para pagar. <span class="mut">(Si el día límite es mayor que el de cobrar, por ejemplo cobrar el 5 y límite el 10, es del mismo mes.)</span></div>
       <div id="plan-sum" style="margin-top:8px;font-weight:600"></div>
     </div>
     <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Opciones avanzadas (avisos, hora de corte, qué se suspende)</summary><div class="grid" style="margin-top:10px">
@@ -349,9 +351,10 @@ function openPlanModal(id){
   document.body.appendChild(m); const form=m.querySelector('form');
   m.querySelector('[data-x]').onclick=()=>m.remove(); m.addEventListener('mousedown',e=>{ if(e.target===m) m.remove(); });
   const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  const sum=()=>{ const c=+form.create_day.value||0, l=+form.due_day.value||0, t=form.cutoff_time.value||''; const same=l>c; const dw=$('due-where'); if(dw) dw.textContent=same?'del mismo mes':'del mes siguiente'; const now=new Date(); let mo=now.getMonth(), y=now.getFullYear(); if(now.getDate()>c){ mo++; if(mo>11){ mo=0; y++; } }
-    const nm=same?mo:(mo+1)%12, ny=same?y:(mo===11?y+1:y); $('plan-sum').textContent=c&&l?`Ejemplo: se cobra el ${c} de ${MES[mo]} y se paga hasta el ${l} de ${MES[nm]} de ${ny}${t?' (si no paga, el corte es ese día a las '+t+')':''}.`:''; };
-  ['create_day','due_day','cutoff_time'].forEach(k=>form[k].addEventListener('input',sum)); sum();
+  const sum=()=>{ const c=+form.create_day.value||0, l=+form.due_day.value||0, t=form.cutoff_time.value||''; const same=l>c; const dw=$('due-where'); if(dw) dw.textContent=same?'del mismo mes':'del mes siguiente'; const iv=+form.interval_months.value||1, sw=$('start-wrap'); if(sw) sw.style.display=iv>1?'':'none'; const now=new Date(); let mo=now.getMonth(), y=now.getFullYear(); if(now.getDate()>c){ mo++; if(mo>11){ mo=0; y++; } }
+    const sp=iv>1&&/^\d{4}-\d{2}$/.test(form.start_period.value)?form.start_period.value.split('-').map(Number):null; if(sp){ let d=(y*12+mo)-(sp[0]*12+sp[1]-1); d=d<=0?0:Math.ceil(d/iv)*iv; const t2=sp[0]*12+sp[1]-1+d; y=Math.floor(t2/12); mo=t2%12; }
+    const nm=same?mo:(mo+1)%12, ny=same?y:(mo===11?y+1:y); $('plan-sum').textContent=c&&l?`Ejemplo: se cobra el ${c} de ${MES[mo]} y se paga hasta el ${l} de ${MES[nm]} de ${ny}${t?' (si no paga, el corte es ese día a las '+t+')':''}${iv>1?'; después, '+FREQ[iv]:''}.`:''; };
+  ['create_day','due_day','cutoff_time','interval_months','start_period'].forEach(k=>form[k].addEventListener('input',sum)); sum();
   form.onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(form), btn=form.querySelector('.pri'); btn.disabled=true; const body={}; for(const [k,x] of fd.entries()) body[k]=x;
     try{ const r=p?await api('plans/'+id,{method:'PATCH',body}):await api('plans',{method:'POST',body}); m.remove(); await load(); flash(r.message); }
     catch(er){ btn.disabled=false; flash(er.message,'err'); window.scrollTo(0,0); } };

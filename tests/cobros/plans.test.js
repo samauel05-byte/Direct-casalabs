@@ -310,7 +310,7 @@ test('cada pago del plan se le avisa a Nexo (para que su regla antigua no suspen
 
 test('Formulario del plan: calendario en una frase con ejemplo y opciones avanzadas', () => {
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8');
-  assert.match(ui, /de cada mes, y el cliente tiene hasta el día/); assert.match(ui, /id="plan-sum"/); assert.match(ui, /Opciones avanzadas/);
+  assert.match(ui, /name="interval_months"/); assert.match(ui, /name="start_period"/); assert.match(ui, /, y el cliente tiene hasta el día/); assert.match(ui, /id="plan-sum"/); assert.match(ui, /Opciones avanzadas/);
 });
 
 test('Correo de administración por defecto en planes nuevos', () => {
@@ -349,4 +349,29 @@ test('ciclo del mismo mes: cobrar el 5 y límite el 10 vence el mismo mes (y el 
   assert.equal(P.cutoffState(p, { status: 'pending', due_date: '2027-01-10' }, Date.parse('2027-01-10T11:55:00-04:00')), 'cutoff');
   // el ciclo de «crear el 25, límite el 5» no cambia
   assert.deepEqual(P.cycleFor(plan0, '2026-11-25'), { createDate: '2026-11-25', dueDate: '2026-12-05', period: '2026-12' });
+});
+
+test('plan trimestral: los ciclos empiezan cada 3 meses desde start_period', () => {
+  const q = { create_day: 1, due_day: 10, cutoff_time: '11:55', remind_offsets: [5, 3, 1, 0], active: true, interval_months: 3, start_period: '2027-03' };
+  const mar = { createDate: '2027-03-01', dueDate: '2027-03-10', period: '2027-03' }, jun = { createDate: '2027-06-01', dueDate: '2027-06-10', period: '2027-06' };
+  assert.deepEqual(P.cycleFor(q, '2026-12-07'), mar);                                   // antes del primer cobro: el ciclo vigente es el primero
+  assert.equal(P.shouldGenerate(q, '2026-12-07', P.cycleFor(q, '2026-12-07'), false), false);   // …y todavía no se crea nada
+  assert.equal(P.shouldGenerate(q, '2027-01-01', P.cycleFor(q, '2027-01-01'), false), false);
+  assert.equal(P.shouldGenerate(q, '2027-03-01', P.cycleFor(q, '2027-03-01'), false), true);
+  assert.deepEqual(P.cycleFor(q, '2027-04-15'), mar);                                   // abril y mayo siguen en el ciclo de marzo: no hay cobro nuevo
+  assert.equal(P.shouldGenerate(q, '2027-04-01', P.cycleFor(q, '2027-04-01'), false), false);
+  assert.deepEqual(P.cycleFor(q, '2027-05-31'), mar);
+  assert.deepEqual(P.cycleFor(q, '2027-06-01'), jun);
+  assert.deepEqual(P.cycleFor(q, '2027-12-05'), { createDate: '2027-12-01', dueDate: '2027-12-10', period: '2027-12' });
+  assert.deepEqual(P.cycleFor(q, '2028-03-02'), { createDate: '2028-03-01', dueDate: '2028-03-10', period: '2028-03' });   // cruza el año
+  // crear el 25 y vencer el 5 del mes siguiente, cada 3 meses
+  const r = { ...q, create_day: 25, due_day: 5, start_period: '2027-02' };
+  assert.deepEqual(P.cycleFor(r, '2027-03-20'), { createDate: '2027-02-25', dueDate: '2027-03-05', period: '2027-03' });
+  assert.deepEqual(P.cycleFor(r, '2027-05-25'), { createDate: '2027-05-25', dueDate: '2027-06-05', period: '2027-06' });
+  // mensual (por defecto) no cambia
+  assert.deepEqual(P.cycleFor({ ...q, interval_months: 1, start_period: null }, '2027-04-15'), { createDate: '2027-04-01', dueDate: '2027-04-10', period: '2027-04' });
+  assert.equal(P.cleanPlan({ interval_months: '3', start_period: '2027-03' }, { requireAll: false }).interval_months, 3);
+  assert.throws(() => P.cleanPlan({ interval_months: 5 }, { requireAll: false }), /frecuencia/);
+  assert.throws(() => P.cleanPlan({ start_period: '2027-13' }, { requireAll: false }), /AAAA-MM/);
+  assert.equal(P.intervalLabel(q), 'cada 3 meses');
 });

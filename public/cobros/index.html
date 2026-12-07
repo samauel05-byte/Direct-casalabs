@@ -366,6 +366,7 @@ async function vPromos(){
   $('view').innerHTML=providerWarn(d.providers)+`<form class="card" id="f-camp"><div class="grid">
     ${f('Nombre interno *','<input name="name" required>')}${f('Canal','<select name="channel"><option value="email">Correo</option><option value="whatsapp">WhatsApp</option><option value="both">Ambos</option></select>')}
     ${f('Audiencia',`<select name="tag" id="aud"><option value="">Todos los clientes</option><option value="__list">📋 Lista de correos (pegar o subir de Excel)</option>${d.tags.map(t=>`<option value="${esc(t)}">Etiqueta: ${esc(t)}</option>`).join('')}</select>`)}</div>
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1;min-width:260px">➕ Agregar un correo para enviarle la promoción <span class="mut">(opcional: el nombre al lado)</span><input id="one-mail" placeholder="gerencia@empresa.com   Nombre del negocio" autocomplete="off"></label><button type="button" class="btn" id="one-add">Agregar correo</button></div>
     <div id="listbox" hidden style="margin-top:12px;border:1px dashed var(--bdr);border-radius:12px;padding:12px">
       <label class="f">Correos a los que quieres ofrecer tus servicios — pega la columna de Excel (correo y, si quieres, el nombre al lado) o separa con comas
         <textarea id="list-text" rows="6" placeholder="ana@empresa.com&#9;Ana Pérez&#10;luis@otra.com&#9;Luis Soto"></textarea></label>
@@ -391,6 +392,11 @@ async function vPromos(){
   const upd=()=>{ const isList=aud.value==='__list', useAuto=isList&&!manual.checked; box.hidden=!isList; $('auto-box').hidden=!useAuto; $('manual-box').hidden=useAuto; msgTa.required=!useAuto; if(useAuto) refreshPrev(); if(isList){ chan.value='email'; } [...chan.options].forEach(o=>{ if(o.value!=='email') o.disabled=isList; });
     if(isList){ const r=parseList(ta.value); $('list-count').textContent=r.rows.length?`${r.rows.length} correo(s) válidos${r.dups?` · ${r.dups} repetidos`:''}${r.bad?` · ${r.bad} inválidos`:''}`:'Aún no hay correos.'; } };
   aud.onchange=upd; ta.oninput=upd; manual.onchange=upd; upd();
+  // «Agregar un correo»: lo suma a la lista de la campaña y deja la audiencia en «lista de correos» (se puede repetir para varios).
+  const addOne=()=>{ const inp=$('one-mail'), txt=inp.value.trim(); if(!txt) return;
+    if(!parseList(txt).rows.length){ flash('Ese correo no parece válido: revisa que tenga @ y dominio.','err'); inp.focus(); return; }
+    ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+txt; aud.value='__list'; inp.value=''; upd(); flash('Correo agregado a la lista de esta campaña.'); inp.focus(); };
+  $('one-add').onclick=addOne; $('one-mail').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addOne(); } });
   $('list-file').onchange=async e=>{ const file=e.target.files[0]; if(!file) return; try{ ta.value=await fileToText(file); upd(); }catch(er){ flash(er.message,'err'); } e.target.value=''; };
   $('f-camp').onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(e.target), btn=e.target.querySelector('button.pri'); btn.disabled=true; btn.textContent='Enviando…';
     const isList=fd.get('tag')==='__list';

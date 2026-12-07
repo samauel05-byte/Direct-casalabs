@@ -623,7 +623,7 @@ test('Promociones: el nombre de la lista se limpia («starley ferreira G < >» �
   assert.equal(L.cleanName('< >'), ''); assert.equal(L.cleanName('ana@x.com'), ''); assert.equal(L.cleanName(null), '');
   const a = L.autoPromo({ name: 'starley ferreira G < >', email: 's@x.com' }, 'topografia');
   assert.match(a.body, /^Hola Starley Ferreira,\n/); assert.doesNotMatch(a.subject + a.body, /[<>]/);
-  for (let i = 0; i < 12; i++) { const m = L.autoPromo({ email: `t${i}@x.com` }, 'topografia'); assert.match(m.body, /ToPo-CaSa/); assert.match(m.body, /le contamos cómo funciona, sin compromiso/); assert.match(m.body, /Un saludo,\nEquipo de /); }
+  for (let i = 0; i < 12; i++) { const m = L.autoPromo({ email: `t${i}@x.com` }, 'topografia'); assert.match(m.body, /ToPo-CaSa/); assert.match(m.body, /le contamos cómo funciona, sin compromiso/); assert.doesNotMatch(m.body, /Equipo de|Punta Cana/); }
   assert.deepEqual(L.normalizeRecipients([{ email: 'a@x.com', name: 'starley ferreira G < >' }]).valid, [{ email: 'a@x.com', name: 'Starley Ferreira' }]);
 });
 

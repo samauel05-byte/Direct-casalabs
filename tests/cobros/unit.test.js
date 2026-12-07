@@ -599,7 +599,7 @@ test('Promociones: se puede agregar un correo suelto a la campaña', () => {
 test('Promociones: oferta «sistema de topografía» con asunto y mensaje propios, sin datos inventados', () => {
   const a = L.autoPromo({ name: 'Ing. Pérez', email: 'p@x.com' }, 'topografia');
   assert.deepEqual(a, L.autoPromo({ name: 'Ing. Pérez', email: 'p@x.com' }, 'topografia'));            // estable
-  assert.equal(a.offer, 'topografia'); assert.match(a.subject + a.body, /topografía/); assert.match(a.body, /^Hola Ing\. Pérez,/);
+  assert.equal(a.offer, 'topografia'); assert.match(a.subject + a.body, /topografía/); for (let i = 0; i < 12; i++) assert.match(L.autoPromo({ email: `t${i}@x.com` }, 'topografia').subject + L.autoPromo({ email: `t${i}@x.com` }, 'topografia').body, /ToPo-CaSa/); assert.match(a.body, /^Hola Ing\. Pérez,/);
   assert.match(a.body, /ingenieros y constructoras/); assert.match(a.body, /me interesa/);
   assert.doesNotMatch(a.subject + a.body, /\{\{|undefined|http|US\$|RD\$|precio/i);                   // sin enlaces ni precios inventados
   const vs = new Set(Array.from({ length: 40 }, (_, i) => L.autoPromo({ email: `p${i}@x.com` }, 'topografia').variant));

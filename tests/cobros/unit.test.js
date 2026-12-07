@@ -595,3 +595,20 @@ test('Promociones: se puede agregar un correo suelto a la campaña', () => {
   const ui = read('public/cobros/index.html');
   assert.match(ui, /id="one-mail"/); assert.match(ui, /id="one-add"/); assert.match(ui, /const addOne=/); assert.match(ui, /aud\.value='__list'/);
 });
+
+test('Promociones: oferta «sistema de topografía» con asunto y mensaje propios, sin datos inventados', () => {
+  const a = L.autoPromo({ name: 'Ing. Pérez', email: 'p@x.com' }, 'topografia');
+  assert.deepEqual(a, L.autoPromo({ name: 'Ing. Pérez', email: 'p@x.com' }, 'topografia'));            // estable
+  assert.equal(a.offer, 'topografia'); assert.match(a.subject + a.body, /topografía/); assert.match(a.body, /^Hola Ing\. Pérez,/);
+  assert.match(a.body, /ingenieros y constructoras/); assert.match(a.body, /me interesa/);
+  assert.doesNotMatch(a.subject + a.body, /\{\{|undefined|http|US\$|RD\$|precio/i);                   // sin enlaces ni precios inventados
+  const vs = new Set(Array.from({ length: 40 }, (_, i) => L.autoPromo({ email: `p${i}@x.com` }, 'topografia').variant));
+  assert.equal(vs.size, 3);
+  assert.equal(L.autoPromo({ email: 'q@x.com' }, 'topografia').body.startsWith('Hola,\n'), true);      // sin nombre
+  // lo general no cambia y una oferta desconocida cae en lo general
+  assert.deepEqual(L.autoPromo({ name: 'Ana', email: 'a@x.com' }), L.autoPromo({ name: 'Ana', email: 'a@x.com' }, 'general'));
+  assert.doesNotMatch(L.autoPromo({ name: 'Ana', email: 'a@x.com' }, 'otra').subject, /topograf/i);
+  assert.deepEqual(L.OFFERS, ['general', 'topografia']);
+  const ui = read('public/cobros/index.html'); assert.match(ui, /id="offer"/); assert.match(ui, /value="topografia"/); assert.match(ui, /offer:\$\('offer'\)\.value/);
+  assert.match(read('lib/cobros/api.js'), /L\.OFFERS\.includes\(b\.offer\)/);
+});

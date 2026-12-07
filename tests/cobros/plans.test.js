@@ -371,3 +371,20 @@ test('plan trimestral: el ciclo solo empieza en los meses del ancla y el mensual
   assert.throws(() => P.cleanPlan({ ...base, interval_months: 3, anchor_month: '2026-13' }), /AAAA-MM/);
   assert.match(require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8'), /name="interval_months"|interval_months/);
 });
+
+test('el correo de cobro lleva los datos para pagar por transferencia/depósito (cuenta de la moneda del cobro) y sin ellos sale igual', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-25T12:05:00Z') });
+  const bank = { enabled: true, banco: 'Banco de Prueba', beneficiario: 'Titular Prueba', cedula: '000-0000000-0', cuentas: { DOP: { tipo: 'Cuenta de ahorros', numero: '1111' }, USD: { tipo: 'Cuenta de ahorros', numero: '2222' } } };
+  const w = world(); w.db.T.cobros_settings = [{ tenant_id: 't1', key: 'bank', value: bank }];
+  await w.api.processPlan(w.plan(), T('2026-11-25T12:05:00Z'));
+  const body = w.rec.sends.find(s => s.client.email === 'pagos@save.do' && s.kind === 'invoice').body;
+  assert.match(body, /También puedes pagar por transferencia o depósito:/); assert.match(body, /Banco: Banco de Prueba/); assert.match(body, /Beneficiario: Titular Prueba/);
+  assert.match(body, /Cuenta de ahorros en dólares \(USD\): 2222/); assert.doesNotMatch(body, /1111/); assert.match(body, /envíanos el comprobante de pago/);
+  assert.match(body, /paypal\.com\/invoice/);                                    // el enlace de PayPal sigue siendo la primera opción
+  const w2 = world(); await w2.api.processPlan(w2.plan(), T('2026-11-25T12:05:00Z'));
+  assert.doesNotMatch(w2.rec.sends.find(s => s.kind === 'invoice').body, /transferencia/);
+  // en pesos usa la cuenta en DOP; apagado no se muestra
+  const L = require('../../lib/cobros/logic');
+  assert.match(L.bankBlock(bank, 'DOP'), /pesos dominicanos \(DOP\): 1111/); assert.equal(L.bankBlock({ ...bank, enabled: false }, 'USD'), ''); assert.equal(L.bankBlock(null, 'USD'), '');
+  assert.match(L.bankBlock({ ...bank, cuentas: { DOP: bank.cuentas.DOP } }, 'USD'), /pesos dominicanos \(DOP\): 1111/);   // si falta la de la moneda, usa la otra
+});

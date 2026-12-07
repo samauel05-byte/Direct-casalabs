@@ -64,6 +64,13 @@ const ROUTES = [
   ['POST', /^optouts$/, (ctx, q, b) => api.addOptouts(ctx, b)],
   ['POST', /^optouts\/remove$/, (ctx, q, b) => api.removeOptout(ctx, b)],
   ['GET', /^log$/, ctx => api.listLog(ctx)],
+  ['GET', /^replies$/, (ctx, q) => api.listReplies(ctx, q)],
+  ['GET', /^replies\/count$/, ctx => api.repliesCount(ctx)],
+  ['POST', /^replies\/trial$/, (ctx, q, b) => api.saveTrial(ctx, b)],
+  ['GET', /^replies\/([^/]+)\/draft$/, (ctx, q, b, m) => api.replyDraft(ctx, m[1])],
+  ['POST', /^replies\/([^/]+)\/send$/, (ctx, q, b, m) => api.sendReply(ctx, m[1], b)],
+  ['POST', /^replies\/([^/]+)\/status$/, (ctx, q, b, m) => api.setReplyStatus(ctx, m[1], b)],
+  ['POST', /^replies\/scan$/, async ctx => api.scanInbox()],
 ];
 
 module.exports = async (req, res) => {
@@ -74,6 +81,7 @@ module.exports = async (req, res) => {
       if (!cronAuthorized(req)) return res.status(401).json({ error: 'No autorizado' });
       // «watch» (cada 15 min) y «cutoff» (a la hora de corte) solo revisan los planes de cobro recurrente.
       const rawSlot = String((req.query && req.query.slot) || '');
+      if (rawSlot === 'inbox') return res.json({ ...(await api.scanInbox()) });
       if (rawSlot === 'watch' || rawSlot === 'cutoff') return res.json({ ok: true, ...(await api.runPlansOnly()) });
       return res.json({ ok: true, ...(await api.runDaily({ slot: Math.min(3, Math.max(1, Number(req.query && req.query.slot) || 1)) })) });
     }

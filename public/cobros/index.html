@@ -190,8 +190,8 @@ function invRow(i,today){
     <td style="white-space:nowrap"><b>${money(i.amount,i.currency)}</b>${i.paypal_usd_amount?`<div class="mut">PayPal: ${money(i.paypal_usd_amount,'USD')}</div>`:''}</td>
     <td style="white-space:nowrap">${dd(i.due_date)}</td>
     <td class="${i.status==='overdue'||late?'bad':i.status==='paid'?'okc':''}"><b>${late?'Vencido':ST_LBL[i.status]}</b>${i.status==='paid'&&i.receipt_sent_at?'<div class="okc" style="font-size:12px;font-weight:500">Comprobante enviado</div>':''}</td>
-    <td class="mut" style="min-width:170px">${open?`<div>${avisoTexto(i)}</div>`:''}<div>${sent}</div></td>
-    <td style="min-width:340px"><div class="acts">${open?`<button class="btn sm" data-edit="${i.id}">✏️ Editar</button>`:''}<button class="btn sm" data-fact="${i.id}" title="${fac?`Reenvía la factura ${fac} (PDF) al cliente`:'Envía la factura comercial (PDF) al cliente'}">${fac?'Reenviar':'Facturar'}</button>${open?`<button class="btn sm pri" data-paid="${i.id}">Marcar pagado</button>`:''}</div>
+    <td class="mut" style="min-width:170px">${open?`<div>${avisoTexto(i)}</div>`:''}<div>${sent}</div>${i.factura_sent_at?`<div>Factura enviada: ${dd(i.factura_sent_at)}</div>`:''}</td>
+    <td style="min-width:340px"><div class="acts">${open?`<button class="btn sm" data-edit="${i.id}">✏️ Editar</button>`:''}<button class="btn sm" data-fact="${i.id}" title="${fac?`Reenvía la factura ${fac} (PDF) al cliente`:'Crea la factura y la envía (PDF) al cliente'}">${fac?'Reenviar factura':'Facturar'}</button>${!fac?`<button class="btn sm" data-fact="${i.id}" title="Vuelve a enviar la factura (PDF) al cliente">Reenviar</button>`:''}${open?`<button class="btn sm pri" data-paid="${i.id}">Marcar pagado</button>`:''}</div>
       <div class="acts" style="margin-top:4px"><button class="btn sm ghost" data-fpdf="${i.id}">PDF</button>${open&&!i.payment_link?`<button class="btn sm ghost" data-pplink="${i.id}" data-cur="${i.currency}">Enlace PayPal</button>`:''}${open&&i.paypal_invoice_id?`<button class="btn sm ghost" data-ppcheck="${i.id}">Verificar pago</button>`:''}${open?`<button class="btn sm ghost" data-ndays="${i.id}" title="Calendario de avisos">Avisos</button><button class="btn sm ghost" data-remind="${i.id}">Recordar</button>`:''}</div></td></tr>`;
 }
 // Editar un cobro que ya existe
@@ -483,7 +483,7 @@ document.addEventListener('click',async e=>{
     else if(t.dataset.qconv){ const d=new Date(Date.now()+15*864e5).toLocaleDateString('en-CA',{timeZone:TZ}); const due=prompt('Fecha de vencimiento del cobro (AAAA-MM-DD):',d); if(!due) return;
       const pp=window.__qprov&&window.__qprov.paypal&&confirm('¿Generar también el enlace de pago con PayPal?'); t.disabled=true;
       const r=await api('quotes/'+t.dataset.qconv+'/convert',{method:'POST',body:{due_date:due,paypal:!!pp}}); await load(); flash(r.message); }
-    else if(t.dataset.fact){ if(!confirm('¿Enviar la factura al cliente por correo (con PDF)?')) return; t.disabled=true; const r=await api('invoices/'+t.dataset.fact+'/factura',{method:'POST',body:{}}); await load(); flash(r.message,r.sent?'ok':'err'); }
+    else if(t.dataset.fact){ if(!confirm(t.textContent.includes('Reenviar')?'¿Volver a enviar la factura al cliente por correo (con PDF)?':'¿Crear la factura y enviarla al cliente por correo (con PDF)?')) return; t.disabled=true; const r=await api('invoices/'+t.dataset.fact+'/factura',{method:'POST',body:{}}); await load(); flash(r.message,r.sent?'ok':'err'); }
     else if(t.dataset.fpdf){ await download('invoices/'+t.dataset.fpdf+'/pdf'); await load(); }
     else if(t.dataset.ppcheck){ t.disabled=true; const r=await api('invoices/'+t.dataset.ppcheck+'/paypal-check',{method:'POST',body:{}}); await load(); flash(r.message); }
   }catch(er){ flash(er.message,'err'); t.disabled=false; }

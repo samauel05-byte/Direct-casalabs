@@ -111,6 +111,8 @@ Contraseña del usuario (solo en memoria del navegador)
 
 **NALA — B11 sin títulos:** `lib/nala/b11.js` `parse` ya no supone el orden Fecha, NCF, CK, Cédula, Nombre… cuando la primera fila con NCF trae la cédula justo antes (hojas del IR-17: Cédula, NCF, Base, 3 %, 18 %, Total, A pagar): `inferCols` deduce monto, retención, ITBIS, total y pago por su contenido. `splitLine` acepta también columnas separadas por espacios (texto copiado de un PDF). `parse` devuelve `warnings` (cédula/RNC con menos o más de 9/11 dígitos) y la importación los muestra en el aviso. La carga de archivos sigue aceptando solo .xlsx, .csv y .txt (un PDF hay que copiarlo y pegarlo).
 
+**NALA — ITBIS del B11:** `b11.parse` usa el ITBIS de la hoja cuando existe (columna `itbis` o `18 %`), con la casilla «Calcular ITBIS» encendida o apagada; la casilla solo calcula `monto × 18 %` cuando la hoja no trae ITBIS (apagada y sin ITBIS → 0).
+
 **NALA — revertir aprobación:** `POST invoices/:id/revert` ya no exige `reason` (sin motivo se registra «Reabierta para editar»); la UI solo pide confirmar. Excluir y reubicar siguen exigiendo motivo.
 
 **NALA — errores de la DGII → factura:** `views-export.js` expone `NALA.dgiiErrors` (`parse`/`match`): extrae del texto pegado pares `RNC-NCF`, NCF sueltos y números de línea, los cruza con `snapshot.lines` del archivo exportado (columnas `ncf` y `rnc_cedula`, `line_no`) y enlaza cada coincidencia a `#/auditoria/<invoice_id>`; también sugiere la acción de `DGII_ALERTS` según el texto. También se abre desde el botón «Errores de la DGII» de la lista de exportaciones (`dgiiErrorsModal`: elige el archivo, carga su `snapshot` con `GET exports/:id` y reutiliza el mismo cuadro). Pruebas: `tests/direct/nala-dgii-errors.test.js`.

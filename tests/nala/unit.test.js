@@ -429,6 +429,10 @@ test('b11: hoja del IR-17 sin títulos (Cédula, NCF, Base, 3%, 18%, Total, A pa
     assert.equal(r.rows[0].fields.fecha_comprobante, '2026-11-30');
     assert.equal(r.warnings.length, 0);
   }
+  // la casilla «Calcular ITBIS» apagada no borra el ITBIS que trae la hoja
+  const off = b11.parse(rows[0].replace(/ /g, '\t'), { period: '202611', itbis: false }).rows[0].fields;
+  assert.equal(off.itbis, '2412.37'); assert.equal(off.itbis_retenido, '2412.37'); assert.equal(off.total, '15814.43');
+  assert.equal(b11.parse('05500418123\tB1100001565\t13,402.06\t402.06\t13,000.00', { period: '202611', itbis: false }).rows[0].fields.itbis, '0.00');
   // cédula incompleta: se importa con las columnas bien y se avisa
   const w = b11.parse('4021439031\tB1100001566\t15,463.92\t463.92\t2,783.51\t18,247.43\t15,000.00', { period: '202611' });
   assert.equal(w.rows[0].fields.emisor_id, '4021439031'); assert.equal(w.rows[0].fields.monto_servicios, '15463.92'); assert.equal(w.warnings.length, 1);

@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **NALA: los B11 con hoja sin títulos ya no mezclan las columnas**: al pegar las filas del IR-17 (Cédula, NCF, Base, 3 %, 18 %, Total, A pagar) sin la fila de títulos, el lector tomaba la retención como cédula y el ITBIS como nombre. Ahora reconoce las columnas por su contenido (también si el texto viene copiado de un PDF) y avisa cuando una cédula no tiene 9 u 11 dígitos.
 - **Cobros: «Cobrado en total» en el Resumen**: junto a «Cobrado este mes» ahora aparece todo lo cobrado desde siempre, separado en RD$ y US$.
 - **Cobros: la factura se puede reenviar desde cualquier cobro**: cada fila (también las pagadas) tiene el botón **Reenviar** que vuelve a mandar la factura en PDF al cliente, junto a **Facturar** cuando todavía no tiene número; la tabla muestra la fecha de «Factura enviada».
 - **Cobros: los correos de promoción y de prueba ya no llevan firma propia**: se quitó el cierre «Equipo de CaSa Labs · Desarrollo Web & Tecnología · Punta Cana…» de las promociones y del borrador de respuesta, porque la firma de la cuenta de correo ya sale sola.

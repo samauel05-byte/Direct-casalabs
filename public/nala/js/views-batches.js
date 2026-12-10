@@ -36,7 +36,7 @@
         }
         const r = await NALA.api('POST', endpoint, { ...extra, text, ...upload, isr_tipo: m.querySelector('#b11-tipo').value, retention_rate: Number(m.querySelector('#b11-rate').value), itbis: m.querySelector('#b11-itbis').checked });
         NALA.lastImport = r;
-        NALA.toast(`${r.created} comprobante(s) B11 agregados y aprobados${r.sheet ? ` (hoja «${r.sheet}»)` : ''}${r.already ? ` · ${r.already} ya existían (se omitieron)` : ''}${r.with_errors ? ` · ${r.with_errors} traen errores (revísalos en Auditoría: impiden exportar)` : ''}${r.skipped?.length ? ` · ${r.skipped.length} omitidos (anulados)` : ''}${r.errors?.length ? ` · ${r.errors.length} con error (líneas ${r.errors.map(e => e.line).join(', ')})` : ''}.`, r.errors?.length ? 'err' : 'ok');
+        NALA.toast(`${r.created} comprobante(s) B11 agregados y aprobados${r.sheet ? ` (hoja «${r.sheet}»)` : ''}${r.already ? ` · ${r.already} ya existían (se omitieron)` : ''}${r.with_errors ? ` · ${r.with_errors} traen errores (revísalos en Auditoría: impiden exportar)` : ''}${r.skipped?.length ? ` · ${r.skipped.length} omitidos (anulados)` : ''}${r.errors?.length ? ` · ${r.errors.length} con error (líneas ${r.errors.map(e => e.line).join(', ')})` : ''}${r.warnings?.length ? ` · ⚠ ${r.warnings.length} con cédula incompleta (líneas ${r.warnings.slice(0, 8).map(e => e.line).join(', ')})` : ''}.`, r.errors?.length || r.warnings?.length ? 'err' : 'ok');
         return true;
       } });
     // El archivo ya elegido (por ejemplo, un Excel soltado en «+ Archivos») y el nombre del archivo a la vista.

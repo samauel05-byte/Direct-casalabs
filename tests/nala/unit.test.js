@@ -415,6 +415,25 @@ test('b11: sin encabezado usa el orden de su Excel; deduce el monto del valor de
   assert.equal(b11.parse('xx').rows.length, 0);
 });
 
+test('b11: hoja del IR-17 sin títulos (Cédula, NCF, Base, 3%, 18%, Total, A pagar), con tabs o pegada de un PDF, no confunde las columnas', () => {
+  const b11 = require('../../lib/nala/b11');
+  const rows = ['05500418123 B1100001565 13,402.06 402.06 2,412.37 15,814.43 13,000.00', '40214390318 B1100001566 15,463.92 463.92 2,783.51 18,247.43 15,000.00'];
+  for (const txt of [rows.join('\n'), rows.map(l => l.replace(/ /g, '\t')).join('\n')]) {
+    const r = b11.parse(txt, { period: '202611' });
+    assert.equal(r.rows.length, 2);
+    assert.equal(r.rows[0].fields.emisor_id, '05500418123');
+    assert.equal(r.rows[0].fields.emisor_nombre, null);
+    assert.equal(r.rows[0].fields.monto_servicios, '13402.06');
+    assert.equal(r.rows[0].fields.isr_retenido, '402.06');
+    assert.equal(r.rows[0].fields.itbis, '2412.37');
+    assert.equal(r.rows[0].fields.fecha_comprobante, '2026-11-30');
+    assert.equal(r.warnings.length, 0);
+  }
+  // cédula incompleta: se importa con las columnas bien y se avisa
+  const w = b11.parse('4021439031\tB1100001566\t15,463.92\t463.92\t2,783.51\t18,247.43\t15,000.00', { period: '202611' });
+  assert.equal(w.rows[0].fields.emisor_id, '4021439031'); assert.equal(w.rows[0].fields.monto_servicios, '15463.92'); assert.equal(w.warnings.length, 1);
+});
+
 test('b11: Excel (.xlsx) subido se lee igual que pegado', async () => {
   const ExcelJS = require('exceljs');
   const b11 = require('../../lib/nala/b11');

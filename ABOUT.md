@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Eliminar usuarios que ya trabajaron en NALA**: la base rechazaba borrar la cuenta de alguien con historial en NALA porque el historial es inmutable. Ahora se permite solo ese cambio (la cuenta se borra y cada evento queda marcado con quién era, en `details.actor_eliminado`); el resto del historial sigue sin poder modificarse. Se eliminó así la cuenta `digi`, que había quedado como «(sin nombre)» (estaba bloqueada y sin accesos).
 - **Acceso desde Nexo (diciembre 2026):** el botón «Direct» del menú de Nexo abre Direct con la identidad verificada por un pase firmado de 2 minutos y el usuario ya escrito; la contraseña de Direct sigue abriendo la bóveda. Los usuarios se vinculan en `direct_nexo_links`.
 
 - **Gestión de usuarios: ya se puede eliminar a cualquier usuario**: algunos usuarios no se dejaban eliminar porque la base los tenía como autores de clientes, lotes, documentos o exportaciones. Ahora, al eliminar, todo lo que esa persona creó pasa a quien la elimina (no se pierde nada) y la cuenta se borra. Se mantienen dos protecciones: no puedes eliminar tu propia cuenta ni al administrador de la plataforma (root).

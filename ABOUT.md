@@ -34,6 +34,8 @@
 
 ## Estado y novedades recientes
 
+- **Acceso desde Nexo (diciembre 2026):** el botón «Direct» del menú de Nexo abre Direct con la identidad verificada por un pase firmado de 2 minutos y el usuario ya escrito; la contraseña de Direct sigue abriendo la bóveda. Los usuarios se vinculan en `direct_nexo_links`.
+
 - **Se quitó el botón de play azul de las tarjetas**: las tarjetas de portales y herramientas (y las de empresas) quedan más limpias; se entra igual con un clic en la tarjeta.
 - **Digisign: se pueden editar las credenciales aunque haya una sola empresa**: antes, con una sola credencial guardada, el clic en la tarjeta entraba directo y no había forma de abrir la lista. Ahora la tarjeta trae un menú de tres puntos (**⋯**) con **Editar credenciales**, que abre la lista de empresas para cambiar usuario y clave; el clic normal sigue entrando directo.
 - **Licencias pasó al módulo de Cobros**: nueva pestaña **Licencias** (solo para el administrador de la plataforma) con lo mismo que antes —emitir y reenviar licencias, anular pendientes, sumar meses, suspender y reactivar firmas— junto a los planes de cobro. El botón de la llave del encabezado y su pantalla se quitaron; por dentro nada cambia.

@@ -657,6 +657,14 @@ npm run test:licenses # licencias y alta de firmas (stack local)
 
 ---
 
+## Acceso desde Nexo (identidad verificada)
+
+Nexo (`nexo.casalabs.com.do`) y Direct usan proyectos de Supabase distintos, así que no comparten sesión. El botón **Direct** del menú de Nexo (solo personal de CaSa Labs y administración de la plataforma) pide a su función `direct-sso` un **pase firmado** (HMAC-SHA256, vigencia de 2 minutos) con el correo y nombre de la persona y abre `https://app.casalabs.com.do/#nexo=<pase>`.
+
+- `public/index.html` (`readNexoPass` / `applyNexoHint`) borra el fragmento de la URL de inmediato y envía el pase a `POST /api/auth/login` con `{ nexoPass }`. `api/auth/login.js` (`nexoPass`) verifica la firma con `NEXO_SSO_SECRET` (variable de Vercel, igual a `app_settings.direct_sso_secret` en Nexo), la vigencia y busca el usuario en `direct_nexo_links`.
+- Solo se **rellena el usuario** y se avisa «Identidad verificada desde Nexo». La contraseña de Direct sigue siendo obligatoria: con ella se abre la bóveda cifrada de credenciales, que el servidor nunca puede abrir. El pase no abre sesión por sí solo.
+- Un correo de Nexo sin fila en `direct_nexo_links` recibe «Tu usuario de Nexo no está vinculado a Direct». La tabla (migración `202612120001_nexo_links.sql`) solo la lee el servidor (RLS activa, sin acceso de `anon`/`authenticated`). Hoy: `info@casalabs.com.do` → `root`. Para vincular a otra persona: `insert into public.direct_nexo_links (nexo_email, user_id) ...` con el correo en minúsculas.
+
 ## Migraciones requeridas
 
 Aplica las migraciones de `supabase/migrations/` en orden (la más reciente, `202611130001_estados_financieros`, crea las tablas `fin_*` y `direct_profiles.access_estados`). Entre otras: crean el tenant inicial `Save` y asocian los datos actuales, activan la sesión única por usuario, crean las tablas de NALA y los eventos de Direct (historial de entradas y permisos por empresa).

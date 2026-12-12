@@ -1190,8 +1190,29 @@ function trackUsage(kind, target, meta) {
 }
 
 /* ── Boot ── */
+// Acceso desde Nexo: el botón «Direct» de Nexo abre esta página con #nexo=<pase firmado>. El servidor verifica el pase y devuelve el usuario
+// vinculado; aquí solo se rellena el usuario (la contraseña de Direct sigue siendo necesaria: abre la bóveda cifrada de las credenciales).
+let nexoHintReq = null;
+function readNexoPass() {
+  const m = /[#&]nexo=([^&]+)/.exec(location.hash || ''); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  nexoHintReq = fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nexoPass: decodeURIComponent(m[1]) }) })
+    .then(r => r.json().then(j => ({ ok: r.ok, ...j }))).catch(() => null);
+}
+async function applyNexoHint() {
+  if (!nexoHintReq) return;
+  const r = await nexoHintReq; nexoHintReq = null;
+  if (!r) return;
+  if (!r.ok) { toast(r.error || 'No se pudo verificar el acceso desde Nexo', 'warn'); return; }
+  const u = document.getElementById('login-username'), pw = document.getElementById('login-pw');
+  u.value = r.username;
+  const sub = document.querySelector('#view-login .auth-sub');
+  if (sub) sub.textContent = `Identidad verificada desde Nexo${r.name ? ' (' + r.name + ')' : ''}. Escribe tu contraseña de Direct para abrir la bóveda.`;
+  pw.focus();
+}
 async function boot() {
   show('view-loading');
+  readNexoPass();
   // Safety: if boot hangs for any reason, fall back to login after 15s
   const bootGuard = setTimeout(() => {
     masterKey=null; vaultSecret=null; sessionToken=null;
@@ -1231,7 +1252,7 @@ async function boot() {
     const setupCheck = await fetch('/api/auth/setup').then(r=>r.json()).catch(()=>({hasUsers:true}));
     if (!setupCheck.hasUsers) { clearTimeout(bootGuard); show('view-setup'); document.getElementById('setup-username').focus(); return; }
     clearTimeout(bootGuard);
-    show('view-login'); document.getElementById('login-username').focus();
+    show('view-login'); document.getElementById('login-username').focus(); await applyNexoHint();
   } catch(e) {
     clearTimeout(bootGuard);
     show('view-login'); toast(e?.message || 'Error al conectar con el servidor', 'err');

@@ -113,6 +113,8 @@ Contraseña del usuario (solo en memoria del navegador)
 
 **NALA — ITBIS del B11:** `b11.parse` usa el ITBIS de la hoja cuando existe (columna `itbis` o `18 %`), con la casilla «Calcular ITBIS» encendida o apagada; la casilla solo calcula `monto × 18 %` cuando la hoja no trae ITBIS (apagada y sin ITBIS → 0).
 
+**Portales de entrada directa (Digisign):** con una sola credencial guardada el clic en la tarjeta entra directo por el relay (`oneClick`); la tarjeta muestra **✎ Editar** (o Mayús/Ctrl + clic) para abrir la lista de empresas y editar usuario y clave. Sin credenciales abre el formulario para guardar la primera.
+
 **NALA — revertir aprobación:** `POST invoices/:id/revert` ya no exige `reason` (sin motivo se registra «Reabierta para editar»); la UI solo pide confirmar. Excluir y reubicar siguen exigiendo motivo.
 
 **NALA — errores de la DGII → factura:** `views-export.js` expone `NALA.dgiiErrors` (`parse`/`match`): extrae del texto pegado pares `RNC-NCF`, NCF sueltos y números de línea, los cruza con `snapshot.lines` del archivo exportado (columnas `ncf` y `rnc_cedula`, `line_no`) y enlaza cada coincidencia a `#/auditoria/<invoice_id>`; también sugiere la acción de `DGII_ALERTS` según el texto. También se abre desde el botón «Errores de la DGII» de la lista de exportaciones (`dgiiErrorsModal`: elige el archivo, carga su `snapshot` con `GET exports/:id` y reutiliza el mismo cuadro). Pruebas: `tests/direct/nala-dgii-errors.test.js`.

@@ -85,6 +85,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .p-count.empty::before{background:var(--text3)}
 .p-play{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--p1) 0%,var(--accent) 100%);box-shadow:0 3px 8px rgba(37,99,235,.35);transition:transform .18s,box-shadow .18s}
 .p-play svg{width:10px;height:10px;margin-left:1px}
+.p-edit{position:absolute;bottom:7px;right:7px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid var(--border2,var(--border));background:var(--surface,#fff);color:var(--text2,#555);cursor:pointer}.p-edit:hover{color:var(--accent);border-color:var(--accent)}
 .p-card:hover .p-play{transform:scale(1.12);box-shadow:0 5px 14px rgba(37,99,235,.5)}
 .p-card-nala .p-play{background:linear-gradient(135deg,#065f46 0%,#10b981 100%);box-shadow:0 3px 8px rgba(16,185,129,.3)}
 .p-card-nala:hover{border-color:rgba(16,185,129,.55)}
@@ -1939,8 +1940,10 @@ function renderPortalGrid() {
     card.className='p-card'+(key==='nala'?' p-card-nala':'');
     card.title=inst.desc;
     card.setAttribute('aria-label',`Abrir ${inst.name}`);
-    card.addEventListener('click',()=>{
+    card.addEventListener('click',e=>{
       if(isTool) trackUsage('module_open', key);
+      // Portales de entrada directa: «Editar» (o Mayús/Ctrl + clic) abre la lista de empresas para cambiar sus credenciales en vez de entrar.
+      if(inst.oneClick && (e.target.closest('.p-edit') || e.shiftKey || e.ctrlKey || e.metaKey) && getCompanies(key).length){ openPortal(key); return; }
       // Con una sola credencial guardada, un clic entra directo (sin elegir empresa).
       const mine=inst.oneClick?getCompanies(key):[];
       if(inst.oneClick && mine.length===1){ trackUsage('portal_view', key); enterCompany(mine[0].id); return; }
@@ -1954,7 +1957,7 @@ function renderPortalGrid() {
     const countHtml=isTool
       ?`<div class="p-count"${key==='nomina'?' id="nomina-count"':''}>${toolLabel}</div>`
       :`<div class="p-count${cos.length?'':' empty'}">${cos.length?`${cos.length} empresa${cos.length>1?'s':''}`:'Sin empresas'}</div>`;
-    card.innerHTML=`${logoHtml}<div class="p-info"><div class="p-name">${inst.name}</div>${countHtml}</div><span class="p-play" aria-hidden="true">${PLAY}</span>`;
+    card.innerHTML=`${logoHtml}<div class="p-info"><div class="p-name">${inst.name}</div>${countHtml}</div><span class="p-play" aria-hidden="true">${PLAY}</span>${inst.oneClick&&cos.length?'<span class="p-edit" role="button" title="Ver las empresas y editar sus credenciales">✎ Editar</span>':''}`;
     return card;
   }
 

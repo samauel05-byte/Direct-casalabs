@@ -57,7 +57,8 @@ td{padding:8px 10px;border-top:1px solid var(--bdr);vertical-align:top}
 let TOKEN='', SESSION_ID='', TAB='resumen';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS=[['resumen','Resumen'],['clientes','Clientes'],['cotizaciones','Cotizaciones'],['cobros','Cobros'],['planes','Planes'],['promos','Promociones'],['respuestas','Respuestas'],['historial','Historial']];
+const TABS=[['resumen','Resumen'],['clientes','Clientes'],['cotizaciones','Cotizaciones'],['cobros','Cobros'],['planes','Planes'],['promos','Promociones'],['respuestas','Respuestas'],['historial','Historial']]
+const LIC_TAB=['licencias','Licencias'];   // solo para el administrador de la plataforma (root);
 const sid=()=>SESSION_ID||localStorage.getItem('direct_session_id')||'';
 async function api(route,opts={}){
   const h={Authorization:'Bearer '+TOKEN}; if(sid()) h['X-Direct-Session']=sid(); if(opts.body) h['Content-Type']='application/json';
@@ -70,16 +71,17 @@ const TZ='America/Santo_Domingo';
 const dt=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'short',timeStyle:'short',timeZone:TZ}).format(new Date(iso)):'—';
 const dd=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(String(iso).slice(0,10)+'T12:00:00Z')):'—';
 function flash(text,kind){ $('msg').innerHTML=text?`<div class="msg ${kind||'ok'}">${esc(text)}</div>`:''; }
-let NEWREP=0;
-function renderTabs(){ $('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}${k==='respuestas'&&NEWREP?` <b class="bad">(${NEWREP})</b>`:''}</button>`).join(''); }
+let NEWREP=0, IS_ADMIN=false;
+function renderTabs(){ $('tabs').innerHTML=(IS_ADMIN?[...TABS,LIC_TAB]:TABS).map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}${k==='respuestas'&&NEWREP?` <b class="bad">(${NEWREP})</b>`:''}</button>`).join(''); }
 $('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ TAB=b.dataset.tab; flash(''); load(); } });
 const providerWarn=p=>{ const w=[]; if(p&&!p.email) w.push('correo de Cobros'); if(p&&!p.whatsapp) w.push('WhatsApp (Twilio)'); return w.length?`<div class="msg warn">Falta configurar ${w.join(' y ')} en el servidor: los envíos por ese canal fallarán y quedarán registrados en el historial.</div>`:''; };
 const f=(label,inner)=>`<label class="f">${label}${inner}</label>`;
 
 async function load(){
   renderTabs(); $('view').innerHTML='<p class="mut">Cargando…</p>';
-  try{ await ({resumen:vResumen,clientes:vClientes,cotizaciones:vCotizaciones,cobros:vCobros,planes:vPlanes,promos:vPromos,respuestas:vRespuestas,historial:vHistorial})[TAB](); }
+  try{ await ({resumen:vResumen,clientes:vClientes,cotizaciones:vCotizaciones,cobros:vCobros,planes:vPlanes,promos:vPromos,respuestas:vRespuestas,historial:vHistorial,licencias:vLicencias})[TAB](); }
   catch(e){ $('view').innerHTML=''; flash(e.message,'err'); }
+  if(!load.adminChecked){ load.adminChecked=true; api('me').then(m=>{ if(m.platformAdmin&&!IS_ADMIN){ IS_ADMIN=true; renderTabs(); } }).catch(()=>{}); }
   api('replies/count').then(r=>{ if(r.count!==NEWREP){ NEWREP=r.count; renderTabs(); } }).catch(()=>{});
 }
 const TIPO={reminder:'Recordatorio',promo:'Promoción',invoice:'Cobro',receipt:'Comprobante',quote:'Cotización',factura:'Factura',reply:'Respuesta'}, CH={email:'Correo',whatsapp:'WhatsApp'};
@@ -446,6 +448,43 @@ document.addEventListener('click',async e=>{
     else { await api('replies/'+st.dataset.id+'/status',{method:'POST',body:{status:st.dataset.repst}}); await load(); }
   }catch(er){ flash(er.message,'err'); const b=sc||sd; if(b) b.disabled=false; }
 });
+
+// ── Licencias (solo el administrador de la plataforma): usa la API /api/licenses/* ──
+async function licApi(route,opts={}){
+  const h={Authorization:'Bearer '+TOKEN}; if(sid()) h['X-Direct-Session']=sid(); if(opts.body) h['Content-Type']='application/json';
+  let r; try{ r=await fetch('/api/licenses/'+route,{headers:h,method:opts.method||'GET',body:opts.body?JSON.stringify(opts.body):undefined}); }catch(e){ throw new Error('Sin conexión con el servidor.'); }
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||('Error '+r.status)); return d;
+}
+const licDate=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'medium',timeZone:TZ}).format(new Date(iso)):'—';
+const licState=t=>{ const s=t.state||{}; if(s.code==='suspended') return ['Suspendida','bad']; if(s.code==='expired') return ['Vencida','bad']; if(s.code==='grace') return ['En gracia · '+s.graceDaysLeft+' d','bad']; if(s.code==='unlimited') return ['Sin vencimiento','okc']; return ['Activa · '+s.daysLeft+' d','okc']; };
+async function vLicencias(){
+  const d=await licApi('list'); const tenants=d.tenants||[], lics=d.licenses||[];
+  const LST={pending:['Pendiente','mut'],activated:['Activada','okc'],revoked:['Anulada','bad']};
+  const tRows=tenants.map(t=>{ const [lb,cl]=licState(t); const save=t.slug==='save';
+    return `<tr><td><b>${esc(t.name)}</b><div class="mut">${esc(t.billing_email||t.slug)}</div></td><td>${esc(t.license_plan||'—')}${t.paypal_subscription_id?' <span class="okc">PayPal</span>':''}</td><td>${licDate(t.license_until)}</td><td class="${cl}"><b>${esc(lb)}</b></td><td>${t.users}${t.max_users?' / '+t.max_users:''}</td>
+    <td><div class="acts">${t.license_until||!save?`<button class="btn sm" data-lic="extend" data-id="${t.id}" data-m="1" data-name="${esc(t.name)}">+1 mes</button><button class="btn sm" data-lic="extend" data-id="${t.id}" data-m="12" data-name="${esc(t.name)}">+12 meses</button>`:''}
+    ${t.license_status==='suspended'?`<button class="btn sm pri" data-lic="resume" data-id="${t.id}">Reactivar</button>`:`<button class="btn sm bad" data-lic="suspend" data-id="${t.id}" data-name="${esc(t.name)}">Suspender</button>`}</div></td></tr>`; }).join('');
+  const lRows=lics.map(l=>{ const [lb,cl]=LST[l.status]||[l.status,'mut']; const exp=l.status==='pending'&&new Date(l.link_expires_at)<new Date();
+    return `<tr><td><b>${esc(l.customer_name)}</b><div class="mut">${esc(l.customer_email)}</div></td><td>${esc(l.plan||'—')}${l.source==='paypal'?' <span class="mut">PayPal'+(l.paypal_status?' · '+esc(String(l.paypal_status).toLowerCase()):'')+'</span>':''}</td><td>${l.source==='paypal'?'mensual':l.months+' m'}${l.max_users?' · '+l.max_users+' usr.':''}</td>
+    <td class="${cl}"><b>${lb}</b>${exp?' <span class="mut">(enlace vencido)</span>':''}</td><td>${dt(l.created_at)}</td>
+    <td>${l.status==='pending'?`<div class="acts"><button class="btn sm" data-lic="resend" data-id="${l.id}">Nuevo enlace</button><button class="btn sm bad" data-lic="revoke" data-id="${l.id}">Anular</button></div>`:''}</td></tr>`; }).join('');
+  $('view').innerHTML=`<form class="card" id="f-lic"><h2 style="margin:0 0 6px;font-size:15px">Emitir licencia</h2>
+    <p class="mut" style="margin:0 0 10px">${d.emailConfigured?'El enlace de activación se envía por correo al cliente.':'<b>El envío de correo no está configurado</b>: al emitir verás el enlace para copiarlo y mandarlo tú.'} Es de un solo uso y vence en 14 días.</p>
+    <div class="grid">${f('Cliente *','<input name="customer_name" required placeholder="Nombre o firma">')}${f('Correo *','<input name="customer_email" type="email" required placeholder="cliente@correo.com">')}${f('Plan (etiqueta)','<input name="plan" placeholder="Ej: Completo">')}${f('Meses','<input name="months" type="number" min="1" max="36" value="1">')}${f('Máx. usuarios','<input name="max_users" type="number" min="1" placeholder="sin tope">')}</div>
+    <div style="margin-top:12px"><button class="btn pri">Emitir y enviar enlace</button></div><div id="lic-link"></div></form>
+    <div class="card"><h2 style="margin:0 0 10px;font-size:15px">Firmas (${tenants.length})</h2><div class="tw"><table><thead><tr><th>Firma</th><th>Plan</th><th>Vence</th><th>Estado</th><th>Usuarios</th><th></th></tr></thead><tbody>${tRows||'<tr><td colspan="6" class="mut">Sin firmas.</td></tr>'}</tbody></table></div>
+    <p class="mut" style="margin-top:8px">Pasado el vencimiento hay ${d.graceDays} días de gracia; luego la firma no puede entrar (sus datos se conservan). Root siempre puede entrar. La suspensión por falta de pago de Save también la hacen los planes de cobro de esta pantalla.</p></div>
+    <div class="card"><h2 style="margin:0 0 10px;font-size:15px">Licencias emitidas (${lics.length})</h2><div class="tw"><table><thead><tr><th>Cliente</th><th>Plan</th><th>Duración</th><th>Estado</th><th>Emitida</th><th></th></tr></thead><tbody>${lRows||'<tr><td colspan="6" class="mut">Aún no hay licencias emitidas.</td></tr>'}</tbody></table></div></div>`;
+}
+const licLink=(link,sent)=>{ const box=$('lic-link'); if(!box||!link) return; box.innerHTML=`<div class="msg ${sent?'ok':'warn'}" style="margin-top:10px"><b>${sent?'Correo enviado.':'Correo no enviado: copia el enlace y mándalo al cliente.'}</b><div style="word-break:break-all;margin-top:4px">${esc(link)}</div></div>`; };
+document.addEventListener('submit',async e=>{ if(e.target.id!=='f-lic') return; e.preventDefault(); const fd=new FormData(e.target); const b=Object.fromEntries(fd.entries());
+  try{ const r=await licApi('create',{method:'POST',body:b}); await load(); flash('Licencia emitida.'); licLink(r.link,r.emailSent); }catch(er){ flash(er.message,'err'); } });
+document.addEventListener('click',async e=>{ const t=e.target.closest('[data-lic]'); if(!t) return; const act=t.dataset.lic, id=t.dataset.id;
+  if(act==='extend'&&!confirm(`¿Sumar ${t.dataset.m} mes(es) a la licencia de «${t.dataset.name}»? Se mueve su fecha de vencimiento.`)) return;
+  if(act==='suspend'&&!confirm(`¿Suspender a «${t.dataset.name||'esta firma'}»? Sus usuarios no podrán entrar hasta que la reactives (root siempre puede entrar).`)) return;
+  if(act==='revoke'&&!confirm('¿Anular esta licencia pendiente?')) return;
+  try{ t.disabled=true; const r=await licApi(act,{method:'POST',body:act==='extend'?{tenant_id:id,months:Number(t.dataset.m)}:(act==='suspend'||act==='resume')?{tenant_id:id}:{id}}); await load(); flash('Listo.'); licLink(r.link,r.emailSent); }
+  catch(er){ flash(er.message,'err'); t.disabled=false; } });
 
 async function vHistorial(){
   const {log}=await api('log');

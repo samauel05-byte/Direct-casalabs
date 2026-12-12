@@ -1930,7 +1930,6 @@ function renderPortalGrid() {
     { label:'Herramientas contables',   keys:['nala','nomina','estados','cami','ir2','dgii-modulos','conciliacion','clients','monitor','mora'] },
   ];
 
-  const PLAY='<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
   const TOOL_OPEN={nala:openNala, nomina:openNomina, estados:openEstados, mora:openMora, cobros:openCobros, ir2:openIr2, 'dgii-modulos':openDgiiModulos, conciliacion:openConciliacion, clients:openClients, cami:openCami, monitor:openMonitor};
   function makeCard(key,inst){
     const isTool=!!inst.tool||!!inst.openRelay||!!inst.openDirect;
@@ -1957,7 +1956,7 @@ function renderPortalGrid() {
     const countHtml=isTool
       ?`<div class="p-count"${key==='nomina'?' id="nomina-count"':''}>${toolLabel}</div>`
       :`<div class="p-count${cos.length?'':' empty'}">${cos.length?`${cos.length} empresa${cos.length>1?'s':''}`:'Sin empresas'}</div>`;
-    card.innerHTML=`${logoHtml}<div class="p-info"><div class="p-name">${inst.name}</div>${countHtml}</div><span class="p-play" aria-hidden="true">${PLAY}</span>${inst.oneClick&&cos.length?'<span class="p-edit" role="button" title="Ver las empresas y editar sus credenciales">✎ Editar</span>':''}`;
+    card.innerHTML=`${logoHtml}<div class="p-info"><div class="p-name">${inst.name}</div>${countHtml}</div>${inst.oneClick&&cos.length?'<span class="p-edit" role="button" title="Ver las empresas y editar sus credenciales">✎ Editar</span>':''}`;
     return card;
   }
 
@@ -2218,7 +2217,7 @@ async function renderCompaniesView() {
         <div class="company-name">${esc(plain.companyName||'Sin nombre')}</div>
         <div class="company-user">${esc(plain.username||'')}</div>
       </div>
-      <span class="p-play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg></span>`;
+      `;
     const enter=()=>enterCompany(cred.id);
     item.addEventListener('click',enter);
     item.addEventListener('keydown',e=>{ if(e.target===item&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); enter(); } });

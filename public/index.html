@@ -85,7 +85,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 .p-count.empty::before{background:var(--text3)}
 .p-play{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--p1) 0%,var(--accent) 100%);box-shadow:0 3px 8px rgba(37,99,235,.35);transition:transform .18s,box-shadow .18s}
 .p-more{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;font-weight:700;color:var(--text2,#666);cursor:pointer;letter-spacing:1px}.p-more:hover{background:var(--surf2,rgba(0,0,0,.06));color:var(--accent)}
-.p-menu{position:absolute;top:34px;right:6px;z-index:30;min-width:170px;background:var(--surface,#fff);border:1px solid var(--border2,var(--border));border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.16);padding:4px;text-align:left}.p-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:8px 10px;border-radius:7px;cursor:pointer}.p-menu button:hover{background:var(--surf2,rgba(0,0,0,.06))}
+.p-menu{position:fixed;z-index:1000;min-width:170px;background:var(--surface,#fff);border:1px solid var(--border2,var(--border));border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.16);padding:4px;text-align:left}.p-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:8px 10px;border-radius:7px;cursor:pointer}.p-menu button:hover{background:var(--surf2,rgba(0,0,0,.06))}
 .p-play svg{width:10px;height:10px;margin-left:1px}
 .p-card:hover .p-play{transform:scale(1.12);box-shadow:0 5px 14px rgba(37,99,235,.5)}
 .p-card-nala .p-play{background:linear-gradient(135deg,#065f46 0%,#10b981 100%);box-shadow:0 3px 8px rgba(16,185,129,.3)}
@@ -1943,11 +1943,16 @@ function renderPortalGrid() {
     card.addEventListener('click',e=>{
       if(isTool) trackUsage('module_open', key);
       // Portales de entrada directa: el menú ⋯ abre la lista de empresas para editar sus credenciales (el clic normal entra directo).
-      if(e.target.closest('.p-more,.p-menu')){
+      if(e.target.closest('.p-more')){
         e.stopPropagation();
-        const open=card.querySelector('.p-menu');
-        document.querySelectorAll('.p-menu').forEach(m=>m.remove());
-        if(!open){ const m=document.createElement('div'); m.className='p-menu'; m.innerHTML='<button type="button" data-pm="edit">Editar credenciales</button>'; m.addEventListener('click',ev=>{ ev.stopPropagation(); m.remove(); openPortal(key); }); card.appendChild(m); }
+        const had=document.querySelector('.p-menu'); document.querySelectorAll('.p-menu').forEach(m=>m.remove());
+        if(had&&had.dataset.k===key) return;
+        // El menú va en el <body> con posición fija (no dentro de la tarjeta) para que no se recorte ni se salga de la pantalla.
+        const r=e.target.closest('.p-more').getBoundingClientRect();
+        const m=document.createElement('div'); m.className='p-menu'; m.dataset.k=key; m.innerHTML='<button type="button">Editar credenciales</button>';
+        document.body.appendChild(m);
+        const w=m.offsetWidth; m.style.top=(r.bottom+4)+'px'; m.style.left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8))+'px';
+        m.addEventListener('click',ev=>{ ev.stopPropagation(); m.remove(); openPortal(key); });
         return;
       }
       // Con una sola credencial guardada, un clic entra directo (sin elegir empresa).
@@ -1968,6 +1973,7 @@ function renderPortalGrid() {
   }
 
   document.addEventListener('click',e=>{ if(!e.target.closest('.p-menu,.p-more')) document.querySelectorAll('.p-menu').forEach(m=>m.remove()); });
+  window.addEventListener('scroll',()=>document.querySelectorAll('.p-menu').forEach(m=>m.remove()),true);
   const head=document.createElement('div');
   head.className='page-head';
   head.innerHTML='<div><h1>Accesos</h1><p>Elige un portal o herramienta para continuar.</p></div>';

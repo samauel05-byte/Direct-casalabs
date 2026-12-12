@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Se quitó el botón de Licencias (llave) del encabezado**: la emisión y el control de licencias y firmas se trabajará desde el módulo de Cobros. Por dentro nada cambia: las licencias, la suspensión por falta de pago y los planes de Cobros siguen funcionando.
 - **NALA: el ITBIS de la hoja B11 ya se respeta**: si la hoja trae el ITBIS (columna 18 %), se guarda en su casilla (y como ITBIS retenido) aunque la casilla «Calcular ITBIS 18 %» esté apagada; esa casilla solo calcula el ITBIS cuando la hoja no lo trae.
 - **NALA: los B11 con hoja sin títulos ya no mezclan las columnas**: al pegar las filas del IR-17 (Cédula, NCF, Base, 3 %, 18 %, Total, A pagar) sin la fila de títulos, el lector tomaba la retención como cédula y el ITBIS como nombre. Ahora reconoce las columnas por su contenido (también si el texto viene copiado de un PDF) y avisa cuando una cédula no tiene 9 u 11 dígitos.
 - **Cobros: «Cobrado en total» en el Resumen**: junto a «Cobrado este mes» ahora aparece todo lo cobrado desde siempre, separado en RD$ y US$.

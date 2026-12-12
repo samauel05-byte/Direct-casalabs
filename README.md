@@ -113,7 +113,7 @@ Contraseña del usuario (solo en memoria del navegador)
 
 **NALA — ITBIS del B11:** `b11.parse` usa el ITBIS de la hoja cuando existe (columna `itbis` o `18 %`), con la casilla «Calcular ITBIS» encendida o apagada; la casilla solo calcula `monto × 18 %` cuando la hoja no trae ITBIS (apagada y sin ITBIS → 0).
 
-**Portales de entrada directa (Digisign):** con una sola credencial guardada el clic en la tarjeta entra directo por el relay (`oneClick`); la tarjeta muestra **✎ Editar** (o Mayús/Ctrl + clic) para abrir la lista de empresas y editar usuario y clave. Sin credenciales abre el formulario para guardar la primera.
+**Portales de entrada directa (Digisign):** con una sola credencial guardada el clic en la tarjeta entra directo por el relay (`oneClick`); la tarjeta muestra un menú de tres puntos (**⋯**) con **Editar credenciales**, que abre la lista de empresas para editar usuario y clave. Sin credenciales abre el formulario para guardar la primera.
 
 **NALA — revertir aprobación:** `POST invoices/:id/revert` ya no exige `reason` (sin motivo se registra «Reabierta para editar»); la UI solo pide confirmar. Excluir y reubicar siguen exigiendo motivo.
 

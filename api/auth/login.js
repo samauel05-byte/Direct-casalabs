@@ -2,7 +2,7 @@ const supabase = require('../../lib/supabase');
 const db = require('../../lib/db');
 const { authenticate, loadProfile } = require('../../lib/auth');
 const { allow } = require('../../lib/rate-limit');
-const { randomUUID } = require('crypto');
+const { randomUUID, createHmac, timingSafeEqual } = require('crypto');
 const L = require('../../lib/licenses');
 
 const VAULT_COLUMNS = ', user_key_salt, vault_key_iv, vault_key_ct';
@@ -29,10 +29,33 @@ function profileResponse(profile, defaultPortals, extra = {}) {
   };
 }
 
+// Verifica el pase firmado por la función direct-sso de Nexo (HMAC-SHA256 con NEXO_SSO_SECRET, vigencia de 2 minutos) y devuelve el usuario vinculado.
+async function nexoPass(req, res, pass) {
+  const secret = process.env.NEXO_SSO_SECRET;
+  if (!secret) return res.status(503).json({ error: 'El acceso desde Nexo no está configurado.' });
+  const [payload, sig] = String(pass).split('.');
+  if (!payload || !sig || pass.length > 2000) return res.status(400).json({ error: 'Pase inválido' });
+  const expected = createHmac('sha256', secret).update(payload).digest();
+  let given; try { given = Buffer.from(sig, 'base64url'); } catch { return res.status(400).json({ error: 'Pase inválido' }); }
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return res.status(401).json({ error: 'Pase inválido' });
+  let data; try { data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch { return res.status(400).json({ error: 'Pase inválido' }); }
+  if (data.iss !== 'nexo' || !data.email || !(data.exp > Math.floor(Date.now() / 1000))) return res.status(401).json({ error: 'El pase venció. Vuelve a pulsar Direct en Nexo.' });
+  try {
+    const { data: link } = await supabase.from('direct_nexo_links').select('user_id').eq('nexo_email', String(data.email).toLowerCase()).maybeSingle();
+    if (!link) return res.status(403).json({ error: 'Tu usuario de Nexo no está vinculado a Direct.' });
+    const { data: au } = await supabase.auth.admin.getUserById(link.user_id);
+    const email = au?.user?.email || '';
+    if (!email.endsWith('@direct.local')) return res.status(403).json({ error: 'Vínculo inválido' });
+    return res.json({ ok: true, username: email.slice(0, -'@direct.local'.length), name: data.name || '' });
+  } catch (e) { console.error(e); return res.status(500).json({ error: 'Error interno del servidor' }); }
+}
+
 module.exports = async (req, res) => {
   // POST: sign in server-side, return JWT + vault data in one call
   if (req.method === 'POST') {
     if (!await allow(req, 'login', 10, 15 * 60 * 1000)) return res.status(429).json({ error: 'Demasiados intentos. Intenta nuevamente en unos minutos.' });
+    // Pase de Nexo: solo identifica a la persona para rellenar el usuario; no abre sesión ni la bóveda (eso sigue exigiendo la contraseña de Direct).
+    if (typeof req.body?.nexoPass === 'string') return nexoPass(req, res, req.body.nexoPass);
     const { username, password } = req.body || {};
     if (typeof username !== 'string' || typeof password !== 'string' || !/^[a-zA-Z0-9._-]{3,64}$/.test(username.trim())) {
       return res.status(400).json({ error: 'Credenciales inválidas' });

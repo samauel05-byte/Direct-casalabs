@@ -115,6 +115,8 @@ Contraseña del usuario (solo en memoria del navegador)
 
 **Portales de entrada directa (Digisign):** con una sola credencial guardada el clic en la tarjeta entra directo por el relay (`oneClick`); la tarjeta muestra un menú de tres puntos (**⋯**) con **Editar credenciales**, que abre la lista de empresas para editar usuario y clave. Sin credenciales abre el formulario para guardar la primera.
 
+**Eliminar usuarios:** `DELETE /api/users/:id` reasigna a quien elimina lo que el usuario creó (`direct_client_imports.uploaded_by`, `direct_clients.created_by`, `nala_batches.created_by`, `nala_documents.uploaded_by`, `nala_exports.created_by`, que son `RESTRICT` y antes impedían borrar la cuenta) y luego borra la cuenta de acceso. No permite eliminar la propia cuenta ni al administrador de la plataforma. Prueba: `tests/direct/users-delete.test.js`.
+
 **NALA — revertir aprobación:** `POST invoices/:id/revert` ya no exige `reason` (sin motivo se registra «Reabierta para editar»); la UI solo pide confirmar. Excluir y reubicar siguen exigiendo motivo.
 
 **NALA — errores de la DGII → factura:** `views-export.js` expone `NALA.dgiiErrors` (`parse`/`match`): extrae del texto pegado pares `RNC-NCF`, NCF sueltos y números de línea, los cruza con `snapshot.lines` del archivo exportado (columnas `ncf` y `rnc_cedula`, `line_no`) y enlaza cada coincidencia a `#/auditoria/<invoice_id>`; también sugiere la acción de `DGII_ALERTS` según el texto. También se abre desde el botón «Errores de la DGII» de la lista de exportaciones (`dgiiErrorsModal`: elige el archivo, carga su `snapshot` con `GET exports/:id` y reutiliza el mismo cuadro). Pruebas: `tests/direct/nala-dgii-errors.test.js`.

@@ -51,8 +51,17 @@ module.exports = async (req, res) => {
 
     if (req.method === 'DELETE') {
       if (session.userId === id) return res.status(400).json({ error: 'No puedes eliminar tu propia cuenta' });
+      const { data: prof } = await supabase.from('direct_profiles').select('is_platform_admin').eq('id', id).maybeSingle();
+      if (prof && prof.is_platform_admin) return res.status(400).json({ error: 'No se puede eliminar al administrador de la plataforma (root).' });
+      // Lo que el usuario creó (clientes, lotes, documentos, exportaciones, importaciones) no se pierde: pasa a quien lo elimina.
+      // Esas columnas impiden borrar la cuenta (RESTRICT), por eso antes algunos usuarios no se podían eliminar.
+      const owned = [['direct_client_imports', 'uploaded_by'], ['direct_clients', 'created_by'], ['nala_batches', 'created_by'], ['nala_documents', 'uploaded_by'], ['nala_exports', 'created_by']];
+      for (const [table, col] of owned) {
+        const { error: re } = await supabase.from(table).update({ [col]: session.userId }).eq(col, id);
+        if (re) { console.error('[users] reasignar', table, re.message); return res.status(400).json({ error: `No se pudo eliminar: no se pudo reasignar lo que creó en ${table}.` }); }
+      }
       const { error } = await supabase.auth.admin.deleteUser(id);
-      if (error) { console.error(error); return res.status(400).json({ error: 'No se pudo eliminar el usuario' }); }
+      if (error) { console.error(error); return res.status(400).json({ error: 'No se pudo eliminar el usuario' + (error.message ? ' (' + String(error.message).slice(0, 120) + ')' : '') }); }
       return res.json({ ok: true });
     }
 

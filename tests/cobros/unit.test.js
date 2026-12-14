@@ -632,26 +632,30 @@ test('Promociones: ToPo-CaSa no se presenta como nuevo (ya está en funcionamien
   assert.match(read('public/cobros/index.html'), /ToPo-CaSa, nuestro sistema de topografía \(ingenieros y constructoras\)/);
 });
 
-test('correo por tipo: facturas por su cuenta (administracion), cobros por no-reply y lo conversacional por la cuenta de Cobros; sin cuenta propia cae en Cobros', async () => {
+test('correo por tipo: cada cosa sale de su buzón con su «Responder a»; sin cuenta propia cae en la de Cobros', async () => {
   const keep = { ...process.env };
-  Object.assign(process.env, { MAIL_SMTP_HOST: 'smtp.x', COBROS_SMTP_USER: 'info@casalabs.com.do', COBROS_SMTP_PASS: 'c', FACTURAS_SMTP_USER: 'administracion@casalabs.com.do', FACTURAS_SMTP_PASS: 'f', NOREPLY_SMTP_USER: 'no-reply@casalabs.com.do', NOREPLY_SMTP_PASS: 'n' });
+  const KEYS = ['MAIL_SMTP_HOST', 'MAIL_IMAP_HOST', 'COBROS_SMTP_USER', 'COBROS_SMTP_PASS', 'ADMINISTRACION_SMTP_USER', 'ADMINISTRACION_SMTP_PASS', 'NOREPLY_SMTP_USER', 'NOREPLY_SMTP_PASS', 'VENTAS_SMTP_USER', 'VENTAS_SMTP_PASS', 'INFO_IMAP_USER', 'INFO_IMAP_PASS'];
+  Object.assign(process.env, { MAIL_SMTP_HOST: 'smtp.x', MAIL_IMAP_HOST: 'imap.x', COBROS_SMTP_USER: 'cobros@casalabs.com.do', COBROS_SMTP_PASS: 'c', ADMINISTRACION_SMTP_USER: 'administracion@casalabs.com.do', ADMINISTRACION_SMTP_PASS: 'a', NOREPLY_SMTP_USER: 'no-reply@casalabs.com.do', NOREPLY_SMTP_PASS: 'n', VENTAS_SMTP_USER: 'ventas@casalabs.com.do', VENTAS_SMTP_PASS: 'v', INFO_IMAP_USER: 'info@casalabs.com.do', INFO_IMAP_PASS: 'i' });
   const mail = require('../../lib/mail'); const used = []; const realSend = mail.send;
-  mail.send = async (msg, account) => { used.push(account.smtp.user); return { ok: true }; };
+  mail.send = async (msg, account) => { used.push([account.smtp.user, msg.replyTo || null]); return { ok: true }; };
   delete require.cache[require.resolve('../../lib/cobros/messaging')];
   const M = require('../../lib/cobros/messaging');
   try {
-    await M.sendEmail('a@b.com', 's', 'b', [], {}, 'factura');
-    await M.sendEmail('a@b.com', 's', 'b', [], {}, 'reminder');
-    await M.sendEmail('a@b.com', 's', 'b', [], {}, 'invoice');
-    await M.sendEmail('a@b.com', 's', 'b', [], {}, 'promo');
-    assert.deepEqual(used, ['administracion@casalabs.com.do', 'no-reply@casalabs.com.do', 'no-reply@casalabs.com.do', 'info@casalabs.com.do']);
+    for (const k of ['factura', 'plan', 'reminder', 'invoice', 'receipt', 'promo', 'quote', 'reply']) await M.sendEmail('a@b.com', 's', 'b', [], {}, k);
+    assert.deepEqual(used, [
+      ['administracion@casalabs.com.do', null], ['administracion@casalabs.com.do', null],               // factura y avisos administrativos
+      ['no-reply@casalabs.com.do', 'administracion@casalabs.com.do'], ['no-reply@casalabs.com.do', 'administracion@casalabs.com.do'], ['no-reply@casalabs.com.do', 'administracion@casalabs.com.do'],   // cobros y recibos
+      ['no-reply@casalabs.com.do', 'info@casalabs.com.do'],                                            // promoción: las respuestas llegan a info@
+      ['ventas@casalabs.com.do', null], ['ventas@casalabs.com.do', null],                              // lo de Samuel
+    ]);
     const s = Object.fromEntries(M.providers().senders.map(x => [x.kind, x]));
-    assert.equal(s.factura.from, 'administracion@casalabs.com.do'); assert.equal(s.factura.expected, 'administracion@casalabs.com.do');
-    assert.equal(s.reminder.expected, 'no-reply@casalabs.com.do'); assert.equal(s.promo.expected, null);
-    // sin cuenta propia de facturas: sale por Cobros y el aviso lo dice (using = COBROS)
-    delete process.env.FACTURAS_SMTP_USER; delete process.env.FACTURAS_SMTP_PASS;
-    used.length = 0; await M.sendEmail('a@b.com', 's', 'b', [], {}, 'factura');
-    assert.deepEqual(used, ['info@casalabs.com.do']);
-    assert.equal(M.providers().senders.find(x => x.kind === 'factura').using, 'COBROS');
-  } finally { mail.send = realSend; for (const k of ['MAIL_SMTP_HOST', 'COBROS_SMTP_USER', 'COBROS_SMTP_PASS', 'FACTURAS_SMTP_USER', 'FACTURAS_SMTP_PASS', 'NOREPLY_SMTP_USER', 'NOREPLY_SMTP_PASS']) { if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k]; } }
+    assert.equal(s.factura.expected, 'administracion@casalabs.com.do'); assert.equal(s.reminder.expected, 'no-reply@casalabs.com.do'); assert.equal(s.promo.expected, 'no-reply@casalabs.com.do'); assert.equal(s.quote.expected, 'ventas@casalabs.com.do');
+    assert.deepEqual(M.providers().inbox, { from: 'info@casalabs.com.do', expected: 'info@casalabs.com.do', using: 'INFO' });
+    assert.ok(M.ownAddresses().has('no-reply@casalabs.com.do') && M.ownAddresses().has('info@casalabs.com.do'));
+    // sin cuenta propia de ventas ni de no-reply: salen por Cobros y el aviso lo dice (using = COBROS)
+    for (const k of ['VENTAS_SMTP_USER', 'VENTAS_SMTP_PASS', 'NOREPLY_SMTP_USER', 'NOREPLY_SMTP_PASS']) delete process.env[k];
+    used.length = 0; await M.sendEmail('a@b.com', 's', 'b', [], {}, 'quote'); await M.sendEmail('a@b.com', 's', 'b', [], {}, 'promo');
+    assert.deepEqual(used, [['cobros@casalabs.com.do', null], ['cobros@casalabs.com.do', 'info@casalabs.com.do']]);
+    assert.equal(M.providers().senders.find(x => x.kind === 'quote').using, 'COBROS');
+  } finally { mail.send = realSend; for (const k of KEYS) { if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k]; } }
 });

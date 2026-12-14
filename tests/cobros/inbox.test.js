@@ -76,7 +76,7 @@ test('scanInbox guarda la respuesta «Me interesa», la deduplica y atender con 
   const sent = [];
   const stub = (m, exports) => { require.cache[require.resolve(m)] = { id: m, filename: m, loaded: true, exports }; };
   stub('../../lib/supabase', db.supabase);
-  stub('../../lib/cobros/messaging', { providers: () => ({}), dispatch: async () => null, sendEmail: async (to, s, b) => { sent.push({ to, s, b }); return { ok: true }; } });
+  stub('../../lib/cobros/messaging', { providers: () => ({}), dispatch: async () => null, sendEmail: async (to, s, b, a, h, kind) => { sent.push({ to, s, b, kind }); return { ok: true }; }, inboxAccount: () => ({ prefix: 'COBROS', account: require('../../lib/mail').accountConfig('COBROS') }), ownAddresses: () => new Set(['info@casalabs.com.do']) });
   process.env.COBROS_SMTP_USER = 'info@casalabs.com.do'; process.env.COBROS_SMTP_PASS = 'x'; process.env.MAIL_SMTP_HOST = 'smtp.x'; process.env.MAIL_IMAP_HOST = 'imap.x';
   delete require.cache[require.resolve('../../lib/cobros/api')];
   const api = require('../../lib/cobros/api');
@@ -96,7 +96,7 @@ test('scanInbox guarda la respuesta «Me interesa», la deduplica y atender con 
   const d = await api.replyDraft(ctx, id);
   assert.match(d.body, /prueba\.test\/abc/);
   await api.sendReply(ctx, id, { subject: d.subject, body: d.body });
-  assert.equal(sent[0].to, 'werner@agrim.com');
+  assert.equal(sent[0].to, 'werner@agrim.com'); assert.equal(sent[0].kind, 'reply');   // sale por ventas@
   assert.equal(db.T.cobros_replies[0].status, 'answered');
   assert.equal(db.T.cobros_replies[0].trial_link, 'https://prueba.test/abc');
   assert.equal(db.T.cobros_log.at(-1).kind, 'reply');

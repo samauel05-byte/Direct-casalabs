@@ -100,10 +100,15 @@ const logRows=(rows,full)=>rows.map(m=>`<tr><td>${dt(m.created_at)}</td>${full?`
 async function vResumen(){
   const d=await api('dashboard'); const t=d.totals;
   const box=(c,name)=>`<div class="card"><h2 style="margin:0 0 10px;font-size:15px">${name}</h2><div class="kpis"><div class="kpi"><span>Por cobrar</span><b>${money(t[c].receivable,c)}</b></div><div class="kpi"><span>Vencido</span><b class="bad">${money(t[c].overdue,c)}</b></div><div class="kpi"><span>Cobrado este mes</span><b class="okc">${money(t[c].paid,c)}</b></div><div class="kpi"><span>Cobrado en total</span><b class="okc">${money(t[c].paidTotal,c)}</b></div></div></div>`;
-  $('view').innerHTML=providerWarn(d.providers)+fromNote(d.providers)+box('DOP','Pesos dominicanos (RD$)')+box('USD','Dólares (US$)')+
+  $('view').innerHTML=providerWarn(d.providers)+fromNote(d.providers)+`<div class="card" id="mbtest"><button class="btn" id="mb-go" type="button">Probar buzones</button> <span class="mut">Envía un correo de prueba desde cada buzón a tu correo y comprueba la lectura de info@.</span><div id="mb-out" style="margin-top:8px"></div></div>`+box('DOP','Pesos dominicanos (RD$)')+box('USD','Dólares (US$)')+
    `<p class="mut">Clientes registrados: <b>${d.clients}</b></p><div class="card"><h2 style="margin:0 0 10px;font-size:15px">Últimos mensajes</h2><div class="tw"><table><thead><tr><th>Fecha</th><th>Canal</th><th>Tipo</th><th>Destino</th><th>Estado</th></tr></thead><tbody>${logRows(d.recent,false)||'<tr><td colspan="5" class="mut">Aún no hay mensajes.</td></tr>'}</tbody></table></div></div>`;
 }
 
+document.addEventListener('click',async e=>{ if(!e.target.closest('#mb-go')) return;
+  const to=prompt('¿A qué correo envío las pruebas?'); if(!to) return; const out=$('mb-out'); out.textContent='Enviando pruebas…';
+  try{ const r=await api('mailboxes/test',{method:'POST',body:{to}});
+    out.innerHTML=r.senders.map(s=>`${s.ok?'✅':'❌'} ${esc(s.label)}${s.ok?' — enviado desde <b>'+esc(s.from)+'</b>':' — '+esc(s.error)}`).join('<br>')+`<br>${r.inbox.ok?'✅':'❌'} Lectura de info@ ${r.inbox.ok?'— conecta bien ('+esc(r.inbox.from)+')':'— '+esc(r.inbox.error)}`;
+  }catch(err){ out.textContent=err.message||'Error'; } });
 async function vClientes(){
   const {clients}=await api('clients');
   $('view').innerHTML=`<form class="card" id="f-cli"><div class="grid">

@@ -288,7 +288,7 @@ test('lista de correos pegada: se limpia, respeta bajas y clientes sin consentim
 
   const sent = [], tables = {};
   const data = { cobros_optouts: [{ email: 'baja@x.com' }], cobros_clients: [{ email: 'luis@otra.co', opt_in_email: false }] };
-  const q = table => { const o = {}; ['select', 'eq', 'in', 'contains', 'order', 'limit'].forEach(k => { o[k] = () => o; });
+  const q = table => { const o = {}; ['select', 'eq', 'in', 'gte', 'contains', 'order', 'limit'].forEach(k => { o[k] = () => o; });
     o.insert = row => { tables[table] = row; return o; }; o.update = () => o; o.single = async () => ({ data: { id: 'camp1' }, error: null });
     o.then = res => res({ data: data[table] || [], error: null }); return o; };
   require.cache[require.resolve('../../lib/supabase')] = { id: 's', filename: 's', loaded: true, exports: { from: q } };
@@ -304,7 +304,7 @@ test('lista de correos pegada: se limpia, respeta bajas y clientes sin consentim
   assert.equal(sent[0].kind, 'promo'); assert.equal(sent[0].channel, 'email');
   assert.match(sent[0].body, /^Hola Ana, te ofrecemos/); assert.match(sent[0].body, /darte de baja aquí: https:\/\/app\.casalabs\.com\.do\/baja\?t=/);
   assert.match(sent[0].headers['List-Unsubscribe'], /api\/cobros\/unsubscribe\?t=/); assert.equal(sent[0].headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
-  assert.deepEqual(r.skipped, { invalid: 1, duplicates: 1, optout: 2 });
+  assert.deepEqual(r.skipped, { invalid: 1, duplicates: 1, optout: 2, recent: 0 });
   assert.equal(r.sent, 1);
   const ui = read('public/cobros/index.html');
   assert.match(ui, /id="list-text"/); assert.match(ui, /id="list-file"/); assert.match(ui, /__list/); assert.match(ui, /data-obdel/);
@@ -561,7 +561,7 @@ test('Promociones automáticas: asunto y mensaje se generan solos, estables y si
   const sent = [];
   require.cache[require.resolve('../../lib/cobros/messaging')] = { id: 'm', filename: 'm', loaded: true, exports: { providers: () => ({}), dispatch: async o => { sent.push(o); return { ok: true }; } } };
   const data = { cobros_optouts: [], cobros_clients: [] };
-  const q = table => { const o = {}; ['select', 'eq', 'in', 'contains', 'order', 'limit'].forEach(k => { o[k] = () => o; });
+  const q = table => { const o = {}; ['select', 'eq', 'in', 'gte', 'contains', 'order', 'limit'].forEach(k => { o[k] = () => o; });
     o.insert = () => o; o.update = () => o; o.single = async () => ({ data: { id: 'camp1' }, error: null });
     o.then = res => res({ data: data[table] || [], error: null }); return o; };
   require.cache[require.resolve('../../lib/supabase')] = { id: 's', filename: 's', loaded: true, exports: { from: q } };
@@ -691,4 +691,10 @@ test('envío de campañas: se detiene si el buzón rechaza (no insiste 150 veces
   assert.match(api, /MAILBOX_BLOCKED_RE = \/outbound mail disabled/); assert.match(api, /blockedHits === tried/); assert.match(api, /campaign_id: camp\.id, blocked/);
   assert.match(api, /async function deleteCampaign/); assert.match(read('api/cobros.js'), /campaigns\\\/\(\[\^\/\]\+\)\\\/delete/);
   assert.match(ui, /data-campdel/); assert.match(ui, /id='send-bar'/); assert.match(ui, /RUN_MAX=150/);
+});
+
+test('promos: por omisión se salta a quien ya recibió una promoción en los últimos días (casilla en la pantalla)', () => {
+  const api = read('lib/cobros/api.js'), ui = read('public/cobros/index.html');
+  assert.match(api, /RECENT_PROMO_DAYS = 7/); assert.match(api, /b\.skipRecent !== false/); assert.match(api, /skipped\.recent/);
+  assert.match(ui, /id="skip-recent" checked/); assert.match(ui, /skipRecent:/);
 });

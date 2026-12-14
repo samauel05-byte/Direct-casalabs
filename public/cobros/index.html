@@ -393,6 +393,7 @@ async function vPromos(){
         <span id="list-count" class="mut"></span></div>
       <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px"><label class="f" style="flex:1;min-width:220px">💾 Guardar esta lista como grupo (para volver a usarla)<input id="grp-name" placeholder="Nombre del grupo, ej. Ingenieros Punta Cana"></label><button class="btn" id="grp-save" type="button">Guardar grupo</button></div>
       <p class="mut" style="margin:8px 0 0">Se quitan los repetidos, los inválidos y los correos de la lista de bajas. Solo canal Correo, hasta 150 por envío: envía en tandas, porque muchos correos de golpe a personas que no te conocen pueden hacer que bloqueen el buzón corporativo. El nombre que pegues junto al correo se usa en el mensaje.</p>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="skip-recent" checked> Omitir a quien ya recibió una promoción en los últimos 7 días</label>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="manual-toggle"> Prefiero escribir yo mismo el asunto y el mensaje</label>
     </div>
     <div id="auto-box" hidden style="margin-top:12px;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:var(--surf2)">
@@ -436,19 +437,19 @@ async function vPromos(){
     el.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><b>${esc(txt)}</b><span>${pct}%</span></div><div style="height:12px;border-radius:99px;background:var(--bdr);overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--pri,#0f8a5f);transition:width .3s"></div></div>`; };
   $('f-camp').onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(e.target), btn=e.target.querySelector('button.pri'); btn.disabled=true; btn.textContent='Enviando…';
     const isList=fd.get('tag')==='__list', keepName=fd.get('name'), keepOffer=$('offer').value, auto=isList&&!manual.checked;
-    const base={name:keepName,channel:fd.get('channel'),tag:isList?'':fd.get('tag'),audience:isList?'list':'',...(auto?{auto:true,offer:keepOffer}:{subject:fd.get('subject'),body:fd.get('body')}),confirm:fd.get('confirm')==='on'};
+    const base={name:keepName,channel:fd.get('channel'),tag:isList?'':fd.get('tag'),audience:isList?'list':'',...(auto?{auto:true,offer:keepOffer}:{subject:fd.get('subject'),body:fd.get('body')}),confirm:fd.get('confirm')==='on',skipRecent:!$('skip-recent')||$('skip-recent').checked};
     const restore=rows=>{ const a2=$('aud'), t=$('list-text'); a2.value='__list'; a2.dispatchEvent(new Event('change')); t.value=rows.map(x=>x.email+(x.name?'\t'+x.name:'')).join('\n'); t.dispatchEvent(new Event('input'));
       document.querySelector('#f-camp [name=name]').value=keepName; $('offer').value=keepOffer; $('offer').dispatchEvent(new Event('change')); };
     try{
       if(!isList){ bar(0,1,'Enviando a tus clientes…'); const r=await api('campaigns/send',{method:'POST',body:base}); await load(); return flash(r.message); }
       const all=parseList(ta.value).rows, run=all.slice(0,RUN_MAX), later=all.slice(RUN_MAX);
       if(!run.length) throw new Error('No encontré correos válidos en la lista.');
-      let sent=0, failed=0, done=0, cid=null, left=[], dropped={invalid:0,optout:0}, err=null;
+      let sent=0, failed=0, done=0, cid=null, left=[], dropped={invalid:0,optout:0,recent:0}, err=null;
       bar(0,run.length,`Enviando 0 de ${run.length}…`);
       for(let i=0;i<run.length;i+=CH){
         const chunk=run.slice(i,i+CH);
         try{ const r=await api('campaigns/send',{method:'POST',body:{...base,emails:chunk,...(cid?{campaign_id:cid}:{})}});
-          cid=r.campaign_id||cid; sent+=r.sent; failed+=r.failed; dropped.optout+=(r.skipped&&r.skipped.optout)||0; dropped.invalid+=(r.skipped&&r.skipped.invalid)||0; done+=chunk.length;
+          cid=r.campaign_id||cid; sent+=r.sent; failed+=r.failed; dropped.optout+=(r.skipped&&r.skipped.optout)||0; dropped.recent+=(r.skipped&&r.skipped.recent)||0; dropped.invalid+=(r.skipped&&r.skipped.invalid)||0; done+=chunk.length;
           if(r.blocked){ err=new Error('el buzón que envía rechazó los correos ('+r.blocked+'). Revisa el buzón en el servidor de correo'); left=[...(r.pending||[]),...run.slice(i+CH)]; break; }
           if(r.pending&&r.pending.length){ left=[...r.pending,...run.slice(i+CH)]; break; }
         }catch(er){ err=er; left=run.slice(i); break; }
@@ -458,7 +459,7 @@ async function vPromos(){
       await load();
       const rest=[...left,...later];
       if(rest.length) restore(rest);
-      flash(`${err?'Se detuvo: '+err.message+'. ':''}Campaña procesada: ${sent} enviados, ${failed} fallidos${dropped.optout?`, ${dropped.optout} omitidos por bajas`:''}.${rest.length?` Quedan ${rest.length} en la lista para enviar después.`:''}`,err?'err':undefined);
+      flash(`${err?'Se detuvo: '+err.message+'. ':''}Campaña procesada: ${sent} enviados, ${failed} fallidos${dropped.optout?`, ${dropped.optout} omitidos por bajas`:''}${dropped.recent?`, ${dropped.recent} omitidos por haber recibido una promoción hace poco`:''}.${rest.length?` Quedan ${rest.length} en la lista para enviar después.`:''}`,err?'err':undefined);
     }catch(er){ btn.disabled=false; btn.textContent='Enviar campaña'; flash(er.message,'err'); } };
   // Bajas
   const ob=await api('optouts').catch(()=>({optouts:[]}));

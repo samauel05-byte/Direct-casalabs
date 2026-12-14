@@ -60,6 +60,7 @@ const ROUTES = [
   ['GET', /^campaigns$/, ctx => api.listCampaigns(ctx)],
   ['POST', /^campaigns\/send$/, (ctx, q, b) => api.sendCampaign(ctx, b)],
   ['POST', /^campaigns\/preview$/, (ctx, q, b) => api.previewCampaign(ctx, b)],
+  ['POST', /^campaigns\/([^/]+)\/delete$/, (ctx, q, b, m) => api.deleteCampaign(ctx, m[1])],
   ['GET', /^groups$/, ctx => api.listGroups(ctx)],
   ['POST', /^groups$/, (ctx, q, b) => api.saveGroup(ctx, b)],
   ['POST', /^groups\/from-campaign$/, (ctx, q, b) => api.groupFromCampaign(ctx, b)],

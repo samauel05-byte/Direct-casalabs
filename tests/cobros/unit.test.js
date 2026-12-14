@@ -608,7 +608,7 @@ test('Promociones: oferta «sistema de topografía» con asunto y mensaje propio
   // lo general no cambia y una oferta desconocida cae en lo general
   assert.deepEqual(L.autoPromo({ name: 'Ana', email: 'a@x.com' }), L.autoPromo({ name: 'Ana', email: 'a@x.com' }, 'general'));
   assert.doesNotMatch(L.autoPromo({ name: 'Ana', email: 'a@x.com' }, 'otra').subject, /topograf/i);
-  assert.deepEqual(L.OFFERS, ['general', 'topografia']);
+  assert.deepEqual(L.OFFERS, ['general', 'topografia', 'nexo', 'direct']);
   const ui = read('public/cobros/index.html'); assert.match(ui, /id="offer"/); assert.match(ui, /value="topografia"/); assert.match(ui, /offer:\$\('offer'\)\.value/);
   assert.match(read('lib/cobros/api.js'), /L\.OFFERS\.includes\(b\.offer\)/);
 });
@@ -667,4 +667,15 @@ test('probar buzones: envía una prueba por cada buzón y comprueba el IMAP de i
   const src = read('api/cobros.js');
   assert.match(src, /mailboxes\\\/test/);
   assert.match(read('public/cobros/index.html'), /Probar buzones/);
+});
+
+test('promos de Nexo y Direct: estables, 3 versiones, con nombre y con la invitación a responder', () => {
+  for (const [offer, re] of [['nexo', /Nexo/], ['direct', /Direct/]]) {
+    const a = L.autoPromo({ name: 'Ana Pérez', email: 'a@x.com' }, offer);
+    assert.deepEqual(a, L.autoPromo({ name: 'Ana Pérez', email: 'a@x.com' }, offer));
+    assert.equal(a.offer, offer); assert.match(a.subject + a.body, re); assert.match(a.body, /^Hola Ana Pérez,/); assert.match(a.body, /me interesa/);
+    assert.equal(new Set(Array.from({ length: 40 }, (_, i) => L.autoPromo({ email: `p${i}@x.com` }, offer).variant)).size, 3);
+    assert.doesNotMatch(a.body, /US\$|RD\$/);                 // sin precios inventados
+  }
+  assert.match(read('public/cobros/index.html'), /value="nexo"/); assert.match(read('public/cobros/index.html'), /value="direct"/);
 });

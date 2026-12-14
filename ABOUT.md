@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Promociones: ahora también ofrecen Nexo y Direct**: en «Qué ofrecer» (lista de correos con mensaje automático) hay dos opciones nuevas, «Nexo, seguimiento de pendientes para equipos» y «Direct, bóveda de credenciales y flujo fiscal (contadores)». Cada una escribe 3 versiones distintas con el nombre del destinatario, sin precios, y pide responder «me interesa» (la respuesta cae en la pestaña Respuestas).
 - **Promociones: grupos guardados**: la lista de correos de una campaña se puede guardar con un nombre («Guardar grupo») y volver a usar cuando quieras: aparece en el selector de Audiencia y en la sección «Grupos guardados» (Usar / Eliminar). Si guardas con un nombre que ya existe, se actualiza. Las campañas ya enviadas tienen el botón «Guardar como grupo» para recuperar a quiénes se les mandó.
 - **Licencias: Cobros manda**: si una firma tiene un plan activo en Cobros (como Save), su fecha de vencimiento de licencia ya no la bloquea; solo cuenta si Cobros la tiene al día o suspendida por falta de pago. En la pestaña Licencias aparece «Al día · manda Cobros». Sin plan en Cobros sigue valiendo la fecha.
 - **Cobros: claves de correo sin espacios ocultos**: al pegar una clave en Vercel suelen colarse espacios o saltos de línea y el servidor la rechaza («authentication failed»); ahora se limpian y «Probar buzones» muestra pistas del fallo (usuario, servidor, largo de la clave, espacios o comillas) sin revelarla.

@@ -685,3 +685,10 @@ test('envío de campañas: corta por tiempo y deja lo pendiente en la lista (la 
   assert.match(api, /SEND_BUDGET_MS/); assert.match(api, /pending = clients\.slice\(i\)/); assert.match(api, /pending: rest/);
   assert.match(ui, /r\.pending&&r\.pending\.length/);
 });
+
+test('envío de campañas: se detiene si el buzón rechaza (no insiste 150 veces) y las campañas se pueden eliminar', () => {
+  const api = read('lib/cobros/api.js'), ui = read('public/cobros/index.html');
+  assert.match(api, /MAILBOX_BLOCKED_RE = \/outbound mail disabled/); assert.match(api, /blockedHits === tried/); assert.match(api, /campaign_id: camp\.id, blocked/);
+  assert.match(api, /async function deleteCampaign/); assert.match(read('api/cobros.js'), /campaigns\\\/\(\[\^\/\]\+\)\\\/delete/);
+  assert.match(ui, /data-campdel/); assert.match(ui, /id='send-bar'/); assert.match(ui, /RUN_MAX=150/);
+});

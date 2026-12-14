@@ -640,6 +640,12 @@ button,a,label,.p-card,.company-card,.home-access-chip,.icon-btn,.btn,.btn-full,
       <p class="slabel">Datos de acceso</p>
       <div class="field"><label>Empresa contable</label><select id="u-tenant" disabled style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px 12px;width:100%;font-size:13px"><option>Cargando empresa…</option></select><small style="color:var(--text3);font-size:11px;margin-top:5px;display:block">El usuario solo verá los clientes y empresas asignados a esta empresa contable.</small></div>
       <div class="field"><label>Usuario</label><input id="u-username" type="text" placeholder="Ej: juan" autocomplete="off"></div>
+      <div class="field-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="field"><label>Nombre</label><input id="u-first" type="text" maxlength="60" placeholder="Ej: Juan" autocomplete="off"></div>
+        <div class="field"><label>Apellido</label><input id="u-last" type="text" maxlength="60" placeholder="Ej: Pérez" autocomplete="off"></div>
+      </div>
+      <div class="field"><label>Correo</label><input id="u-email" type="email" maxlength="120" placeholder="juan@empresa.com" autocomplete="off"></div>
+      <div class="field"><label>Teléfono</label><input id="u-phone" type="tel" maxlength="30" placeholder="809-000-0000" autocomplete="off"></div>
       <div class="field"><label id="u-pw-label">Contraseña</label><input id="u-pw" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
       <p class="slabel">Rol</p>
       <div class="field">
@@ -1598,13 +1604,15 @@ async function renderUsersList() {
       if (user.access_cobros) modules.push('Cobros');
       const uname=(user.username||user.email||'(sin nombre)').replace('@direct.local','');
       const initials=(uname.replace(/[^A-Za-z0-9]/g,'').charAt(0)||'?').toUpperCase();
-      const userData=JSON.stringify({id:user.id,username:uname,role:user.role,access_direct:user.access_direct,portals_direct:user.portals_direct,companies_direct:user.companies_direct??null,access_cami:user.access_cami,access_nala:user.access_nala,access_nomina:user.access_nomina,access_ir2:user.access_ir2,access_estimacion:user.access_estimacion,access_estados:user.access_estados,access_mora:user.access_mora,access_cobros:user.access_cobros}).replace(/"/g,'&quot;');
+      const userData=JSON.stringify({id:user.id,username:uname,first_name:user.first_name||'',last_name:user.last_name||'',contact_email:user.contact_email||'',phone:user.phone||'',role:user.role,access_direct:user.access_direct,portals_direct:user.portals_direct,companies_direct:user.companies_direct??null,access_cami:user.access_cami,access_nala:user.access_nala,access_nomina:user.access_nomina,access_ir2:user.access_ir2,access_estimacion:user.access_estimacion,access_estados:user.access_estados,access_mora:user.access_mora,access_cobros:user.access_cobros}).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      const fullInfo=[[user.first_name,user.last_name].filter(Boolean).join(' '),user.contact_email,user.phone].filter(Boolean).map(esc).join(' · ');
       const item=document.createElement('div');
       item.className='user-card';
       item.innerHTML=`
         <div class="user-avatar">${initials}</div>
         <div class="user-info">
           <div class="user-name">${uname}</div>
+          ${fullInfo?`<div class="user-contact" style="font-size:12px;color:var(--text2);margin:1px 0 4px">${fullInfo}</div>`:''}
           <div class="user-meta">
             <span class="user-role-badge ${user.role==='admin'?'admin':''}">${user.role==='admin'?'Admin':'Usuario'}</span>
             ${modules.map(m=>`<span class="portal-chip">${m}</span>`).join('')}
@@ -1636,6 +1644,10 @@ async function openUserModal(userData=null) {
   document.getElementById('modal-user-id').value = isEdit ? userData.id : '';
   document.getElementById('modal-user-title').textContent = isEdit ? 'Editar usuario' : 'Nuevo usuario';
   document.getElementById('u-username').value = userData?.username || '';
+  document.getElementById('u-first').value = userData?.first_name || '';
+  document.getElementById('u-last').value = userData?.last_name || '';
+  document.getElementById('u-email').value = userData?.contact_email || '';
+  document.getElementById('u-phone').value = userData?.phone || '';
   document.getElementById('u-pw').value = '';
   document.getElementById('u-pw-label').textContent = isEdit ? 'Contraseña (dejar vacío para no cambiar)' : 'Contraseña';
   document.getElementById('u-role').value = userData?.role || 'user';
@@ -1692,7 +1704,7 @@ async function saveUser() {
       const enc=await C.encBytes(newUserKey, vaultSecret);
       vaultKeyIv=enc.iv; vaultKeyCt=enc.ct;
     }
-    const body={username, role, access_direct, portals_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros};
+    const body={username, first_name:document.getElementById('u-first').value.trim(), last_name:document.getElementById('u-last').value.trim(), contact_email:document.getElementById('u-email').value.trim(), phone:document.getElementById('u-phone').value.trim(), role, access_direct, portals_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros};
     if (window.DX) body.companies_direct = DX.readUserCompanies();
     if (password){ body.password=password; body.userSalt=userSalt; body.vaultKeyIv=vaultKeyIv; body.vaultKeyCt=vaultKeyCt; }
     if (userId) await A.put(`/api/users/${userId}`,body);

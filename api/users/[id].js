@@ -1,4 +1,5 @@
 const supabase = require('../../lib/supabase');
+const { parseContact } = require('../../lib/user-contact');
 const { authenticate } = require('../../lib/auth');
 const { requireTenant } = require('../../lib/tenant');
 
@@ -16,12 +17,13 @@ module.exports = async (req, res) => {
     if (req.method === 'PUT') {
       const { password, role, access_direct, portals_direct, companies_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, userSalt, vaultKeyIv, vaultKeyCt } = req.body || {};
 
+      // Se validan los datos de contacto ANTES de tocar la contraseña, para no dejar el cambio a medias.
+      let update; try { update = parseContact(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
       if (password) {
         const { error } = await supabase.auth.admin.updateUserById(id, { password });
         if (error) { console.error(error); return res.status(400).json({ error: 'No se pudo actualizar la contraseña' }); }
       }
 
-      const update = {};
       if (role !== undefined) update.role = role;
       if (access_direct !== undefined) update.access_direct = access_direct;
       if (portals_direct !== undefined) update.portals_direct = portals_direct;

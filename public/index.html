@@ -820,22 +820,40 @@ button,a,label,.p-card,.company-card,.home-access-chip,.icon-btn,.btn,.btn-full,
 <div class="notif-wrap" id="notif-wrap"></div>
 
 <!-- Modal: session timeout warning -->
-<div id="modal-session-timeout" class="modal-bg" hidden style="z-index:9999">
-  <div class="modal" style="max-width:380px;text-align:center">
-    <div style="width:56px;height:56px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--accent) 12%, transparent)">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 2h6"/><path d="M12 5V2"/>
-        <circle cx="12" cy="13" r="8"/>
-        <path d="M12 9.5V13l2.5 1.6"/>
+<style>
+#modal-session-timeout .st-card{max-width:400px;width:calc(100% - 32px);text-align:center;padding:30px 28px 24px;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#modal-session-timeout .st-ring{position:relative;width:132px;height:132px;margin:0 auto 18px}
+#modal-session-timeout .st-ring svg{width:132px;height:132px;transform:rotate(-90deg)}
+#modal-session-timeout .st-track{stroke:color-mix(in srgb, var(--accent) 16%, transparent)}
+#modal-session-timeout .st-prog{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+#modal-session-timeout .st-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#modal-session-timeout .st-num b{font-size:42px;font-weight:800;letter-spacing:-1px;color:var(--text)}
+#modal-session-timeout .st-num span{font-size:12px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+#modal-session-timeout.urgent .st-prog{stroke:var(--danger)}
+#modal-session-timeout.urgent .st-num b{color:var(--danger);animation:stpulse 1s ease-in-out infinite}
+@keyframes stpulse{50%{transform:scale(1.08)}}
+#modal-session-timeout .st-ttl{font-size:21px;font-weight:800;margin:0 0 8px}
+#modal-session-timeout .st-msg{margin:0 0 22px;color:var(--muted);font-size:14.5px;line-height:1.55}
+#modal-session-timeout .st-btns{display:flex;flex-direction:column;gap:10px}
+#modal-session-timeout .st-btns .btn{width:100%;justify-content:center;padding:13px 16px;font-size:15px;font-weight:700;border-radius:12px}
+#modal-session-timeout .st-btns .btn:focus,#modal-session-timeout .st-btns .btn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent)}
+#modal-session-timeout .st-btns .btn-ghost{font-weight:600;font-size:14px}
+@media (prefers-reduced-motion:reduce){#modal-session-timeout .st-prog{transition:none}#modal-session-timeout.urgent .st-num b{animation:none}}
+</style>
+<div id="modal-session-timeout" class="modal-bg" hidden style="z-index:9999" role="alertdialog" aria-modal="true" aria-labelledby="st-title" aria-describedby="session-timeout-msg">
+  <div class="modal st-card">
+    <div class="st-ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="st-track" cx="60" cy="60" r="54" fill="none" stroke-width="9"/>
+        <circle id="session-ring" class="st-prog" cx="60" cy="60" r="54" fill="none" stroke-width="9" stroke-dasharray="339.292" stroke-dashoffset="0"/>
       </svg>
+      <div class="st-num"><b id="session-countdown">60</b><span>segundos</span></div>
     </div>
-    <div class="modal-ttl" style="margin-bottom:8px">Sesión por cerrarse</div>
-    <p id="session-timeout-msg" style="margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.5">
-      Tu sesión se cerrará en <strong id="session-countdown">60</strong> segundos por inactividad.<br>¿Quieres mantenerla abierta?
-    </p>
-    <div style="display:flex;gap:10px;justify-content:center">
-      <button class="btn btn-ghost" onclick="sessionTimeoutDeny()" style="min-width:90px">No</button>
-      <button class="btn btn-pri" onclick="sessionTimeoutExtend()" style="min-width:90px">Sí</button>
+    <h2 id="st-title" class="st-ttl">¿Sigues ahí?</h2>
+    <p id="session-timeout-msg" class="st-msg">Por seguridad, tu sesión se cerrará por inactividad. Pulsa el botón para seguir trabajando.</p>
+    <div class="st-btns">
+      <button id="st-keep" class="btn btn-pri" onclick="sessionTimeoutExtend()">Mantener sesión abierta</button>
+      <button class="btn btn-ghost" onclick="sessionTimeoutDeny()">Cerrar sesión ahora</button>
     </div>
   </div>
 </div>
@@ -3006,6 +3024,9 @@ const SESSION_WARN_MS    = 60 * 1000;        // warn 60 s before close
 let _sessionTimer = null, _sessionWarnTimer = null, _countdownTimer = null;
 
 function _resetSessionTimers() {
+  // Con el aviso abierto, mover el mouse no debe cancelar la cuenta regresiva: hay que elegir un botón.
+  const warn = document.getElementById('modal-session-timeout');
+  if (warn && !warn.hidden) return;
   clearTimeout(_sessionTimer); clearTimeout(_sessionWarnTimer); clearInterval(_countdownTimer);
   // Only arm if user is logged in
   if (!sessionToken) return;
@@ -3017,12 +3038,20 @@ function _sessionWarnShow() {
   if (!sessionToken) return;
   const modal = document.getElementById('modal-session-timeout');
   const cd    = document.getElementById('session-countdown');
+  const ring  = document.getElementById('session-ring');
+  const TOTAL = 60, CIRC = 2 * Math.PI * 54;
+  const paint = n => {
+    cd.textContent = n;
+    if (ring) ring.style.strokeDashoffset = String(CIRC * (1 - n / TOTAL));
+    modal.classList.toggle('urgent', n <= 10);
+  };
   modal.hidden = false;
-  let secs = 60;
-  cd.textContent = secs;
+  let secs = TOTAL;
+  paint(secs);
+  try { document.getElementById('st-keep').focus(); } catch (_) {}
   _countdownTimer = setInterval(() => {
     secs--;
-    cd.textContent = secs;
+    paint(Math.max(secs, 0));
     if (secs <= 0) {
       clearInterval(_countdownTimer);
       modal.hidden = true;

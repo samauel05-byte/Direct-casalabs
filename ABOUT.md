@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Promociones: grupos guardados**: la lista de correos de una campaña se puede guardar con un nombre («Guardar grupo») y volver a usar cuando quieras: aparece en el selector de Audiencia y en la sección «Grupos guardados» (Usar / Eliminar). Si guardas con un nombre que ya existe, se actualiza. Las campañas ya enviadas tienen el botón «Guardar como grupo» para recuperar a quiénes se les mandó.
 - **Licencias: Cobros manda**: si una firma tiene un plan activo en Cobros (como Save), su fecha de vencimiento de licencia ya no la bloquea; solo cuenta si Cobros la tiene al día o suspendida por falta de pago. En la pestaña Licencias aparece «Al día · manda Cobros». Sin plan en Cobros sigue valiendo la fecha.
 - **Cobros: claves de correo sin espacios ocultos**: al pegar una clave en Vercel suelen colarse espacios o saltos de línea y el servidor la rechaza («authentication failed»); ahora se limpian y «Probar buzones» muestra pistas del fallo (usuario, servidor, largo de la clave, espacios o comillas) sin revelarla.
 - **Cobros: botón «Probar buzones»** (Resumen): envía un correo de prueba desde administracion@, no-reply@ y ventas@ al correo que indiques y comprueba que info@ se pueda leer; muestra ✅/❌ por buzón con el motivo del fallo.

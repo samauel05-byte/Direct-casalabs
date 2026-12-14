@@ -11,13 +11,19 @@ module.exports = async (req, res) => {
 
   const { id } = req.query;
   try {
-    const { data: target, error: targetError } = await supabase.from('direct_profiles').select('id').eq('id', id).eq('tenant_id', session.tenantId).maybeSingle();
+    const { data: target, error: targetError } = await supabase.from('direct_profiles').select('id, vault_pending').eq('id', id).eq('tenant_id', session.tenantId).maybeSingle();
     if (targetError) throw targetError;
     if (!target) return res.status(404).json({ error: 'Usuario no encontrado en tu empresa' });
     if (req.method === 'PUT') {
       const { password, role, access_direct, portals_direct, companies_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, userSalt, vaultKeyIv, vaultKeyCt } = req.body || {};
 
       // Se validan los datos de contacto ANTES de tocar la contraseña, para no dejar el cambio a medias.
+      // «Activar bóveda»: el secreto de la bóveda, cifrado EN EL NAVEGADOR del administrador con la llave pública de la persona.
+      const vaultTransfer = (req.body || {}).vaultTransfer;
+      if (vaultTransfer !== undefined) {
+        if (!target.vault_pending) return res.status(409).json({ error: 'Ese usuario no tiene la bóveda pendiente.' });
+        if (typeof vaultTransfer !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(vaultTransfer) || vaultTransfer.length < 300 || vaultTransfer.length > 420) return res.status(400).json({ error: 'Datos inválidos' });
+      }
       let update; try { update = parseContact(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
       if (password) {
         const { error } = await supabase.auth.admin.updateUserById(id, { password });
@@ -43,6 +49,7 @@ module.exports = async (req, res) => {
         update.vault_key_ct = vaultKeyCt;
       }
 
+      if (vaultTransfer !== undefined) update.vault_transfer_ct = vaultTransfer;
       if (Object.keys(update).length > 0) {
         const { error } = await supabase.from('direct_profiles').update(update).eq('id', id).eq('tenant_id', session.tenantId);
         if (error) { console.error(error); return res.status(500).json({ error: 'Error interno del servidor' }); }

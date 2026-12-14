@@ -12,6 +12,7 @@
     { "source": "/api/ai/:path*", "destination": "/api/ai?route=:path*" },
     { "source": "/api/licenses/:path*", "destination": "/api/licenses?route=:path*" },
     { "source": "/activar", "destination": "/activar.html" },
+    { "source": "/recuperar", "destination": "/recuperar.html" },
     { "source": "/baja", "destination": "/baja.html" }
   ],
   "headers": [

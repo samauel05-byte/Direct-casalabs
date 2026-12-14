@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Pantalla de entrada: «¿Olvidaste tu clave?»**: el enlace bajo el botón Entrar abre una ventana donde la persona escribe su usuario (y, si quiere, cómo contactarla) y se manda un correo al administrador (info@casalabs.com.do) con la solicitud. El administrador le restablece la clave desde Usuarios → candado y se la da temporal. No cambia ninguna clave por sí solo, porque las claves de los portales están cifradas con la contraseña de cada persona (un cambio por enlace la dejaría sin poder entrar). No revela si el usuario existe y tiene límite de solicitudes.
 - **Eliminar usuarios que ya trabajaron en NALA**: la base rechazaba borrar la cuenta de alguien con historial en NALA porque el historial es inmutable. Ahora se permite solo ese cambio (la cuenta se borra y cada evento queda marcado con quién era, en `details.actor_eliminado`); el resto del historial sigue sin poder modificarse. Se eliminó así la cuenta `digi`, que había quedado como «(sin nombre)» (estaba bloqueada y sin accesos).
 - **Acceso desde Nexo (diciembre 2026):** el botón «Direct» del menú de Nexo abre Direct con la identidad verificada por un pase firmado de 2 minutos y el usuario ya escrito; la contraseña de Direct sigue abriendo la bóveda. Los usuarios se vinculan en `direct_nexo_links`.
 

@@ -409,7 +409,8 @@ button,a,label,.p-card,.company-card,.home-access-chip,.icon-btn,.btn,.btn-full,
     <div class="field"><label>Usuario</label><input id="login-username" type="text" placeholder="Tu usuario" autocomplete="username"></div>
     <div class="field"><label>Contraseña</label><input id="login-pw" type="password" placeholder="Tu contraseña" autocomplete="current-password"><div class="ferr" id="login-err" hidden></div></div>
     <button class="btn-full" id="login-btn" onclick="handleLogin()"><span class="spinner" aria-hidden="true"></span><span class="btn-label">Entrar</span></button>
-    <p style="text-align:center;margin-top:18px;font-size:12px"><a href="/privacidad.html" target="_blank" rel="noopener" style="color:var(--text3);text-decoration:none">Política de Privacidad</a></p>
+    <p style="text-align:center;margin-top:14px;font-size:13px"><a href="#" id="forgot-link" onclick="openForgot();return false" style="color:var(--accent);text-decoration:none;font-weight:600">¿Olvidaste tu clave?</a></p>
+    <p style="text-align:center;margin-top:10px;font-size:12px"><a href="/privacidad.html" target="_blank" rel="noopener" style="color:var(--text3);text-decoration:none">Política de Privacidad</a></p>
   </div>
 </div>
 
@@ -687,6 +688,28 @@ button,a,label,.p-card,.company-card,.home-access-chip,.icon-btn,.btn,.btn-full,
 </div>
 
 <!-- Modal restablecer clave -->
+<div id="modal-forgot" class="modal-bg" hidden>
+  <div class="modal" style="max-width:380px">
+    <div class="modal-hdr">
+      <span class="modal-ttl">Recuperar clave</span>
+      <button class="icon-btn" onclick="document.getElementById('modal-forgot').hidden=true">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Escribe tu usuario y avisamos por correo al administrador, que te dará una clave nueva.</p>
+      <div class="field"><label>Usuario</label><input id="forgot-user" type="text" placeholder="Tu usuario" autocomplete="username"></div>
+      <div class="field"><label>Cómo contactarte (opcional)</label><input id="forgot-note" type="text" maxlength="160" placeholder="Ej: WhatsApp 809-000-0000"></div>
+      <div class="ferr" id="forgot-err" hidden></div>
+      <div id="forgot-ok" hidden style="font-size:13px;color:var(--ok,#15924a);margin-top:8px"></div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="document.getElementById('modal-forgot').hidden=true">Cerrar</button>
+      <button class="btn btn-pri" id="forgot-send" onclick="sendForgot()">Avisar al administrador</button>
+    </div>
+  </div>
+</div>
+
 <div id="modal-reset-pw" class="modal-bg" hidden>
   <div class="modal" style="max-width:360px">
     <div class="modal-hdr">
@@ -1307,6 +1330,30 @@ async function handleSetup() {
     sessionStorage.setItem('dvault', JSON.stringify({secret:C._b64(vaultSecretBytes)}));
     await loadHome();
   } catch(e){ err.textContent='Error: '+e.message; err.hidden=false; }
+}
+
+function openForgot(){
+  const u=document.getElementById('login-username').value.trim().toLowerCase().replace(/\s+/g,'');
+  document.getElementById('forgot-user').value=u;
+  document.getElementById('forgot-note').value='';
+  document.getElementById('forgot-err').hidden=true; document.getElementById('forgot-ok').hidden=true;
+  document.getElementById('forgot-send').disabled=false;
+  document.getElementById('modal-forgot').hidden=false;
+  document.getElementById('forgot-user').focus();
+}
+async function sendForgot(){
+  const username=document.getElementById('forgot-user').value.trim().toLowerCase().replace(/\s+/g,'');
+  const note=document.getElementById('forgot-note').value.trim();
+  const err=document.getElementById('forgot-err'), ok=document.getElementById('forgot-ok'), btn=document.getElementById('forgot-send');
+  err.hidden=true; ok.hidden=true;
+  if(!username){ err.textContent='Escribe tu usuario'; err.hidden=false; return; }
+  btn.disabled=true;
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({forgot:true,username,note})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){ err.textContent=d.error||'No se pudo enviar el aviso.'; err.hidden=false; btn.disabled=false; return; }
+    ok.textContent=d.message||'Listo: avisamos al administrador.'; ok.hidden=false;
+  }catch(e){ err.textContent='Sin conexión con el servidor. Intenta de nuevo.'; err.hidden=false; btn.disabled=false; }
 }
 
 let loginBusy=false;

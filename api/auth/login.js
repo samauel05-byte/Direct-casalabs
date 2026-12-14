@@ -50,12 +50,40 @@ async function nexoPass(req, res, pass) {
   } catch (e) { console.error(e); return res.status(500).json({ error: 'Error interno del servidor' }); }
 }
 
+const adminEmails = () => String(process.env.DIRECT_ADMIN_EMAIL || 'info@casalabs.com.do').split(/[,;\s]+/).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function forgot(req, res) {
+  const username = String(req.body.username || '').trim().toLowerCase();
+  const note = String(req.body.note || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 160);
+  if (!/^[a-zA-Z0-9._-]{3,64}$/.test(username)) return res.status(400).json({ error: 'Escribe tu nombre de usuario.' });
+  // Límites: por conexión y por usuario (para no llenar de correos al administrador).
+  if (!await allow(req, 'forgot', 5, 60 * 60 * 1000)) return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta más tarde o llama a tu administrador.' });
+  if (!await allow(req, 'forgot-user', 2, 60 * 60 * 1000, username)) return res.status(200).json({ ok: true, message: 'Ya avisamos al administrador. Te contactará para darte una clave nueva.' });
+  const when = new Date().toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'medium', timeStyle: 'short' });
+  const text = `Solicitud de restablecer clave en Direct\n\nUsuario: ${username}\nFecha: ${when} (hora de RD)${note ? `\nContacto / nota: ${note}` : ''}\n\nPara atenderla: entra a Direct → Usuarios → botón del candado (Restablecer clave) de ese usuario, escribe una clave temporal y envíasela por un medio seguro. Si el usuario no existe o no fue esa persona quien la pidió, ignora este correo.`;
+  const html = `<p><b>Solicitud de restablecer clave en Direct</b></p><p>Usuario: <b>${escHtml(username)}</b><br>Fecha: ${escHtml(when)} (hora de RD)${note ? `<br>Contacto / nota: ${escHtml(note)}` : ''}</p><p>Para atenderla: entra a Direct → <b>Usuarios</b> → botón del candado (<i>Restablecer clave</i>) de ese usuario, escribe una clave temporal y envíasela por un medio seguro. Si el usuario no existe o no fue esa persona quien la pidió, ignora este correo.</p>`;
+  try {
+    const mail = require('../../lib/mail');
+    if (!mail.configured()) return res.status(503).json({ error: 'No se pudo enviar el aviso. Pídele a tu administrador que te restablezca la clave.' });
+    const r = await mail.send({ to: adminEmails(), subject: `Direct — ${username} pide restablecer su clave`, text, html });
+    if (!r.ok) throw new Error(r.error || 'correo');
+    return res.json({ ok: true, message: 'Listo: avisamos al administrador. Te contactará para darte una clave nueva.' });
+  } catch (e) {
+    console.error('[forgot]', e.message);
+    return res.status(502).json({ error: 'No se pudo enviar el aviso. Pídele a tu administrador que te restablezca la clave.' });
+  }
+}
+
 module.exports = async (req, res) => {
   // POST: sign in server-side, return JWT + vault data in one call
   if (req.method === 'POST') {
     if (!await allow(req, 'login', 10, 15 * 60 * 1000)) return res.status(429).json({ error: 'Demasiados intentos. Intenta nuevamente en unos minutos.' });
     // Pase de Nexo: solo identifica a la persona para rellenar el usuario; no abre sesión ni la bóveda (eso sigue exigiendo la contraseña de Direct).
     if (typeof req.body?.nexoPass === 'string') return nexoPass(req, res, req.body.nexoPass);
+    // «¿Olvidaste tu clave?»: avisa por correo al administrador. No revela si el usuario existe (misma respuesta siempre) y no cambia nada:
+    // la clave solo la restablece un administrador desde Usuarios (así se rearma también la bóveda, que se abre con la contraseña).
+    if (req.body && req.body.forgot === true) return forgot(req, res);
     const { username, password } = req.body || {};
     if (typeof username !== 'string' || typeof password !== 'string' || !/^[a-zA-Z0-9._-]{3,64}$/.test(username.trim())) {
       return res.status(400).json({ error: 'Credenciales inválidas' });

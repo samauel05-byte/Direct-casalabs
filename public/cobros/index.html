@@ -74,7 +74,13 @@ function flash(text,kind){ $('msg').innerHTML=text?`<div class="msg ${kind||'ok'
 let NEWREP=0, IS_ADMIN=false;
 function renderTabs(){ $('tabs').innerHTML=(IS_ADMIN?[...TABS,LIC_TAB]:TABS).map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}${k==='respuestas'&&NEWREP?` <b class="bad">(${NEWREP})</b>`:''}</button>`).join(''); }
 $('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ TAB=b.dataset.tab; flash(''); load(); } });
-const fromNote=p=>{ if(!p||!p.email||!p.email_from) return ''; const ok=p.email_from===p.email_expected; return ok?`<p class="mut" style="margin:0 0 10px">Los cobros, recordatorios y facturas salen desde <b>${esc(p.email_from)}</b>.</p>`:`<div class="msg warn">Los correos están saliendo desde <b>${esc(p.email_from)}</b>, y deberían salir desde <b>${esc(p.email_expected)}</b>. Se cambia en Vercel con <code>COBROS_SMTP_USER</code> y <code>COBROS_SMTP_PASS</code> (usuario y clave de ese buzón).</div>`; };
+const SENDER_LBL={factura:'Facturas',reminder:'Cobros, recordatorios y comprobantes',promo:'Promociones y respuestas'}, SENDER_ENV={factura:'FACTURAS',reminder:'NOREPLY'};
+const fromNote=p=>{ if(!p||!p.email||!Array.isArray(p.senders)) return '';
+  const line=s=>`${SENDER_LBL[s.kind]}: <b>${esc(s.from||'sin configurar')}</b>`;
+  const bad=p.senders.filter(s=>s.expected&&s.from!==s.expected);
+  const info=`<p class="mut" style="margin:0 0 10px">Los correos salen desde — ${p.senders.map(line).join(' · ')}.</p>`;
+  if(!bad.length) return info;
+  return info+`<div class="msg warn">${bad.map(s=>`${SENDER_LBL[s.kind]} deberían salir desde <b>${esc(s.expected)}</b>: falta configurar en Vercel <code>${SENDER_ENV[s.kind]}_SMTP_USER</code> y <code>${SENDER_ENV[s.kind]}_SMTP_PASS</code> (usuario y clave de ese buzón). Mientras tanto salen desde ${esc(s.from||'la cuenta de Cobros')}.`).join('<br>')}</div>`; };
 const providerWarn=p=>{ const w=[]; if(p&&!p.email) w.push('correo de Cobros'); if(p&&!p.whatsapp) w.push('WhatsApp (Twilio)'); return w.length?`<div class="msg warn">Falta configurar ${w.join(' y ')} en el servidor: los envíos por ese canal fallarán y quedarán registrados en el historial.</div>`:''; };
 const f=(label,inner)=>`<label class="f">${label}${inner}</label>`;
 

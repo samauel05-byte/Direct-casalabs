@@ -679,3 +679,9 @@ test('promos de Nexo y Direct: estables, 3 versiones, con nombre y con la invita
   }
   assert.match(read('public/cobros/index.html'), /value="nexo"/); assert.match(read('public/cobros/index.html'), /value="direct"/);
 });
+
+test('envío de campañas: corta por tiempo y deja lo pendiente en la lista (la función de Vercel se corta a los 60 s)', () => {
+  const api = read('lib/cobros/api.js'), ui = read('public/cobros/index.html');
+  assert.match(api, /SEND_BUDGET_MS/); assert.match(api, /pending = clients\.slice\(i\)/); assert.match(api, /pending: rest/);
+  assert.match(ui, /r\.pending&&r\.pending\.length/);
+});

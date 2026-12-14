@@ -74,6 +74,7 @@ function flash(text,kind){ $('msg').innerHTML=text?`<div class="msg ${kind||'ok'
 let NEWREP=0, IS_ADMIN=false;
 function renderTabs(){ $('tabs').innerHTML=(IS_ADMIN?[...TABS,LIC_TAB]:TABS).map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}${k==='respuestas'&&NEWREP?` <b class="bad">(${NEWREP})</b>`:''}</button>`).join(''); }
 $('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ TAB=b.dataset.tab; flash(''); load(); } });
+const fromNote=p=>{ if(!p||!p.email||!p.email_from) return ''; const ok=p.email_from===p.email_expected; return ok?`<p class="mut" style="margin:0 0 10px">Los cobros, recordatorios y facturas salen desde <b>${esc(p.email_from)}</b>.</p>`:`<div class="msg warn">Los correos están saliendo desde <b>${esc(p.email_from)}</b>, y deberían salir desde <b>${esc(p.email_expected)}</b>. Se cambia en Vercel con <code>COBROS_SMTP_USER</code> y <code>COBROS_SMTP_PASS</code> (usuario y clave de ese buzón).</div>`; };
 const providerWarn=p=>{ const w=[]; if(p&&!p.email) w.push('correo de Cobros'); if(p&&!p.whatsapp) w.push('WhatsApp (Twilio)'); return w.length?`<div class="msg warn">Falta configurar ${w.join(' y ')} en el servidor: los envíos por ese canal fallarán y quedarán registrados en el historial.</div>`:''; };
 const f=(label,inner)=>`<label class="f">${label}${inner}</label>`;
 
@@ -90,7 +91,7 @@ const logRows=(rows,full)=>rows.map(m=>`<tr><td>${dt(m.created_at)}</td>${full?`
 async function vResumen(){
   const d=await api('dashboard'); const t=d.totals;
   const box=(c,name)=>`<div class="card"><h2 style="margin:0 0 10px;font-size:15px">${name}</h2><div class="kpis"><div class="kpi"><span>Por cobrar</span><b>${money(t[c].receivable,c)}</b></div><div class="kpi"><span>Vencido</span><b class="bad">${money(t[c].overdue,c)}</b></div><div class="kpi"><span>Cobrado este mes</span><b class="okc">${money(t[c].paid,c)}</b></div><div class="kpi"><span>Cobrado en total</span><b class="okc">${money(t[c].paidTotal,c)}</b></div></div></div>`;
-  $('view').innerHTML=providerWarn(d.providers)+box('DOP','Pesos dominicanos (RD$)')+box('USD','Dólares (US$)')+
+  $('view').innerHTML=providerWarn(d.providers)+fromNote(d.providers)+box('DOP','Pesos dominicanos (RD$)')+box('USD','Dólares (US$)')+
    `<p class="mut">Clientes registrados: <b>${d.clients}</b></p><div class="card"><h2 style="margin:0 0 10px;font-size:15px">Últimos mensajes</h2><div class="tw"><table><thead><tr><th>Fecha</th><th>Canal</th><th>Tipo</th><th>Destino</th><th>Estado</th></tr></thead><tbody>${logRows(d.recent,false)||'<tr><td colspan="5" class="mut">Aún no hay mensajes.</td></tr>'}</tbody></table></div></div>`;
 }
 

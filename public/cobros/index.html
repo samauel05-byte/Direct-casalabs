@@ -105,9 +105,10 @@ async function vResumen(){
 }
 
 document.addEventListener('click',async e=>{ if(!e.target.closest('#mb-go')) return;
-  const to=prompt('¿A qué correo envío las pruebas?'); if(!to) return; const out=$('mb-out'); out.textContent='Enviando pruebas…';
-  try{ const r=await api('mailboxes/test',{method:'POST',body:{to}});
-    out.innerHTML=r.senders.map(s=>`${s.ok?'✅':'❌'} ${esc(s.label)}${s.ok?' — enviado desde <b>'+esc(s.from)+'</b>':' — '+esc(s.error)+(s.diag?' <span class="mut">(usuario '+esc(s.diag.user)+', '+esc(s.diag.host)+':'+s.diag.port+', clave de '+s.diag.passLen+' caracteres'+(s.diag.passEdgeSpace?', <b>con espacio/salto en los extremos</b>':'')+(s.diag.passQuoted?', <b>entre comillas</b>':'')+')</span>':'')}`).join('<br>')+`<br>${r.inbox.ok?'✅':'❌'} Lectura de info@ ${r.inbox.ok?'— conecta bien ('+esc(r.inbox.from)+')':'— '+esc(r.inbox.error)}`;
+  const to=prompt('¿A qué correo envío las pruebas?'); if(!to) return; const wto=prompt('WhatsApp (opcional): número al que enviar una prueba, ej. +18095551234. Déjalo vacío para solo comprobar las credenciales de Twilio.')||''; const out=$('mb-out'); out.textContent='Enviando pruebas…';
+  try{ const r=await api('mailboxes/test',{method:'POST',body:{to,whatsapp_to:wto}});
+    out.innerHTML=r.senders.map(s=>`${s.ok?'✅':'❌'} ${esc(s.label)}${s.ok?' — enviado desde <b>'+esc(s.from)+'</b>':' — '+esc(s.error)+(s.diag?' <span class="mut">(usuario '+esc(s.diag.user)+', '+esc(s.diag.host)+':'+s.diag.port+', clave de '+s.diag.passLen+' caracteres'+(s.diag.passEdgeSpace?', <b>con espacio/salto en los extremos</b>':'')+(s.diag.passQuoted?', <b>entre comillas</b>':'')+')</span>':'')}`).join('<br>')+`<br>${r.inbox.ok?'✅':'❌'} Lectura de info@ ${r.inbox.ok?'— conecta bien ('+esc(r.inbox.from)+')':'— '+esc(r.inbox.error)}`
+      +(r.whatsapp?`<br>${r.whatsapp.ok?'✅':'❌'} WhatsApp (Twilio) ${r.whatsapp.ok?'— credenciales correctas'+(r.whatsapp.from?' · remitente '+esc(r.whatsapp.from):''):'— '+esc(r.whatsapp.error)}`+(r.whatsapp.test?`<br>${r.whatsapp.test.ok?'✅':'❌'} Prueba de WhatsApp ${r.whatsapp.test.ok?'enviada a '+esc(r.whatsapp.test.to):'— '+esc(r.whatsapp.test.error)}`:''):'');
   }catch(err){ out.textContent=err.message||'Error'; } });
 async function vClientes(){
   const {clients}=await api('clients');

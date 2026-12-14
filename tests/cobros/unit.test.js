@@ -698,3 +698,25 @@ test('promos: por omisión se salta a quien ya recibió una promoción en los ú
   assert.match(api, /RECENT_PROMO_DAYS = 7/); assert.match(api, /b\.skipRecent !== false/); assert.match(api, /skipped\.recent/);
   assert.match(ui, /id="skip-recent" checked/); assert.match(ui, /skipRecent:/);
 });
+
+test('Twilio: configuración (número o Messaging Service), errores traducidos y comprobación de credenciales', async () => {
+  const M = require('../../lib/cobros/messaging');
+  const keep = { ...process.env }; const realFetch = global.fetch;
+  try {
+    for (const k of ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_WHATSAPP_FROM', 'TWILIO_MESSAGING_SERVICE_SID']) delete process.env[k];
+    assert.equal(M.twilioConfig().ok, false);
+    assert.match((await M.twilioCheck()).error, /TWILIO_ACCOUNT_SID/);
+    process.env.TWILIO_ACCOUNT_SID = 'ACxxx'; process.env.TWILIO_AUTH_TOKEN = ' tok \n'; process.env.TWILIO_WHATSAPP_FROM = '+14155238886';
+    assert.equal(M.twilioConfig().from, 'whatsapp:+14155238886');          // se añade «whatsapp:» si falta
+    assert.equal(M.twilioConfig().token, 'tok');                           // sin espacios ni saltos de línea
+    assert.equal(M.twilioConfig().ok, true);
+    const calls = [];
+    global.fetch = async (url, o) => { calls.push({ url: String(url), body: o && o.body ? String(o.body) : '' }); return String(url).endsWith('.json') && !String(url).includes('Messages')
+      ? { ok: true, json: async () => ({ status: 'active', type: 'Full', friendly_name: 'CaSa Labs' }) } : { ok: false, status: 400, text: async () => JSON.stringify({ code: 63016, message: 'x' }) }; };
+    const c = await M.twilioCheck(); assert.equal(c.ok, true); assert.equal(c.status, 'active');
+    const r = await M.sendWhatsApp('+18095551234', 'hola'); assert.equal(r.ok, false); assert.match(r.error, /24 horas.*plantilla/);
+    assert.match(calls[1].body, /From=whatsapp%3A%2B14155238886/);
+    process.env.TWILIO_MESSAGING_SERVICE_SID = 'MGabc'; await M.sendWhatsApp('+18095551234', 'hola'); assert.match(calls[2].body, /MessagingServiceSid=MGabc/); assert.doesNotMatch(calls[2].body, /From=/);
+    assert.match(M.twilioError(401, JSON.stringify({ code: 20003 })), /credenciales/);
+  } finally { global.fetch = realFetch; for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
+});

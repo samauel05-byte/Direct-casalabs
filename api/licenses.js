@@ -231,9 +231,10 @@ async function admin(route, req, res) {
     const users = {};
     for (const p of prof.data || []) users[p.tenant_id] = (users[p.tenant_id] || 0) + 1;
     const mail = L.mailConfig();
+    const billed = await L.billedTenantIds();
     return res.json({ ok: true, emailConfigured: mail.ok, paypalConfigured: PP.configured(), graceDays: L.GRACE_DAYS,
       licenses: lic.data || [],
-      tenants: (ten.data || []).map(t => ({ ...t, users: users[t.id] || 0, state: L.stateOf(t) })) });
+      tenants: (ten.data || []).map(t => ({ ...t, users: users[t.id] || 0, state: L.stateOf(t, Date.now(), billed.has(t.id)), billedByCobros: billed.has(t.id) })) });
   }
   if (req.method !== 'POST') return fail(res, 405, 'Método no permitido');
 

@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Licencias: Cobros manda**: si una firma tiene un plan activo en Cobros (como Save), su fecha de vencimiento de licencia ya no la bloquea; solo cuenta si Cobros la tiene al día o suspendida por falta de pago. En la pestaña Licencias aparece «Al día · manda Cobros». Sin plan en Cobros sigue valiendo la fecha.
 - **Cobros: claves de correo sin espacios ocultos**: al pegar una clave en Vercel suelen colarse espacios o saltos de línea y el servidor la rechaza («authentication failed»); ahora se limpian y «Probar buzones» muestra pistas del fallo (usuario, servidor, largo de la clave, espacios o comillas) sin revelarla.
 - **Cobros: botón «Probar buzones»** (Resumen): envía un correo de prueba desde administracion@, no-reply@ y ventas@ al correo que indiques y comprueba que info@ se pueda leer; muestra ✅/❌ por buzón con el motivo del fallo.
 - **Cobros: cuatro buzones, cada uno con su trabajo**: **info@casalabs.com.do** recibe las respuestas de futuros clientes; **no-reply@casalabs.com.do** envía las promociones, los avisos de cobro, los recordatorios y los recibos de pago (con «responder a» info@ en las promociones y administracion@ en lo demás); **administracion@casalabs.com.do** envía las facturas y todo lo administrativo; **ventas@casalabs.com.do** es de Samuel: cotizaciones y las respuestas a prospectos con el enlace de prueba. El Resumen de Cobros muestra de qué dirección sale cada cosa y avisa qué falta configurar (mientras tanto sale por la cuenta de Cobros de siempre).

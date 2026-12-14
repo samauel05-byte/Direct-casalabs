@@ -471,7 +471,7 @@ async function licApi(route,opts={}){
   const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||('Error '+r.status)); return d;
 }
 const licDate=iso=>iso?new Intl.DateTimeFormat('es-DO',{dateStyle:'medium',timeZone:TZ}).format(new Date(iso)):'—';
-const licState=t=>{ const s=t.state||{}; if(s.code==='suspended') return ['Suspendida','bad']; if(s.code==='expired') return ['Vencida','bad']; if(s.code==='grace') return ['En gracia · '+s.graceDaysLeft+' d','bad']; if(s.code==='unlimited') return ['Sin vencimiento','okc']; return ['Activa · '+s.daysLeft+' d','okc']; };
+const licState=t=>{ const s=t.state||{}; if(s.code==='suspended') return ['Suspendida','bad']; if(s.code==='cobros') return ['Al día · manda Cobros','okc']; if(s.code==='expired') return ['Vencida','bad']; if(s.code==='grace') return ['En gracia · '+s.graceDaysLeft+' d','bad']; if(s.code==='unlimited') return ['Sin vencimiento','okc']; return ['Activa · '+s.daysLeft+' d','okc']; };
 async function vLicencias(){
   const d=await licApi('list'); const tenants=d.tenants||[], lics=d.licenses||[];
   const LST={pending:['Pendiente','mut'],activated:['Activada','okc'],revoked:['Anulada','bad']};

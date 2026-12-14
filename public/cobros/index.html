@@ -107,7 +107,7 @@ async function vResumen(){
 document.addEventListener('click',async e=>{ if(!e.target.closest('#mb-go')) return;
   const to=prompt('¿A qué correo envío las pruebas?'); if(!to) return; const out=$('mb-out'); out.textContent='Enviando pruebas…';
   try{ const r=await api('mailboxes/test',{method:'POST',body:{to}});
-    out.innerHTML=r.senders.map(s=>`${s.ok?'✅':'❌'} ${esc(s.label)}${s.ok?' — enviado desde <b>'+esc(s.from)+'</b>':' — '+esc(s.error)}`).join('<br>')+`<br>${r.inbox.ok?'✅':'❌'} Lectura de info@ ${r.inbox.ok?'— conecta bien ('+esc(r.inbox.from)+')':'— '+esc(r.inbox.error)}`;
+    out.innerHTML=r.senders.map(s=>`${s.ok?'✅':'❌'} ${esc(s.label)}${s.ok?' — enviado desde <b>'+esc(s.from)+'</b>':' — '+esc(s.error)+(s.diag?' <span class="mut">(usuario '+esc(s.diag.user)+', '+esc(s.diag.host)+':'+s.diag.port+', clave de '+s.diag.passLen+' caracteres'+(s.diag.passEdgeSpace?', <b>con espacio/salto en los extremos</b>':'')+(s.diag.passQuoted?', <b>entre comillas</b>':'')+')</span>':'')}`).join('<br>')+`<br>${r.inbox.ok?'✅':'❌'} Lectura de info@ ${r.inbox.ok?'— conecta bien ('+esc(r.inbox.from)+')':'— '+esc(r.inbox.error)}`;
   }catch(err){ out.textContent=err.message||'Error'; } });
 async function vClientes(){
   const {clients}=await api('clients');

@@ -70,6 +70,7 @@ const ROUTES = [
   ['GET', /^replies\/([^/]+)\/draft$/, (ctx, q, b, m) => api.replyDraft(ctx, m[1])],
   ['POST', /^replies\/([^/]+)\/send$/, (ctx, q, b, m) => api.sendReply(ctx, m[1], b)],
   ['POST', /^replies\/([^/]+)\/status$/, (ctx, q, b, m) => api.setReplyStatus(ctx, m[1], b)],
+  ['POST', /^mailboxes\/test$/, (ctx, q, b) => api.testMailboxes(ctx, b)],
   ['POST', /^replies\/scan$/, async ctx => api.scanInbox()],
 ];
 

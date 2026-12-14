@@ -659,3 +659,12 @@ test('correo por tipo: cada cosa sale de su buzón con su «Responder a»; sin c
     assert.equal(M.providers().senders.find(x => x.kind === 'quote').using, 'COBROS');
   } finally { mail.send = realSend; for (const k of KEYS) { if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k]; } }
 });
+
+test('probar buzones: envía una prueba por cada buzón y comprueba el IMAP de info@', async () => {
+  const api = require('../../lib/cobros/api');
+  assert.equal(typeof api.testMailboxes, 'function');
+  await assert.rejects(() => api.testMailboxes({}, { to: 'mal' }), /correo/i);
+  const src = read('api/cobros.js');
+  assert.match(src, /mailboxes\\\/test/);
+  assert.match(read('public/cobros/index.html'), /Probar buzones/);
+});

@@ -74,13 +74,16 @@ function flash(text,kind){ $('msg').innerHTML=text?`<div class="msg ${kind||'ok'
 let NEWREP=0, IS_ADMIN=false;
 function renderTabs(){ $('tabs').innerHTML=(IS_ADMIN?[...TABS,LIC_TAB]:TABS).map(([k,l])=>`<button class="tab${k===TAB?' on':''}" data-tab="${k}">${l}${k==='respuestas'&&NEWREP?` <b class="bad">(${NEWREP})</b>`:''}</button>`).join(''); }
 $('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(b){ TAB=b.dataset.tab; flash(''); load(); } });
-const SENDER_LBL={factura:'Facturas',reminder:'Cobros, recordatorios y comprobantes',promo:'Promociones y respuestas'}, SENDER_ENV={factura:'FACTURAS',reminder:'NOREPLY'};
-const fromNote=p=>{ if(!p||!p.email||!Array.isArray(p.senders)) return '';
+const SENDER_LBL={factura:'Facturas y avisos administrativos',reminder:'Cobros, recordatorios y recibos de pago',promo:'Promociones',quote:'Cotizaciones y respuestas a prospectos (Samuel)'}, SENDER_ENV={factura:'ADMINISTRACION',reminder:'NOREPLY',promo:'NOREPLY',quote:'VENTAS'};
+const fromNote=p=>{ if(!p||!Array.isArray(p.senders)) return '';
   const line=s=>`${SENDER_LBL[s.kind]}: <b>${esc(s.from||'sin configurar')}</b>`;
   const bad=p.senders.filter(s=>s.expected&&s.from!==s.expected);
-  const info=`<p class="mut" style="margin:0 0 10px">Los correos salen desde — ${p.senders.map(line).join(' · ')}.</p>`;
-  if(!bad.length) return info;
-  return info+`<div class="msg warn">${bad.map(s=>`${SENDER_LBL[s.kind]} deberían salir desde <b>${esc(s.expected)}</b>: falta configurar en Vercel <code>${SENDER_ENV[s.kind]}_SMTP_USER</code> y <code>${SENDER_ENV[s.kind]}_SMTP_PASS</code> (usuario y clave de ese buzón). Mientras tanto salen desde ${esc(s.from||'la cuenta de Cobros')}.`).join('<br>')}</div>`; };
+  const inboxBad=p.inbox&&p.inbox.from!==p.inbox.expected;
+  const info=`<div class="mut" style="margin:0 0 10px;line-height:1.6">Los correos salen desde:<br>${p.senders.map(line).join('<br>')}<br>Respuestas de futuros clientes (se reciben en): <b>${esc((p.inbox&&p.inbox.from)||'sin configurar')}</b></div>`;
+  const warns=[...new Set(bad.map(s=>s.kind==='promo'?null:s.kind))].filter(Boolean).map(k=>{ const s=p.senders.find(x=>x.kind===k); return `${SENDER_LBL[k]} deberían salir desde <b>${esc(s.expected)}</b>: falta configurar en Vercel <code>${SENDER_ENV[k]}_SMTP_USER</code> y <code>${SENDER_ENV[k]}_SMTP_PASS</code>. Mientras tanto salen desde ${esc(s.from||'la cuenta de Cobros')}.`; });
+  if(bad.some(s=>s.kind==='promo')&&!bad.some(s=>s.kind==='reminder')) warns.push('Las promociones deberían salir desde <b>'+esc(bad.find(s=>s.kind==='promo').expected)+'</b> (las mismas variables <code>NOREPLY_SMTP_USER</code> y <code>NOREPLY_SMTP_PASS</code>).');
+  if(inboxBad) warns.push(`Las respuestas de futuros clientes deberían recibirse en <b>${esc(p.inbox.expected)}</b>: falta configurar <code>INFO_IMAP_USER</code> e <code>INFO_IMAP_PASS</code> (y <code>MAIL_IMAP_HOST</code>).`);
+  return info+(warns.length?`<div class="msg warn">${warns.join('<br>')}</div>`:''); };
 const providerWarn=p=>{ const w=[]; if(p&&!p.email) w.push('correo de Cobros'); if(p&&!p.whatsapp) w.push('WhatsApp (Twilio)'); return w.length?`<div class="msg warn">Falta configurar ${w.join(' y ')} en el servidor: los envíos por ese canal fallarán y quedarán registrados en el historial.</div>`:''; };
 const f=(label,inner)=>`<label class="f">${label}${inner}</label>`;
 
@@ -429,7 +432,7 @@ const CLS={interest:['Interesado','okc'],declined:['No le interesa','mut'],optou
 const STAT={new:'Nueva',answered:'Atendida',dismissed:'Descartada'};
 async function vRespuestas(){
   const d=await api('replies'); const tr=d.trial||{};
-  const warn=d.configured?'':'<div class="msg warn">Falta el IMAP del correo de Cobros en el servidor: sin él no se pueden leer las respuestas.</div>';
+  const warn=d.configured?'':'<div class="msg warn">Falta el IMAP del buzón info@ en el servidor (INFO_IMAP_USER, INFO_IMAP_PASS y MAIL_IMAP_HOST): sin él no se pueden leer las respuestas.</div>';
   const cards=d.replies.map(r=>{ const c=CLS[r.class]||CLS.other; return `<div class="card" data-rep="${r.id}">
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b>${esc(r.from_name||r.from_email)}</b><span class="mut">${esc(r.from_email)}</span><span class="${c[1]}">${c[0]}</span><span class="mut">· ${STAT[r.status]}${r.trial_link?' · prueba enviada':''}</span><span class="mut" style="margin-left:auto">${dt(r.received_at)}</span></div>
     <p style="white-space:pre-wrap;margin:8px 0">${esc(r.body||'(sin texto)')}</p>

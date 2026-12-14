@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recuperar clave · Direct</title>
+<link rel="stylesheet" href="/css/mobile-base.css">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f1ec;--card:#fffdfa;--text:#1f1710;--text2:#6b5d4f;--border:#e3d9cd;--accent:#1d4ed8;--accent2:#2563eb;--danger:#dc2626;--ok:#059669}
+@media (prefers-color-scheme:dark){:root{--bg:#070d1a;--card:#0e1a30;--text:#e8eefc;--text2:#9fb0d0;--border:#22324f;--accent:#3d8bff;--accent2:#3d8bff}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:34px 30px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.logo{height:40px;margin-bottom:18px}
+.on-dark{display:none}
+@media (prefers-color-scheme:dark){.on-light{display:none}.on-dark{display:block}}
+h1{font-size:21px;margin:0 0 6px}
+p.sub{margin:0 0 20px;color:var(--text2);font-size:13.5px;line-height:1.55}
+.field{margin-bottom:15px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text2);margin-bottom:6px}
+input{width:100%;height:44px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);padding:0 14px;font:inherit;font-size:14px;outline:none}
+input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.hint{font-size:11.5px;color:var(--text2);margin-top:5px}
+.err{font-size:12.5px;color:var(--danger);margin:0 0 12px}
+button{width:100%;height:48px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.warn{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin-bottom:16px}
+.done{text-align:center}
+.done .ok{font-size:42px;color:var(--ok)}
+a.btn{display:block;text-align:center;text-decoration:none;line-height:48px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700;margin-top:18px}
+[hidden]{display:none!important}
+</style>
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="/img/favicon-48.png?v=2">
+<link rel="shortcut icon" href="/favicon.ico?v=2">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v=2">
+</head>
+<body>
+<div class="card" id="card">
+  <img class="logo on-light" src="/img/direct-logo-light.png?v=2" alt="Direct"><img class="logo on-dark" src="/img/direct-logo.png?v=2" alt="Direct" style="mix-blend-mode:screen">
+  <div id="loading"><p class="sub">Verificando tu enlace…</p></div>
+  <div id="bad" hidden>
+    <h1>Enlace no válido</h1>
+    <p class="sub" id="bad-msg">El enlace venció o ya se usó.</p>
+    <a class="btn" href="/">Ir a Direct</a>
+  </div>
+  <form id="form" hidden autocomplete="off">
+    <h1>Crea tu clave nueva</h1>
+    <p class="sub">Escribe la clave con la que vas a entrar a Direct de ahora en adelante.</p>
+    <div class="field"><label for="pw">Clave nueva</label><input id="pw" type="password" autocomplete="new-password" minlength="8" required><div class="hint">Mínimo 8 caracteres.</div></div>
+    <div class="field"><label for="pw2">Repite la clave</label><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></div>
+    <p class="err" id="err" hidden></p>
+    <button id="go" type="submit">Guardar clave nueva</button>
+  </form>
+  <div id="done" class="done" hidden>
+    <div class="ok">✓</div>
+    <h1>Clave cambiada</h1>
+    <p class="sub">Ya puedes entrar con tu clave nueva. Un administrador debe activar tu bóveda para que veas las claves guardadas de los portales; avísale cuando entres.</p>
+    <a class="btn" href="/">Entrar a Direct</a>
+  </div>
+</div>
+<script src="/js/vault-recovery.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const token=new URLSearchParams(location.search).get('t')||'';
+  history.replaceState(null,'',location.pathname);   // el enlace no queda en el historial con el token
+  const show=id=>{ for(const x of ['loading','bad','form','done']) $(x).hidden=(x!==id); };
+  const post=async body=>{ const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||'Error '+r.status); return d; };
+  (async()=>{
+    try{ await post({resetCheck:true,token}); show('form'); $('pw').focus(); }
+    catch(e){ $('bad-msg').textContent=e.message; show('bad'); }
+  })();
+  $('form').addEventListener('submit',async e=>{
+    e.preventDefault(); const err=$('err'); err.hidden=true;
+    const pw=$('pw').value;
+    if(pw.length<8){ err.textContent='La clave debe tener al menos 8 caracteres.'; err.hidden=false; return; }
+    if(pw!==$('pw2').value){ err.textContent='Las dos claves no coinciden.'; err.hidden=false; return; }
+    const btn=$('go'); btn.disabled=true; btn.textContent='Guardando…';
+    try{
+      const rec=await VaultRecovery.makeRecovery(pw);      // la llave de recuperación se crea aquí, en tu navegador
+      await post({reset:true,token,password:pw,pub:rec.pub,privIv:rec.privIv,privCt:rec.privCt,salt:rec.salt});
+      show('done');
+    }catch(ex){ err.textContent=ex.message; err.hidden=false; btn.disabled=false; btn.textContent='Guardar clave nueva'; }
+  });
+})();
+</script>
+</body>
+</html>

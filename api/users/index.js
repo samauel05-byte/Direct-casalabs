@@ -54,7 +54,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const { data: profiles } = await supabase
         .from('direct_profiles')
-        .select('id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, first_name, last_name, contact_email, phone, companies_direct, created_at')
+        .select('id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, first_name, last_name, contact_email, phone, vault_pending, recov_pub, vault_transfer_ct, companies_direct, created_at')
         .eq('tenant_id', session.tenantId)
         .order('created_at');
 
@@ -77,6 +77,8 @@ module.exports = async (req, res) => {
         portals_direct: p.portals_direct,
         companies_direct: Array.isArray(p.companies_direct) ? p.companies_direct : null,
         first_name: p.first_name || '', last_name: p.last_name || '', contact_email: p.contact_email || '', phone: p.phone || '',
+        // Bóveda pendiente tras recuperar la clave por correo: el administrador la activa con «Activar bóveda» (recov_pub es una llave PÚBLICA).
+        vault_pending: p.vault_pending === true, recov_pub: p.vault_pending === true && !p.vault_transfer_ct ? p.recov_pub : null, vault_activated: p.vault_pending === true && !!p.vault_transfer_ct,
         created_at: p.created_at,
       }));
 

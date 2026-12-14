@@ -5,7 +5,8 @@ const { allow } = require('../../lib/rate-limit');
 const { randomUUID, createHmac, timingSafeEqual } = require('crypto');
 const L = require('../../lib/licenses');
 
-const VAULT_COLUMNS = ', user_key_salt, vault_key_iv, vault_key_ct';
+const VAULT_COLUMNS = ', user_key_salt, vault_key_iv, vault_key_ct, vault_pending, recov_salt, recov_priv_iv, recov_priv_ct, vault_transfer_ct';
+const PR = require('../../lib/password-reset');
 
 function profileResponse(profile, defaultPortals, extra = {}) {
   return {
@@ -26,6 +27,8 @@ function profileResponse(profile, defaultPortals, extra = {}) {
     userSalt: profile.user_key_salt,
     vaultKeyIv: profile.vault_key_iv,
     vaultKeyCt: profile.vault_key_ct,
+    // Si la clave se restableció por correo, la bóveda queda pendiente hasta que un administrador la active (ver lib/password-reset.js).
+    ...(profile.vault_pending ? { vaultPending: true, recovery: { salt: profile.recov_salt, privIv: profile.recov_priv_iv, privCt: profile.recov_priv_ct, transferCt: profile.vault_transfer_ct || null } } : {}),
   };
 }
 
@@ -54,6 +57,7 @@ const adminEmails = () => String(process.env.DIRECT_ADMIN_EMAIL || 'info@casalab
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function forgot(req, res) {
+  if (typeof req.body.email === 'string' && req.body.email.includes('@')) return forgotByEmail(req, res);
   const username = String(req.body.username || '').trim().toLowerCase();
   const note = String(req.body.note || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 160);
   if (!/^[a-zA-Z0-9._-]{3,64}$/.test(username)) return res.status(400).json({ error: 'Escribe tu nombre de usuario.' });
@@ -75,6 +79,77 @@ async function forgot(req, res) {
   }
 }
 
+// ── Recuperar la clave por correo ──────────────────────────────────────────────────────────────────────────────
+// 1) forgotByEmail: la persona escribe su correo (el que el administrador guardó en su usuario) → se manda un enlace de un solo uso.
+//    Responde siempre lo mismo, exista o no el correo.
+// 2) resetCheck: la página del enlace comprueba que no venció.
+// 3) resetPassword: guarda la clave nueva (Auth) y deja la bóveda «pendiente» con la llave pública que generó el navegador.
+const GENERIC_FORGOT = 'Si el correo está registrado, te enviamos un enlace para recuperar tu clave. Revisa también la carpeta de no deseados.';
+
+async function forgotByEmail(req, res) {
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email) || email.length > 120) return res.status(400).json({ error: 'Escribe un correo válido.' });
+  if (!await allow(req, 'forgot-email', 5, 60 * 60 * 1000)) return res.status(429).json({ error: 'Demasiadas solicitudes. Intenta más tarde.' });
+  if (!await allow(req, 'forgot-email-addr', 3, 60 * 60 * 1000, email)) return res.json({ ok: true, message: GENERIC_FORGOT });
+  try {
+    const { data: rows } = await supabase.from('direct_profiles').select('id, first_name').eq('contact_email', email).limit(2);
+    // Solo si el correo identifica a UNA persona (si dos usuarios comparten correo, no se adivina cuál).
+    if (rows && rows.length === 1) {
+      const { data: au } = await supabase.auth.admin.getUserById(rows[0].id);
+      const authEmail = au?.user?.email || '';
+      if (authEmail.endsWith('@direct.local')) {
+        const mail = require('../../lib/mail');
+        if (!mail.configured()) return res.status(503).json({ error: 'No se pudo enviar el correo. Pídele a tu administrador que te restablezca la clave.' });
+        const token = PR.newToken();
+        const { error: ie } = await supabase.from('direct_password_resets').insert({ user_id: rows[0].id, token_hash: PR.hashToken(token), expires_at: new Date(Date.now() + PR.TOKEN_MIN * 60000).toISOString() });
+        if (ie) throw ie;
+        const m = PR.resetEmail({ name: rows[0].first_name || '', username: authEmail.slice(0, -'@direct.local'.length), link: PR.resetLink(token) });
+        const r = await mail.send({ to: email, ...m });
+        if (!r.ok) throw new Error(r.error || 'correo');
+      }
+    }
+    return res.json({ ok: true, message: GENERIC_FORGOT });
+  } catch (e) {
+    console.error('[forgot-email]', e.message);
+    return res.status(502).json({ error: 'No se pudo enviar el correo. Intenta de nuevo o pídele a tu administrador que te restablezca la clave.' });
+  }
+}
+
+async function findToken(token) {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 100) return null;
+  const { data } = await supabase.from('direct_password_resets').select('id, user_id, expires_at, used_at').eq('token_hash', PR.hashToken(token)).maybeSingle();
+  if (!data || data.used_at || new Date(data.expires_at) < new Date()) return null;
+  return data;
+}
+
+async function resetCheck(req, res) {
+  if (!await allow(req, 'reset-check', 30, 15 * 60 * 1000)) return res.status(429).json({ error: 'Demasiados intentos.' });
+  const row = await findToken(req.body.token);
+  if (!row) return res.status(400).json({ error: 'El enlace venció o ya se usó. Pide uno nuevo desde «¿Olvidaste tu clave?».' });
+  return res.json({ ok: true });
+}
+
+async function resetPassword(req, res) {
+  if (!await allow(req, 'reset-pw', 10, 15 * 60 * 1000)) return res.status(429).json({ error: 'Demasiados intentos. Intenta más tarde.' });
+  let b; try { b = PR.parseResetBody(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
+  try {
+    const row = await findToken(req.body.token);
+    if (!row) return res.status(400).json({ error: 'El enlace venció o ya se usó. Pide uno nuevo desde «¿Olvidaste tu clave?».' });
+    // Se «gasta» primero y de forma atómica: dos peticiones con el mismo enlace no pueden ganar las dos.
+    const { data: used, error: ue } = await supabase.from('direct_password_resets').update({ used_at: new Date().toISOString() }).eq('id', row.id).is('used_at', null).select('id');
+    if (ue) throw ue;
+    if (!used || !used.length) return res.status(400).json({ error: 'El enlace ya se usó. Pide uno nuevo desde «¿Olvidaste tu clave?».' });
+    const { error: pe } = await supabase.auth.admin.updateUserById(row.user_id, { password: b.password });
+    if (pe) { console.error('[reset]', pe.message); return res.status(400).json({ error: 'No se pudo cambiar la clave. Pide un enlace nuevo.' }); }
+    const { error: fe } = await supabase.from('direct_profiles').update({ vault_pending: true, recov_pub: b.pub, recov_salt: b.salt, recov_priv_iv: b.privIv, recov_priv_ct: b.privCt, vault_transfer_ct: null }).eq('id', row.user_id);
+    if (fe) throw fe;
+    await supabase.from('direct_active_sessions').delete().eq('user_id', row.user_id);   // cierra sesiones abiertas con la clave vieja
+    return res.json({ ok: true, message: 'Listo: ya puedes entrar con tu clave nueva.' });
+  } catch (e) {
+    console.error('[reset]', e.message); return res.status(500).json({ error: 'Error interno del servidor' });
+  }
+}
+
 module.exports = async (req, res) => {
   // POST: sign in server-side, return JWT + vault data in one call
   if (req.method === 'POST') {
@@ -84,6 +159,8 @@ module.exports = async (req, res) => {
     // «¿Olvidaste tu clave?»: avisa por correo al administrador. No revela si el usuario existe (misma respuesta siempre) y no cambia nada:
     // la clave solo la restablece un administrador desde Usuarios (así se rearma también la bóveda, que se abre con la contraseña).
     if (req.body && req.body.forgot === true) return forgot(req, res);
+    if (req.body && req.body.resetCheck === true) return resetCheck(req, res);
+    if (req.body && req.body.reset === true) return resetPassword(req, res);
     const { username, password } = req.body || {};
     if (typeof username !== 'string' || typeof password !== 'string' || !/^[a-zA-Z0-9._-]{3,64}$/.test(username.trim())) {
       return res.status(400).json({ error: 'Credenciales inválidas' });
@@ -169,6 +246,17 @@ module.exports = async (req, res) => {
     if (!await allow(req, 'kdf-upgrade', 5, 15 * 60 * 1000)) return res.status(429).json({ error: 'Demasiados intentos.' });
     const { prevSalt, userSalt, vaultKeyIv, vaultKeyCt } = req.body || {};
     const b64 = /^[A-Za-z0-9+/]+={0,2}$/;
+    // La persona recuperó la bóveda con la llave que le entregó el administrador: se guarda la envoltura normal y se limpia lo pendiente.
+    if (req.body && req.body.finishRecovery === true) {
+      if (!/^v2\$[A-Za-z0-9+/]{22}={2}$/.test(String(userSalt)) || !b64.test(String(vaultKeyIv)) || !b64.test(String(vaultKeyCt)) || String(vaultKeyIv).length > 32 || String(vaultKeyCt).length > 256) return res.status(400).json({ error: 'Datos inválidos' });
+      try {
+        const { data, error } = await supabase.from('direct_profiles')
+          .update({ user_key_salt: userSalt, vault_key_iv: vaultKeyIv, vault_key_ct: vaultKeyCt, vault_pending: false, recov_pub: null, recov_salt: null, recov_priv_iv: null, recov_priv_ct: null, vault_transfer_ct: null })
+          .eq('id', session.userId).eq('vault_pending', true).not('vault_transfer_ct', 'is', null).select('id');
+        if (error) throw error;
+        return res.json({ ok: true, updated: (data || []).length });
+      } catch (e) { console.error(e); return res.status(500).json({ error: 'Error interno del servidor' }); }
+    }
     if (typeof prevSalt !== 'string' || typeof userSalt !== 'string' || !/^v2\$[A-Za-z0-9+/]{22}={2}$/.test(userSalt)
       || typeof vaultKeyIv !== 'string' || typeof vaultKeyCt !== 'string' || !b64.test(vaultKeyIv) || !b64.test(vaultKeyCt)
       || vaultKeyIv.length > 32 || vaultKeyCt.length > 256) {

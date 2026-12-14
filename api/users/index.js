@@ -1,4 +1,5 @@
 const supabase = require('../../lib/supabase');
+const { parseContact } = require('../../lib/user-contact');
 const { authenticate } = require('../../lib/auth');
 const { requireTenant } = require('../../lib/tenant');
 
@@ -53,7 +54,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const { data: profiles } = await supabase
         .from('direct_profiles')
-        .select('id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, companies_direct, created_at')
+        .select('id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, first_name, last_name, contact_email, phone, companies_direct, created_at')
         .eq('tenant_id', session.tenantId)
         .order('created_at');
 
@@ -75,6 +76,7 @@ module.exports = async (req, res) => {
         access_clientes: p.access_clientes !== false,
         portals_direct: p.portals_direct,
         companies_direct: Array.isArray(p.companies_direct) ? p.companies_direct : null,
+        first_name: p.first_name || '', last_name: p.last_name || '', contact_email: p.contact_email || '', phone: p.phone || '',
         created_at: p.created_at,
       }));
 
@@ -85,6 +87,7 @@ module.exports = async (req, res) => {
       const { username, password, role, access_direct, portals_direct, companies_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, userSalt, vaultKeyIv, vaultKeyCt } = req.body || {};
       if (!username || !password) return res.status(400).json({ error: 'Usuario y contraseña requeridos' });
       const email = username.toLowerCase().trim() + '@direct.local';
+      let contact; try { contact = parseContact(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
 
       // Tope de usuarios de la licencia (null = sin tope).
       const { data: ten } = await supabase.from('direct_tenants').select('max_users').eq('id', session.tenantId).maybeSingle();
@@ -103,6 +106,7 @@ module.exports = async (req, res) => {
       const { error: profileError } = await supabase.from('direct_profiles').insert({
         id: user.id,
         tenant_id: session.tenantId,
+        ...contact,
         role: role || 'user',
         access_direct: access_direct !== false,
         access_cami: access_cami || false,

@@ -431,7 +431,10 @@ async function vPromos(){
   $('list-file').onchange=async e=>{ const file=e.target.files[0]; if(!file) return; try{ ta.value=await fileToText(file); upd(); }catch(er){ flash(er.message,'err'); } e.target.value=''; };
   $('f-camp').onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(e.target), btn=e.target.querySelector('button.pri'); btn.disabled=true; btn.textContent='Enviando…';
     const isList=fd.get('tag')==='__list';
-    try{ const r=await api('campaigns/send',{method:'POST',body:{name:fd.get('name'),channel:fd.get('channel'),tag:isList?'':fd.get('tag'),audience:isList?'list':'',emails:isList?parseList(ta.value).rows:undefined,...(isList&&!manual.checked?{auto:true,offer:$('offer').value}:{subject:fd.get('subject'),body:fd.get('body')}),confirm:fd.get('confirm')==='on'}}); await load(); flash(r.message); }
+    try{ const r=await api('campaigns/send',{method:'POST',body:{name:fd.get('name'),channel:fd.get('channel'),tag:isList?'':fd.get('tag'),audience:isList?'list':'',emails:isList?parseList(ta.value).rows:undefined,...(isList&&!manual.checked?{auto:true,offer:$('offer').value}:{subject:fd.get('subject'),body:fd.get('body')}),confirm:fd.get('confirm')==='on'}}); const keepName=fd.get('name'), keepOffer=$('offer').value; await load(); flash(r.message);
+      if(r.pending&&r.pending.length){ // quedaron correos sin enviar (límite de tiempo): se dejan en la lista para seguir con un clic
+        const a=$('aud'), t=$('list-text'); a.value='__list'; a.dispatchEvent(new Event('change')); t.value=r.pending.map(x=>x.email+(x.name?'\t'+x.name:'')).join('\n'); t.dispatchEvent(new Event('input'));
+        document.querySelector('#f-camp [name=name]').value=keepName; $('offer').value=keepOffer; $('offer').dispatchEvent(new Event('change')); } }
     catch(er){ btn.disabled=false; btn.textContent='Enviar campaña'; flash(er.message,'err'); } };
   // Bajas
   const ob=await api('optouts').catch(()=>({optouts:[]}));

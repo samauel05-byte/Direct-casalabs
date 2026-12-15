@@ -541,3 +541,22 @@ test('lista de NCF de un banco (606): el monto de la fila es la base aunque el m
   assert.equal(E.toFields('606', { ...inv, subtotal: '100.00', itbis: '18.00', total: '118.00' }, {}).fields.monto_bienes, null);
   assert.match(E.PROMPT, /monto_servicios = el Monto de la fila/); assert.match(E.PROMPT, /tipo_bienes_servicios_sugerido = "07"/);
 });
+
+test('lista de NCF que vuelve como una sola factura: se pide otra vez con el número de filas y se usa la respuesta que trae más', async () => {
+  const E = require('../../lib/nala/extractor');
+  const keepKey = process.env.OPENAI_API_KEY, realFetch = global.fetch; process.env.OPENAI_API_KEY = 'test';
+  const inv = n => ({ pagina_desde: 1, pagina_hasta: 1, continua_en_otra_pagina: false, ncf: n });
+  const calls = [];
+  global.fetch = async (url, o) => { const body = JSON.parse(o.body); const text = body.messages[0].content.map(c => c.text || '').join('\n'); calls.push(text);
+    const again = /ATENCIÓN: en este material hay 5 filas/.test(text);
+    const facturas = again ? ['E1', 'E2', 'E3', 'E4', 'E5'].map(inv) : [inv('E1')];
+    return { ok: true, json: async () => ({ model: 'm', usage: null, choices: [{ message: { content: JSON.stringify({ filas_con_ncf_visibles: 5, facturas, paginas_sin_factura: [] }) } }] }) }; };
+  try {
+    const r = await E.extract({ format: '606', documentName: 'lista.png', pageFrom: 1, pageTo: 1, parts: [{ kind: 'image', mimeType: 'image/png', base64: 'AA==' }] });
+    assert.equal(r.invoices.length, 5); assert.equal(calls.length, 2);
+    // si la primera ya trae todas las filas no se vuelve a llamar
+    calls.length = 0; global.fetch = async () => { calls.push(1); return { ok: true, json: async () => ({ model: 'm', choices: [{ message: { content: JSON.stringify({ filas_con_ncf_visibles: 2, facturas: [inv('A'), inv('B')], paginas_sin_factura: [] }) } }] }) }; };
+    assert.equal((await E.extract({ format: '606', documentName: 'x.png', pageFrom: 1, pageTo: 1, parts: [{ kind: 'image', mimeType: 'image/png', base64: 'AA==' }] })).invoices.length, 2); assert.equal(calls.length, 1);
+  } finally { global.fetch = realFetch; if (keepKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = keepKey; }
+  assert.deepEqual(E.RESPONSE_SCHEMA.required, ['filas_con_ncf_visibles', 'facturas', 'paginas_sin_factura']);
+});

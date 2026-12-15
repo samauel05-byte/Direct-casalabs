@@ -87,7 +87,11 @@ module.exports = async (req, res) => {
       if (!cronAuthorized(req)) return res.status(401).json({ error: 'No autorizado' });
       // «watch» (cada 15 min) y «cutoff» (a la hora de corte) solo revisan los planes de cobro recurrente.
       const rawSlot = String((req.query && req.query.slot) || '');
-      if (rawSlot === 'inbox') return res.json({ ...(await api.scanInbox()) });
+      if (rawSlot === 'inbox') {
+        // La misma pasada (cada ~10 min) manda los correos sueltos en cola y lee las respuestas; una cosa no frena a la otra.
+        const outbox = await api.runOutbox().catch(e => ({ error: String(e.message || e).slice(0, 160) }));
+        return res.json({ ...(await api.scanInbox()), outbox });
+      }
       if (rawSlot === 'watch' || rawSlot === 'cutoff') return res.json({ ok: true, ...(await api.runPlansOnly()) });
       return res.json({ ok: true, ...(await api.runDaily({ slot: Math.min(3, Math.max(1, Number(req.query && req.query.slot) || 1)) })) });
     }

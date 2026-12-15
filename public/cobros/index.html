@@ -595,5 +595,6 @@ window.addEventListener('message',e=>{
 renderTabs();
 try{ const h=serpHost(); if(h) h.postMessage({action:'cobros-ready'},location.origin); else $('view').innerHTML='<p class="mut">Abre Cobros desde Direct (Otros accesos).</p>'; }catch(e){}
 </script>
+<script src="/js/update-notice.js" defer></script>
 </body>
 </html>

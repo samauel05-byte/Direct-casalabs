@@ -17,4 +17,5 @@ function render(){const a=el('anexo').value,rows=data[a]||[],j=isJ();el('descrip
 async function importGastos(){if(q.get('origen')!=='gastos'||!rnc)return;try{const token=sessionStorage.getItem('dtoken')||'',sid=localStorage.getItem('direct_session_id')||'',headers={Authorization:'Bearer '+token};if(sid)headers['X-Direct-Session']=sid;const response=await fetch(`/api/ir2/resumen?rnc=${encodeURIComponent(rnc)}&anio=${encodeURIComponent(anio)}&tipo=dgii-modulos`,{headers});if(!response.ok)throw new Error('código '+response.status);const record=await response.json(),gastos=record?.record?.data?.gastos;if(Array.isArray(gastos)){data.J=gastos.map(x=>({tipo_gasto:x.tipo_gasto||'Sin clasificar',monto:x.monto??x.mtotal??0,cantidad_ncf:x.cantidad_ncf??(x.ncf?1:0)}));save()}}catch(e){console.warn('No se pudieron cargar los gastos',e);const note=el('source-note');if(note){note.textContent='⚠ No se pudieron cargar los gastos ('+e.message+'). Cierra esta pestaña y ábrela de nuevo desde Estimación Fiscal.';note.classList.remove('hidden');note.style.color='#b45309'}}}
 Object.assign(window,{add,update,del,render});
 importGastos().then(render);render();
-</script></body></html>
+</script><script src="/js/update-notice.js" defer></script>
+</body></html>

@@ -530,3 +530,14 @@ test('ventas607: encabezado con «ITBIS Retenido» no se confunde con el ITBIS f
   assert.equal(r.rows[0].fields.itbis, '180.00'); assert.equal(r.rows[0].fields.monto_facturado, '1000.00');
   assert.equal(r.rows[0].fields.fecha_comprobante, '2026-10-05');
 });
+
+test('lista de NCF de un banco (606): el monto de la fila es la base aunque el modelo no la clasifique, y el prompt pide servicios y tipo 07', () => {
+  const E = require('../../lib/nala/extractor');
+  const inv = { emisor: { nombre: 'Banco Santa Cruz', rnc_cedula: '102012921' }, receptor: { nombre: null, rnc_cedula: null }, ncf: 'E310005148659', fecha_emision: '2026-11-13', moneda_codigo: 'DOP', moneda_simbolo: 'RD$',
+    monto_bienes: null, monto_servicios: null, subtotal: '100.00', itbis: null, total: '100.00', forma_pago_codigo: '02', tipo_bienes_servicios_sugerido: null, campos_baja_confianza: [] };
+  const { fields } = E.toFields('606', inv, {});
+  assert.equal(fields.monto_bienes, '100.00'); assert.equal(fields.itbis, null); assert.equal(fields.forma_pago, '02');
+  // una factura normal sin clasificar y con ITBIS impreso sigue dejando la base en blanco
+  assert.equal(E.toFields('606', { ...inv, subtotal: '100.00', itbis: '18.00', total: '118.00' }, {}).fields.monto_bienes, null);
+  assert.match(E.PROMPT, /monto_servicios = el Monto de la fila/); assert.match(E.PROMPT, /tipo_bienes_servicios_sugerido = "07"/);
+});

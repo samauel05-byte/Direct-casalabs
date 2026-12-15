@@ -97,19 +97,24 @@
     // aún estén pendientes de aprobar. El resto no se puede marcar.
     const isGreen = i => !i.critical_count && !i.warning_count && ['pending_review', 'reviewed'].includes(i.status);
     const canBulk = NALA.can('approve');
+    const canRevertBulk = NALA.can('revert');
+    const hasChk = canBulk || canRevertBulk;   // casillas de selección: aprobar (cotejo verde) y/o revertir (aprobadas)
+    // Casilla de una fila: las de cotejo verde se pueden aprobar en lote; las ya aprobadas, revertir en lote.
+    const chkHtml = i => isGreen(i) && canBulk ? `<input type="checkbox" class="row-chk" data-st="green" data-cid="${i.id}">` : (i.status === 'approved' && canRevertBulk ? `<input type="checkbox" class="row-chk" data-st="approved" data-cid="${i.id}" title="Aprobada: se puede revertir en lote">` : '');
     const canEdit = NALA.can('edit');
     const canApprove = NALA.can('approve');
     const canExclude = NALA.can('exclude');
     const cat = s.me.catalogs || {};
     const defs = s.me.field_defs || {};
     const orderFor = fmt => (s.me.format_fields && s.me.format_fields[fmt]) || [];
-    const approvable = invoices.filter(isGreen);
+    const approvable = invoices.filter(i => isGreen(i) && canBulk);
+    const revertable = invoices.filter(i => i.status === 'approved' && canRevertBulk);
     const byId = Object.fromEntries(invoices.map(i => [i.id, i]));
     const editableInv = i => canEdit && ['pending_review', 'reviewed'].includes(i.status);
     const hasFixables = i => isIncomplete(i) || i.issues.some(x => x.code === 'DUPLICADO');
     const showFix = i => editableInv(i);
     const unifiedCol = mode === 'unified' && !s.client;
-    const cols = (canBulk ? 1 : 0) + 12 + (unifiedCol ? 1 : 0);
+    const cols = (hasChk ? 1 : 0) + 12 + (unifiedCol ? 1 : 0);
     let bulkRefresh = null;
     // Celdas que la edición en línea refresca sin recargar toda la tabla.
     const fixBtn = i => showFix(i) ? ` <button class="btn sm fix-btn" data-fix="${i.id}" title="Editar aquí tipo de gasto, monto e ITBIS, sin abrir el detalle">${hasFixables(i) ? '✎ Corregir' : '✎ Editar'}</button>` : '';
@@ -131,7 +136,7 @@
     const docIds = new Set(invoices.map(x => x.document_id).filter(Boolean));
     const byPage = mode === 'batch' && docIds.size === 1 && invoices.length > 0 && invoices.every(x => x.page_from);
     const missingPages = [];
-    const rowHtml = (i, n) => `<tr class="clickable" data-id="${i.id}">${canBulk ? `<td class="chk" data-c="chk">${isGreen(i) ? `<input type="checkbox" class="row-chk" data-cid="${i.id}">` : ''}</td>` : ''}<td class="muted"${byPage ? ` title="Fila ${n + 1} de esta lista · página ${i.page_from}${i.page_to > i.page_from ? '–' + i.page_to : ''} del archivo"` : ` title="Factura n.º ${n + 1} de esta lista"`}>${n + 1}${mode === 'batch' && canEdit ? `<span class="mv" style="display:inline-flex;flex-direction:column;margin-left:4px;vertical-align:middle"><button type="button" class="btn sm" data-mv="up" data-id="${i.id}" title="Subir una posición (sin cambiar el NCF)" style="padding:0 5px;line-height:14px;min-height:0;height:16px">▲</button><button type="button" class="btn sm" data-mv="down" data-id="${i.id}" title="Bajar una posición (sin cambiar el NCF)" style="padding:0 5px;line-height:14px;min-height:0;height:16px;margin-top:1px">▼</button></span>` : ''}</td><td class="mono" data-c="ncf"><a class="ncf-link" href="#/auditoria/${i.id}?${new URLSearchParams(params)}" title="Abrir la factura para validarla">${esc(i.ncf || '—')}</a></td><td data-c="cp">${cpCell(i)}</td>
+    const rowHtml = (i, n) => `<tr class="clickable" data-id="${i.id}">${hasChk ? `<td class="chk" data-c="chk">${chkHtml(i)}</td>` : ''}<td class="muted"${byPage ? ` title="Fila ${n + 1} de esta lista · página ${i.page_from}${i.page_to > i.page_from ? '–' + i.page_to : ''} del archivo"` : ` title="Factura n.º ${n + 1} de esta lista"`}>${n + 1}${mode === 'batch' && canEdit ? `<span class="mv" style="display:inline-flex;flex-direction:column;margin-left:4px;vertical-align:middle"><button type="button" class="btn sm" data-mv="up" data-id="${i.id}" title="Subir una posición (sin cambiar el NCF)" style="padding:0 5px;line-height:14px;min-height:0;height:16px">▲</button><button type="button" class="btn sm" data-mv="down" data-id="${i.id}" title="Bajar una posición (sin cambiar el NCF)" style="padding:0 5px;line-height:14px;min-height:0;height:16px;margin-top:1px">▼</button></span>` : ''}</td><td class="mono" data-c="ncf"><a class="ncf-link" href="#/auditoria/${i.id}?${new URLSearchParams(params)}" title="Abrir la factura para validarla">${esc(i.ncf || '—')}</a></td><td data-c="cp">${cpCell(i)}</td>
       <td data-c="date">${esc(i.invoice_date || '—')}</td>${unifiedCol ? `<td>${esc(NALA.clientName(i.client_id))}</td>` : ''}<td>${i.format}</td><td>DOP</td><td class="num" data-c="subtotal">${money(i.subtotal_dop)}</td><td class="num" data-c="itbis">${money(i.itbis_dop)}</td><td class="num" data-c="total">${money(i.total_dop)}</td><td data-c="fp" style="white-space:nowrap">${fpCell(i)}</td><td data-c="status">${NALA.badge(i.status)}</td><td data-c="review">${reviewCell(i)}</td></tr>
       <tr class="inline-edit" data-edit="${i.id}" hidden><td colspan="${cols}"></td></tr>`;
     root.innerHTML = `<div class="stack">
@@ -149,12 +154,14 @@
         <span class="muted">${int(total)} comprobante(s)</span></div>
       ${invoices.some(showFix) ? '<div class="muted" style="font-size:12px">💡 Pulse <b>✎ Corregir</b> / <b>✎ Editar</b> para arreglar sin salir de la lista. Haga clic en una fila para <b>sombrearla</b> (Shift para varias) y ver su suma; abra la factura con su <b>NCF</b>.</div>' : '<div class="muted" style="font-size:12px">💡 Haga clic en una fila para sombrearla (Shift para varias) y ver su suma; abra la factura con su NCF.</div>'}
       <div id="shade-bar" class="shade-bar" hidden></div>
-      ${canBulk && approvable.length ? `<div class="row" id="bulkbar" style="align-items:center;gap:12px">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Marca todas las que tienen cotejo verde (sin errores ni avisos)"><input type="checkbox" id="sel-all"> Todas las de cotejo verde (${approvable.length})</label>
+      ${(approvable.length || revertable.length) ? `<div class="row" id="bulkbar" style="align-items:center;gap:12px;flex-wrap:wrap">
+        ${approvable.length ? `<label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Marca todas las que tienen cotejo verde (sin errores ni avisos)"><input type="checkbox" id="sel-all"> Todas las de cotejo verde (${approvable.length})</label>` : ''}
+        ${revertable.length ? `<label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Marca todas las que ya están aprobadas, para reabrirlas a la vez"><input type="checkbox" id="sel-approved"> Todas las aprobadas (${revertable.length})</label>` : ''}
         <span class="spacer" style="flex:1"></span>
-        <button class="btn ok" id="bulk-approve" disabled>✓ Aprobar seleccionadas (<span id="sel-count">0</span>)</button></div>` : ''}
+        ${revertable.length ? `<button class="btn danger" id="bulk-revert" disabled>↶ Revertir seleccionadas (<span id="rev-count">0</span>)</button>` : ''}
+        ${approvable.length ? `<button class="btn ok" id="bulk-approve" disabled>✓ Aprobar seleccionadas (<span id="sel-count">0</span>)</button>` : ''}</div>` : ''}
       ${missingPages.length ? `<div class="muted" style="font-size:12px">📄 «Pág.» es la página del archivo. No aparecen en esta lista las páginas <b>${missingPages.length > 25 ? missingPages.slice(0, 25).join(', ') + '…' : missingPages.join(', ')}</b> (excluidas o filtradas con los criterios de arriba).</div>` : ''}
-      ${invoices.length ? `<div class="table-wrap"><table><tr>${canBulk ? '<th></th>' : ''}<th title="Número de fila en la lista (siempre consecutivo, aunque varias filas vengan de la misma página)">#</th><th>NCF</th><th>Contraparte</th><th>Fecha</th>${unifiedCol ? '<th>Empresa</th>' : ''}<th>Fmt</th><th>Mon.</th><th class="num">Subtotal</th><th class="num">ITBIS</th><th class="num">Total</th><th>Forma de pago</th><th>Estado</th><th>Revisión</th></tr>
+      ${invoices.length ? `<div class="table-wrap"><table><tr>${hasChk ? '<th></th>' : ''}<th title="Número de fila en la lista (siempre consecutivo, aunque varias filas vengan de la misma página)">#</th><th>NCF</th><th>Contraparte</th><th>Fecha</th>${unifiedCol ? '<th>Empresa</th>' : ''}<th>Fmt</th><th>Mon.</th><th class="num">Subtotal</th><th class="num">ITBIS</th><th class="num">Total</th><th>Forma de pago</th><th>Estado</th><th>Revisión</th></tr>
         ${invoices.map((i, n) => rowHtml(i, n)).join('')}</table></div>`
         : '<div class="card empty">No hay comprobantes con estos filtros.</div>'}</div>`;
     // Eliminar (excluir, con motivo y reversible) o restaurar una factura directamente desde la lista.
@@ -282,7 +289,7 @@
         set2('ncf', `<a class="ncf-link" href="#/auditoria/${upd.id}?${new URLSearchParams(params)}" title="Abrir la factura para validarla">${esc(upd.ncf || '—')}</a>`); set2('cp', cpCell(upd)); set2('date', esc(upd.invoice_date || '—'));
         set2('total', money(upd.total_dop)); set2('fp', fpCell(upd)); set2('status', NALA.badge(upd.status)); set2('review', reviewCell(upd));
         const chk = tr.querySelector('[data-c="chk"]');
-        if (chk) { chk.innerHTML = isGreen(upd) && bulkRefresh ? `<input type="checkbox" class="row-chk" data-cid="${upd.id}">` : '';
+        if (chk) { chk.innerHTML = bulkRefresh ? chkHtml(upd) : '';
           const nc = chk.querySelector('.row-chk'); if (nc && bulkRefresh) { nc.addEventListener('change', bulkRefresh); chk.addEventListener('click', e => e.stopPropagation()); } }
         wireFix(tr);
       }
@@ -321,19 +328,27 @@
       try { await NALA.api('POST', `invoices/${dup.ref}/exclude`, { reason: 'Factura repetida; se conserva la otra copia.' }); NALA.toast('La otra copia fue descartada', 'ok'); NALA.route(); } catch (e) { btn.disabled = false; handleInlineError(e); }
     }
 
-    // Aprobación masiva (sólo cotejo verde).
-    if (canBulk && approvable.length) {
+    // Selección en lote: aprobar (cotejo verde) y revertir (aprobadas).
+    if (approvable.length || revertable.length) {
       const rowChks = () => Array.from(root.querySelectorAll('.row-chk'));
-      const selAll = root.querySelector('#sel-all');
-      const btn = root.querySelector('#bulk-approve');
-      const refreshSel = () => { const n = rowChks().filter(c => c.checked).length; const cnt = root.querySelector('#sel-count'); if (cnt) cnt.textContent = n; if (btn) btn.disabled = !n;
-        if (selAll) selAll.checked = n > 0 && n === rowChks().length; };
+      const picked = st => rowChks().filter(c => c.checked && c.dataset.st === st);
+      const selAll = root.querySelector('#sel-all'), selApproved = root.querySelector('#sel-approved');
+      const btn = root.querySelector('#bulk-approve'), btnRev = root.querySelector('#bulk-revert');
+      const refreshSel = () => {
+        const nA = picked('green').length, nR = picked('approved').length;
+        const cnt = root.querySelector('#sel-count'); if (cnt) cnt.textContent = nA; if (btn) btn.disabled = !nA;
+        const rc = root.querySelector('#rev-count'); if (rc) rc.textContent = nR; if (btnRev) btnRev.disabled = !nR;
+        const all = st => rowChks().filter(c => c.dataset.st === st);
+        if (selAll) selAll.checked = nA > 0 && nA === all('green').length;
+        if (selApproved) selApproved.checked = nR > 0 && nR === all('approved').length;
+      };
       bulkRefresh = refreshSel;
       root.querySelectorAll('.chk').forEach(td => td.addEventListener('click', e => e.stopPropagation()));
       rowChks().forEach(c => c.addEventListener('change', refreshSel));
-      selAll?.addEventListener('change', () => { rowChks().forEach(c => { c.checked = selAll.checked; }); refreshSel(); });
-      btn.addEventListener('click', async () => {
-        const ids = rowChks().filter(c => c.checked).map(c => c.dataset.cid);
+      selAll?.addEventListener('change', () => { rowChks().filter(c => c.dataset.st === 'green').forEach(c => { c.checked = selAll.checked; }); refreshSel(); });
+      selApproved?.addEventListener('change', () => { rowChks().filter(c => c.dataset.st === 'approved').forEach(c => { c.checked = selApproved.checked; }); refreshSel(); });
+      btn?.addEventListener('click', async () => {
+        const ids = picked('green').map(c => c.dataset.cid);
         if (!ids.length) return;
         const ok = await NALA.modal({ title: 'Aprobar en lote', okText: 'Aprobar', okClass: 'ok',
           body: `<p>Se aprobarán <b>${ids.length}</b> comprobante(s) de cotejo verde (sin errores ni avisos). Los que tengan errores o advertencias se omiten y se aprueban uno por uno.</p>` });
@@ -345,6 +360,25 @@
           NALA.toast(`${r.approved_count} aprobada(s)${extra}.`, r.approved_count ? 'ok' : 'err');
           NALA.route();
         } catch (e) { NALA.fail(e); btn.disabled = false; btn.textContent = '✓ Aprobar seleccionadas'; }
+      });
+      btnRev?.addEventListener('click', async () => {
+        const ids = picked('approved').map(c => c.dataset.cid);
+        if (!ids.length) return;
+        const ok = await NALA.modal({ title: 'Revertir aprobación en lote', okText: 'Revertir', okClass: 'danger',
+          body: `<p>Se reabrirán <b>${ids.length}</b> comprobante(s) aprobados: vuelven a revisión para que los puedas editar y volver a aprobar.</p><p class="muted">Si alguno estaba en una exportación generada (no enviada), esa exportación queda reemplazada. Los que están en una exportación enviada o aceptada por la DGII no se revierten: para esos registra una rectificación.</p>` });
+        if (!ok) return;
+        btnRev.disabled = true;
+        let done = 0, skipped = [];
+        try {
+          for (let i = 0; i < ids.length; i += 25) {   // por tandas para no pasar el tiempo máximo de la función
+            btnRev.textContent = `Revirtiendo… ${Math.min(i + 25, ids.length)} de ${ids.length}`;
+            const r = await NALA.api('POST', 'invoices/revert-bulk', { ids: ids.slice(i, i + 25) });
+            done += r.reverted_count; skipped = skipped.concat(r.skipped || []);
+          }
+          const extra = skipped.length ? `, ${skipped.length} no se pudieron revertir (${[...new Set(skipped.map(x => x.reason))].slice(0, 2).join(' · ')})` : '';
+          NALA.toast(`${done} revertida(s)${extra}.`, done ? 'ok' : 'err');
+          NALA.route();
+        } catch (e) { NALA.fail(e); btnRev.disabled = false; btnRev.textContent = '↶ Revertir seleccionadas'; if (done) NALA.route(); }
       });
     }
     wireFix(root);

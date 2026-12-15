@@ -560,3 +560,20 @@ test('lista de NCF que vuelve como una sola factura: se pide otra vez con el nú
   } finally { global.fetch = realFetch; if (keepKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = keepKey; }
   assert.deepEqual(E.RESPONSE_SCHEMA.required, ['filas_con_ncf_visibles', 'facturas', 'paginas_sin_factura']);
 });
+
+test('revertir en lote: la ruta existe, valida la selección y la lista tiene casillas para las aprobadas y el botón', async () => {
+  const fs = require('fs'), path = require('path');
+  const root = path.join(__dirname, '../..');
+  assert.match(fs.readFileSync(path.join(root, 'api/nala.js'), 'utf8'), /invoices\\\/revert-bulk/);
+  const sbp = require.resolve('../../lib/supabase'); const hadSb = require.cache[sbp]; require.cache[sbp] = { id: sbp, filename: sbp, loaded: true, exports: { from() { throw new Error('sin base de datos en esta prueba'); }, rpc() {} } };
+  const inv = require('../../lib/nala/api/invoices');
+  if (hadSb) require.cache[sbp] = hadSb; else delete require.cache[sbp];
+  assert.equal(typeof inv.revertBulk, 'function');
+  const ctx = { require() {}, tenantId: 't' };
+  await assert.rejects(() => inv.revertBulk(ctx, { ids: [] }), e => e.status === 400);
+  await assert.rejects(() => inv.revertBulk(ctx, { ids: Array.from({ length: 101 }, (_, i) => String(i)) }), e => e.status === 400 && /100/.test(e.message));
+  let denied = false; await inv.revertBulk({ require() { denied = true; throw Object.assign(new Error('Sin permiso'), { status: 403 }); } }, { ids: ['x'] }).catch(e => { assert.equal(e.status, 403); });
+  assert.equal(denied, true);
+  const ui = fs.readFileSync(path.join(root, 'public/nala/js/views-audit.js'), 'utf8');
+  assert.match(ui, /id="bulk-revert"/); assert.match(ui, /data-st="approved"/); assert.match(ui, /invoices\/revert-bulk/); assert.match(ui, /id="sel-approved"/);
+});

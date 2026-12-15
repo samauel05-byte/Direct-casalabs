@@ -46,6 +46,7 @@ const ROUTES = [
   ['POST', /^invoices\/([^/]+)\/lock$/, (ctx, q, b, m) => invoices.lock(ctx, m[1], false)],
   ['DELETE', /^invoices\/([^/]+)\/lock$/, (ctx, q, b, m) => invoices.lock(ctx, m[1], true)],
   ['POST', /^invoices\/approve-bulk$/, (ctx, q, b) => invoices.approveBulk(ctx, b)],
+  ['POST', /^invoices\/revert-bulk$/, (ctx, q, b) => invoices.revertBulk(ctx, b)],
   ['POST', /^invoices\/([^/]+)\/approve$/, (ctx, q, b, m) => invoices.approve(ctx, m[1], b)],
   ['POST', /^invoices\/([^/]+)\/revert$/, (ctx, q, b, m) => invoices.revert(ctx, m[1], b)],
   ['POST', /^invoices\/import-b11$/, (ctx, q, b) => invoices.importB11ForPeriod(ctx, b)],

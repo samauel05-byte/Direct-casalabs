@@ -22,7 +22,16 @@ async function serveLogo(req, res) {
   }
 }
 
+// GET /api/version (rewritten to ?version=1): identificador de la versión publicada. Público y sin caché; las pantallas lo consultan
+// para avisar «nueva versión». Usa el commit desplegado (cambia solo cuando cambia el código) o, en su defecto, el id del despliegue.
+function serveVersion(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const v = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'local';
+  return res.status(200).json({ v: String(v).slice(0, 40) });
+}
+
 module.exports = async (req, res) => {
+  if (req.method === 'GET' && req.query.version !== undefined) return serveVersion(req, res);
   if (req.method === 'GET' && req.query.logo !== undefined) return serveLogo(req, res);
   const session = await authenticate(req);
   if (!session) return res.status(401).json({ error: 'No autorizado' });

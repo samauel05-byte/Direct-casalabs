@@ -108,6 +108,7 @@ body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellips
 #portals-main .p-name{font-size:13px}
 #portals-main .p-count{font-size:11px;margin-top:3px}
 #portals-main .home-access-card{border-radius:14px;border-left:4px solid var(--danger,#ef4444);padding:12px 16px;margin-bottom:14px}
+#portals-main #home-results .home-access-card,#portals-main #home-dgii .home-access-card{border-left:1px solid var(--border)}
 #portals-main .home-access-head{font-size:12px;letter-spacing:.06em}
 @media(max-width:540px){#portals-main .portal-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#portals-main .p-card{min-height:104px;padding:12px 6px 10px}#portals-main .p-logo{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){#portals-main .p-card{transition:none}}
@@ -2166,7 +2167,8 @@ function renderPortalGrid() {
         <input id="home-search" type="search" autocomplete="off" placeholder="Buscar empresa y ver todos sus accesos…" oninput="filterHomeAccess(this.value)" style="width:100%;box-sizing:border-box;padding:12px 14px 12px 42px;border:2px solid var(--border2,var(--border));border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;outline:none">
       </div>
     </div>
-    <div id="home-results" hidden></div>`;
+    <div id="home-results" hidden></div>
+    <div id="home-dgii" hidden></div>`;
   main.appendChild(searchWrap);
 
   const groupsWrap=document.createElement('div');
@@ -2247,9 +2249,57 @@ function filterHomeAccess(q) {
   const term=(q||'').trim();
   const groups=document.getElementById('home-groups');
   const results=document.getElementById('home-results');
-  if (!term) { if(groups) groups.hidden=false; if(results){ results.hidden=true; results.innerHTML=''; } return; }
+  if (!term) { if(groups) groups.hidden=false; if(results){ results.hidden=true; results.innerHTML=''; } renderHomeDgii(''); return; }
   if (groups) groups.hidden=true;
   renderHomeResults(q);
+  renderHomeDgii(term);
+}
+
+/* ── Búsqueda de contribuyentes en el padrón de la DGII ──
+   Es una acción explícita (botón): lo que se escribe en el buscador de la bóveda NO sale del navegador hasta que se pulsa «Buscar en la DGII».
+   La consulta no se guarda ni se registra en el servidor. */
+let _dgiiLast=null;
+function renderHomeDgii(term) {
+  const box=document.getElementById('home-dgii');
+  if (!box) return;
+  const letters=term.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/g,'').length;
+  if (!term || letters<3) { box.hidden=true; box.innerHTML=''; return; }
+  box.hidden=false;
+  const same=_dgiiLast && _dgiiLast.q===term;
+  box.innerHTML=`<div class="home-access-card"><div class="home-access-head"><strong>Contribuyentes de la DGII</strong> <span style="color:var(--text2,#7a9bc0)">· padrón oficial</span></div>
+    <button type="button" class="home-access-chip" id="dgii-go">🔎 Buscar «${esc(term)}» en la DGII</button>
+    <span class="muted" style="font-size:12px;margin-left:8px">La búsqueda se envía al servidor solo al pulsar el botón.</span>
+    <div id="dgii-out" style="margin-top:10px">${same?_dgiiLast.html:''}</div></div>`;
+  document.getElementById('dgii-go').addEventListener('click',()=>searchDgii(term));
+  wireDgiiOut();
+}
+function dgiiRow(r) {
+  const act=String(r.estado||'').toUpperCase().startsWith('ACTIVO');
+  const rnc=String(r.rnc||'');
+  const fmt=rnc.length===9?rnc.replace(/^(\d)(\d{2})(\d{5})(\d)$/,'$1-$2-$3-$4'):rnc.length===11?rnc.replace(/^(\d{3})(\d{7})(\d)$/,'$1-$2-$3'):rnc;
+  return `<div style="padding:8px 0;border-top:1px solid var(--border,rgba(128,128,128,.25))">
+    <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><strong>${esc(r.nombre||'—')}</strong>
+      <span class="mono" style="color:var(--text2,#7a9bc0)">${esc(fmt)}</span>
+      <span style="font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:${act?'rgba(16,185,129,.15)':'rgba(245,158,11,.18)'};color:${act?'#047857':'#b45309'}">${esc(r.estado||'Sin estado')}</span>
+      <button type="button" class="btn sm" data-copy-rnc="${esc(rnc)}" style="margin-left:auto">Copiar RNC</button></div>
+    <div style="font-size:12.5px;color:var(--text2,#7a9bc0);margin-top:2px">${[r.nombre_comercial&&('Comercial: '+r.nombre_comercial),r.actividad,r.regimen&&('Régimen: '+r.regimen),r.fecha_constitucion&&('Desde '+r.fecha_constitucion)].filter(Boolean).map(esc).join(' · ')}</div></div>`;
+}
+function wireDgiiOut() {
+  document.querySelectorAll('[data-copy-rnc]').forEach(b=>{ if(b._w) return; b._w=true; b.addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(b.dataset.copyRnc); toast('RNC copiado','ok'); }catch(_){ toast(b.dataset.copyRnc,'ok'); } }); });
+}
+async function searchDgii(term) {
+  const out=document.getElementById('dgii-out'), btn=document.getElementById('dgii-go');
+  if (!out) return;
+  out.innerHTML='<span class="muted">Consultando el padrón de la DGII… la primera vez puede tardar unos segundos.</span>';
+  if (btn) btn.disabled=true;
+  try {
+    const r=await apiRequest('/api/dgii/buscar?q='+encodeURIComponent(term),{signal:AbortSignal.timeout(55000),headers:authH()});
+    const html=r.results&&r.results.length
+      ? r.results.map(dgiiRow).join('')+(r.truncated?'<div class="muted" style="font-size:12px;margin-top:6px">Se muestran los primeros 30. Agrega más palabras del nombre para afinar.</div>':'')+`<div class="muted" style="font-size:11.5px;margin-top:6px">Fuente: padrón oficial de la DGII${r.file_date?' · archivo del '+esc(r.file_date):''}.</div>`
+      : '<span class="muted">No encontré contribuyentes con ese nombre o RNC en el padrón de la DGII.</span>';
+    _dgiiLast={q:term,html}; out.innerHTML=html; wireDgiiOut();
+  } catch (e) { out.innerHTML=`<span style="color:var(--danger,#ef4444)">${esc(e.message||'No se pudo consultar la DGII.')}</span>`; }
+  finally { if (btn) btn.disabled=false; }
 }
 
 function renderHomeResults(q) {

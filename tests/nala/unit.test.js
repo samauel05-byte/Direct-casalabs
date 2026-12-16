@@ -577,3 +577,24 @@ test('revertir en lote: la ruta existe, valida la selección y la lista tiene ca
   const ui = fs.readFileSync(path.join(root, 'public/nala/js/views-audit.js'), 'utf8');
   assert.match(ui, /id="bulk-revert"/); assert.match(ui, /data-st="approved"/); assert.match(ui, /invoices\/revert-bulk/); assert.match(ui, /id="sel-approved"/);
 });
+
+test('lectura compacta (reintento de páginas densas): una línea por comprobante se convierte en facturas y el pipeline la usa tras un tiempo agotado', async () => {
+  const E = require('../../lib/nala/extractor');
+  const lines = ['E310005148659|2026-11-13|RD$|||100.00|102012921|Banco Santa Cruz|1', '', '|||||||'];
+  lines[1] = 'e31 0005207246|2026-11-24|RD$|152.29|27.41|179.70|102012921|Banco Santa Cruz|2';
+  const inv = E.compactToInvoices(lines, '606');
+  assert.equal(inv.length, 2);
+  assert.equal(inv[0].ncf, 'E310005148659'); assert.equal(inv[0].total, '100.00'); assert.equal(inv[0].subtotal, '100.00'); assert.equal(inv[0].itbis, null); assert.equal(inv[0].emisor.rnc_cedula, '102012921');
+  assert.equal(inv[1].ncf, 'E310005207246'); assert.equal(inv[1].itbis, '27.41'); assert.equal(inv[1].pagina_desde, 2); assert.equal(inv[1].lectura_compacta, true);
+  assert.equal(E.compactToInvoices(lines, '607')[0].monto_servicios, null);
+  // pasa por toFields igual que una lectura normal (la base se arrastra por bienes)
+  assert.equal(E.toFields('606', inv[1], {}).fields.monto_bienes, '152.29');
+  const keepKey = process.env.OPENAI_API_KEY, realFetch = global.fetch; process.env.OPENAI_API_KEY = 'test'; let body;
+  global.fetch = async (u, o) => { body = JSON.parse(o.body); return { ok: true, json: async () => ({ model: 'm', choices: [{ message: { content: JSON.stringify({ filas: lines.slice(0, 2), paginas_sin_factura: [] }) } }] }) }; };
+  try {
+    const r = await E.extractCompact({ format: '606', documentName: 'x.pdf', pageFrom: 1, pageTo: 2, parts: [{ kind: 'image', mimeType: 'image/jpeg', base64: 'AA==' }] });
+    assert.equal(r.invoices.length, 2); assert.equal(r.compact, true); assert.equal(body.response_format.json_schema.name, 'comprobantes_compactos'); assert.equal(body.max_tokens, 8000);
+  } finally { global.fetch = realFetch; if (keepKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = keepKey; }
+  const pipe = require('fs').readFileSync(require('path').join(__dirname, '../../lib/nala/pipeline.js'), 'utf8');
+  assert.match(pipe, /timedOut \? await extractor\.extractCompact\(args\) : await extractor\.extract\(args\)/); assert.match(pipe, /aborted\|timed\? \?out\|tiempo/);
+});

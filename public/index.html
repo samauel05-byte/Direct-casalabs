@@ -2164,7 +2164,7 @@ function renderPortalGrid() {
     <div style="margin:0 0 14px">
       <div style="position:relative">
         <svg style="position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--text2,#7a9bc0)" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="home-search" type="search" autocomplete="off" placeholder="Buscar empresa y ver todos sus accesos…" oninput="filterHomeAccess(this.value)" style="width:100%;box-sizing:border-box;padding:12px 14px 12px 42px;border:2px solid var(--border2,var(--border));border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;outline:none">
+        <input id="home-search" type="search" autocomplete="off" placeholder="Buscar empresa y ver todos sus accesos…" oninput="filterHomeAccess(this.value)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); dgiiEnter(this.value); }" style="width:100%;box-sizing:border-box;padding:12px 14px 12px 42px;border:2px solid var(--border2,var(--border));border-radius:10px;background:var(--bg);color:var(--text);font-size:15px;outline:none">
       </div>
     </div>
     <div id="home-results" hidden></div>
@@ -2268,10 +2268,17 @@ function renderHomeDgii(term) {
   const same=_dgiiLast && _dgiiLast.q===term;
   box.innerHTML=`<div class="home-access-card"><div class="home-access-head"><strong>Contribuyentes de la DGII</strong> <span style="color:var(--text2,#7a9bc0)">· padrón oficial</span></div>
     <button type="button" class="home-access-chip" id="dgii-go">🔎 Buscar «${esc(term)}» en la DGII</button>
-    <span class="muted" style="font-size:12px;margin-left:8px">La búsqueda se envía al servidor solo al pulsar el botón.</span>
+    <span class="muted" style="font-size:12px;margin-left:8px">La búsqueda se envía al servidor solo al pulsar el botón o la tecla Enter.</span>
     <div id="dgii-out" style="margin-top:10px">${same?_dgiiLast.html:''}</div></div>`;
   document.getElementById('dgii-go').addEventListener('click',()=>searchDgii(term));
   wireDgiiOut();
+}
+// Enter en el buscador = buscar en la DGII (acción explícita, igual que pulsar el botón).
+function dgiiEnter(q) {
+  const term=(q||'').trim();
+  if (term.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/g,'').length<3) return;
+  if (!document.getElementById('dgii-go')) renderHomeDgii(term);
+  searchDgii(term);
 }
 function dgiiRow(r) {
   const act=String(r.estado||'').toUpperCase().startsWith('ACTIVO');

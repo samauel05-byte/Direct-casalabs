@@ -598,3 +598,14 @@ test('lectura compacta (reintento de páginas densas): una línea por comprobant
   const pipe = require('fs').readFileSync(require('path').join(__dirname, '../../lib/nala/pipeline.js'), 'utf8');
   assert.match(pipe, /timedOut \? await extractor\.extractCompact\(args\) : await extractor\.extract\(args\)/); assert.match(pipe, /aborted\|timed\? \?out\|tiempo/);
 });
+
+test('lectura compacta: las fechas imposibles (AAAA-DD-MM) se corrigen o se dejan vacías en vez de romper el guardado', () => {
+  const E = require('../../lib/nala/extractor');
+  assert.equal(E.fixIsoDate('2026-13-11'), '2026-11-13');   // día y mes intercambiados
+  assert.equal(E.fixIsoDate('2026-11-13'), '2026-11-13');
+  assert.equal(E.fixIsoDate('2026-02-30'), null);           // no existe
+  assert.equal(E.fixIsoDate('2026-13-45'), null);
+  assert.equal(E.fixIsoDate(null), null);
+  const inv = E.compactToInvoices(['E310005148659|2026-13-11|RD$|||100.00|102012921|Banco|1', 'E310005207246|2026-02-31|RD$|||179.70|102012921|Banco|1'], '606');
+  assert.equal(inv[0].fecha_emision, '2026-11-13'); assert.equal(inv[1].fecha_emision, null);
+});

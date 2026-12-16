@@ -1463,6 +1463,10 @@ function process606(rows) {
   if (!rows.length) throw new Error('Archivo vacío.');
   const headers = Object.keys(rows[0]);
   const cm = detectCols(headers, AL606);
+  // Si el encabezado del ITBIS al costo / por adelantar no es exactamente uno de los conocidos, se reconoce por su texto («…itbis…costo…»).
+  const fzCol = re => headers.find(h => re.test(normKey(h)) && h !== cm.itbis_facturado);
+  if (!cm.itbis_costo) { const h = fzCol(/itbis.*cost|cost.*itbis/); if (h) cm.itbis_costo = h; }
+  if (!cm.itbis_adelantado) { const h = fzCol(/itbis.*(adelant|credito|recuper)|(adelant|credito).*itbis/); if (h) cm.itbis_adelantado = h; }
   const keyField = cm.monto_total || cm.monto_servicios || cm.monto_bienes || cm.itbis_facturado || cm.ncf;
   const validRows = keyField
     ? rows.filter(r => r[keyField] != null && String(r[keyField]).trim() !== '' && String(r[keyField]).trim() !== '0')
@@ -1494,7 +1498,13 @@ function process606(rows) {
   const ret30rows=data.filter(r=>Math.abs(r._pct-30)<8),ret100rows=data.filter(r=>Math.abs(r._pct-100)<8);
   const ret30={monto:r2(sum(ret30rows,'_ret')),count:ret30rows.length},ret100={monto:r2(sum(ret100rows,'_ret')),count:ret100rows.length};
   const cleanRow = r => { const o={}; headers.forEach(h=>{o[h]=r[h];}); return o; };
-  return { summary:{registros:data.length,totServ,totBien,totTotal,totItbis,totAdel,totCosto,totRet,credServ,credBien,ret30,ret100}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow) };
+  // Aviso: si no se reconoció ninguna columna de ITBIS al costo ni por adelantar, todo el ITBIS se toma como por adelantar y el costo queda en 0.
+  const avisos = [];
+  if (!cm.itbis_costo && !cm.itbis_adelantado && totItbis > 0) {
+    const cols = headers.filter(h => /itbis|cost/i.test(normKey(h)) && h !== cm.itbis_facturado && h !== cm.itbis_retenido);
+    avisos.push('No encontré la columna del ITBIS llevado al costo en este archivo' + (cols.length ? ' (columnas parecidas: ' + cols.join(', ') + ')' : '') + '. Todo el ITBIS se tomó como «por adelantar» y el costo salió en 0. Renombra la columna a «ITBIS llevado al Costo» y vuelve a cargar el archivo.');
+  }
+  return { avisos, summary:{registros:data.length,totServ,totBien,totTotal,totItbis,totAdel,totCosto,totRet,credServ,credBien,ret30,ret100}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow) };
 }
 
 function process607(rows) {

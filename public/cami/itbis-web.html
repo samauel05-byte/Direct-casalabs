@@ -1599,6 +1599,10 @@ function process606(rows) {
   if (!rows.length) throw new Error('Archivo vacío.');
   const headers = Object.keys(rows[0]);
   const cm = detectCols(headers, AL606);
+  // Si el encabezado del ITBIS al costo / por adelantar no es exactamente uno de los conocidos, se reconoce por su texto («…itbis…costo…»).
+  const fzCol = re => headers.find(h => re.test(normKey(h)) && h !== cm.itbis_facturado);
+  if (!cm.itbis_costo) { const h = fzCol(/itbis.*cost|cost.*itbis/); if (h) cm.itbis_costo = h; }
+  if (!cm.itbis_adelantado) { const h = fzCol(/itbis.*(adelant|credito|recuper)|(adelant|credito).*itbis/); if (h) cm.itbis_adelantado = h; }
   const keyField = cm.monto_total || cm.monto_servicios || cm.monto_bienes || cm.itbis_facturado || cm.ncf;
   const validRows = keyField
     ? rows.filter(r => r[keyField] != null && String(r[keyField]).trim() !== '' && String(r[keyField]).trim() !== '0')
@@ -1659,7 +1663,13 @@ function process606(rows) {
     if(Math.abs(p._ret)>Math.abs(p._itbis)+0.01)flags.push('Retenido mayor al ITBIS');
     return {i,fecha:val(p,cm.fecha),rnc:val(p,cm.rnc),ncf:ncf||val(p,cm.ncf),tipo:val(p,cm.tipo_comprobante),pago:val(p,cm.forma_pago),total:p._total,itbis:p._itbis,adel:p._adel,cs:(p._serv+p._bien>0?r2(p._adel*p._serv/(p._serv+p._bien)):0),ret:p._ret,flags};
   });
-  return { summary:{registros:data.length,totServ,totBien,totTotal,totItbis,totAdel,totCosto,totRet,credServ,credBien,ret30,ret100,compras,totIsc,totOtrosImp,totPropina}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow), revision };
+  // Aviso: si no se reconoció ninguna columna de ITBIS al costo ni por adelantar, todo el ITBIS se toma como por adelantar y el costo queda en 0.
+  const avisos = [];
+  if (!cm.itbis_costo && !cm.itbis_adelantado && totItbis > 0) {
+    const cols = headers.filter(h => /itbis|cost/i.test(normKey(h)) && h !== cm.itbis_facturado && h !== cm.itbis_retenido);
+    avisos.push('No encontré la columna del ITBIS llevado al costo en este archivo' + (cols.length ? ' (columnas parecidas: ' + cols.join(', ') + ')' : '') + '. Todo el ITBIS se tomó como «por adelantar» y el costo salió en 0. Renombra la columna a «ITBIS llevado al Costo» y vuelve a cargar el archivo.');
+  }
+  return { avisos, summary:{registros:data.length,totServ,totBien,totTotal,totItbis,totAdel,totCosto,totRet,credServ,credBien,ret30,ret100,compras,totIsc,totOtrosImp,totPropina}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow), revision };
 }
 
 function process607(rows, overrides, gravOverrides) {
@@ -1904,6 +1914,7 @@ function render606(data, filename) {
     kpiCard('Total Bienes',fmtM(s.totBien),'t')+
     kpiCard('Total Facturado',fmtM(s.totTotal),'g');
   $('kpis-itbis-606').innerHTML=
+    (data.avisos||[]).map(a=>`<div class="field-help" style="grid-column:1/-1;background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px">⚠️ ${escH(a)}</div>`).join('')+
     kpiCard('ITBIS Facturado',fmtM(s.totItbis),'')+
     kpiCard('ITBIS Crédito Fiscal',fmtM(s.totAdel),'g',s.itbisNoAdmitido?`Ya sin ${fmtM(s.itbisNoAdmitido)} no admitido por la DGII`:'Disponible para deducir')+
     (s.itbisNoAdmitido?kpiCard('ITBIS no admitido (DGII)',fmtM(s.itbisNoAdmitido),'r','Excluido del crédito · va al IT-1'):'')+

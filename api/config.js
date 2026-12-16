@@ -30,7 +30,31 @@ function serveVersion(req, res) {
   return res.status(200).json({ v: String(v).slice(0, 40) });
 }
 
+// GET /api/dgii/buscar?q=… (rewrite a ?dgii=buscar): búsqueda de contribuyentes en el padrón oficial de la DGII (DGII_RNC.zip) por nombre o RNC.
+// Requiere sesión. Es una acción explícita del usuario (botón), no se ejecuta al teclear en el buscador de la bóveda, y la consulta NO se guarda ni se registra.
+async function serveDgii(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const session = await authenticate(req);
+  if (!session) return res.status(401).json({ error: 'No autorizado' });
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Método no permitido' });
+  if (String(req.query.dgii) !== 'buscar') return res.status(404).json({ error: 'No encontrado' });
+  const { allow } = require('../lib/rate-limit');
+  if (!(await allow(req, 'dgii-buscar', 40, 60 * 1000, session.userId))) return res.status(429).json({ error: 'Demasiadas búsquedas. Espera un momento.' });
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  const digits = q.replace(/\D/g, '');
+  const onlyNumber = digits && digits.length === q.replace(/[\s-]/g, '').length;
+  if ((onlyNumber && digits.length < 4) || (!onlyNumber && q.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/g, '').length < 3)) return res.status(400).json({ error: 'Escribe al menos 3 letras del nombre o 4 dígitos del RNC.' });
+  try {
+    const registry = require('../lib/nala/rnc-registry');
+    const found = await registry.search(q, { limit: 30 });
+    return res.json({ ok: true, count: found.results.length, truncated: found.truncated, file_date: found.file_date, results: found.results, source: 'DGII — padrón oficial de contribuyentes (DGII_RNC.zip)' });
+  } catch (e) {
+    return res.status(502).json({ error: `No se pudo leer el padrón de la DGII: ${String(e.message || e).slice(0, 160)}` });
+  }
+}
+
 module.exports = async (req, res) => {
+  if (req.query.dgii !== undefined) return serveDgii(req, res);
   if (req.method === 'GET' && req.query.version !== undefined) return serveVersion(req, res);
   if (req.method === 'GET' && req.query.logo !== undefined) return serveLogo(req, res);
   const session = await authenticate(req);

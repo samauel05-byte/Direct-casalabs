@@ -1924,8 +1924,11 @@ function renderRetDetalle606(rows) {
   let box=$('ret-det-606');
   if(!box){const host=$('ret-606');if(!host||!host.parentNode)return;box=document.createElement('div');box.id='ret-det-606';host.parentNode.insertBefore(box,host.nextSibling);}
   if(!rows.length){box.innerHTML='';return;}
+  const tot=r2(rows.reduce((n,x)=>n+x.retenido,0)),grp={};
+  rows.forEach(x=>{const k=x.tipo.replace(' · calculada','');grp[k]=(grp[k]||0)+x.retenido;});
+  const porTipo=Object.keys(grp).map(k=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:.78rem;opacity:.85"><span>· ${escH(k)}</span><span>${fmtM(r2(grp[k]))}</span></div>`).join('');
   const body=rows.map(x=>`<tr><td>${escH(x.ncf)}</td><td>${escH(x.fecha)}</td><td>${escH(x.rnc)}</td><td style="text-align:right">${fmtM(x.base)}</td><td style="text-align:right">${x.tasa?escH(String(x.tasa))+' %':''}</td><td style="text-align:right">${fmtM(x.itbis)}</td><td style="text-align:right">${fmtM(x.retenido)}</td><td style="text-align:right"><b>${x.pct?escH(String(x.pct))+' %':''}</b></td><td>${escH(x.tipo)}</td></tr>`).join('');
-  box.innerHTML=`<div class="slabel" style="margin-top:14px">Detalle de ITBIS retenido por factura (compras)</div><div class="table-wrap"><table><thead><tr><th>NCF</th><th>Fecha</th><th>RNC</th><th>Monto (sin ITBIS)</th><th>Tasa ITBIS</th><th>ITBIS facturado</th><th>ITBIS retenido</th><th>% retenido</th><th>Tipo</th></tr></thead><tbody>${body}</tbody></table></div><p class="tnote">${fmtI(rows.length)} factura${rows.length!==1?'s':''} con retención. El % es lo retenido ÷ ITBIS facturado, tal como viene en el 606; la tasa es el ITBIS ÷ monto (18 %, 10 % de construcción…).</p>`;
+  box.innerHTML=`<div class="slabel" style="margin-top:14px">Detalle de ITBIS retenido por factura (compras)</div><div class="table-wrap"><table><thead><tr><th>NCF</th><th>Fecha</th><th>RNC</th><th>Monto (sin ITBIS)</th><th>Tasa ITBIS</th><th>ITBIS facturado</th><th>ITBIS retenido</th><th>% retenido</th><th>Tipo</th></tr></thead><tbody>${body}</tbody></table></div><div class="alert ok" style="margin-top:10px;display:block"><div style="display:flex;justify-content:space-between;gap:12px"><span>ITBIS retenido a proveedores (se suma a lo que pagas)</span><strong>${fmtM(tot)}</strong></div>${porTipo}</div><p class="tnote">${fmtI(rows.length)} factura${rows.length!==1?'s':''} con retención. El % es lo retenido ÷ ITBIS facturado, tal como viene en el 606; la tasa es el ITBIS ÷ monto (18 %, 10 % de construcción…).</p>`;
 }
 
 function render606(data, filename) {
@@ -1941,7 +1944,7 @@ function render606(data, filename) {
     kpiCard('ITBIS Crédito Fiscal',fmtM(s.totAdel),'g',s.itbisNoAdmitido?`Ya sin ${fmtM(s.itbisNoAdmitido)} no admitido por la DGII`:'Disponible para deducir')+
     (s.itbisNoAdmitido?kpiCard('ITBIS no admitido (DGII)',fmtM(s.itbisNoAdmitido),'r','Excluido del crédito · va al IT-1'):'')+
     kpiCard('ITBIS al Costo',fmtM(s.totCosto),'a','No recuperable')+
-    kpiCard('ITBIS Retenido',fmtM(s.totRet),'r')+
+    kpiCard('ITBIS Retenido',fmtM(s.totRet),'r',s.totRet>0?'Se suma a lo que pagas · detalle abajo':'')+
     kpiCard('Impuesto Selectivo al Consumo',fmtM(s.totIsc||0),'','Informativo · no suma al ITBIS')+
     kpiCard('Otros impuestos / tasas',fmtM(s.totOtrosImp||0),'','Informativo · no suma al ITBIS')+
     (s.totPropina?kpiCard('Propina legal',fmtM(s.totPropina),'','Informativo · no suma al ITBIS'):'');
@@ -2458,13 +2461,10 @@ function updateIT1() {
   $('ct-val').textContent=fmtM(Math.abs(resultado));
   $('ct-val').className=`cuadre-total-val ${isPagar&&!isEven?'pagar':'favor'}`;
   cuadreEl.hidden=false;
-  const prevRet=cuadreEl.querySelector('.alert.ok.ret-prov');if(prevRet)prevRet.remove();
   if (s6.totRet>0){
-    // El ITBIS que se retuvo a proveedores (606) lo paga el contribuyente aparte del IT-1 (Form. 11 / Anexo): se suma a lo que paga.
-    const itbisPagar=Math.max(resultado,0),totalPagar=r2(itbisPagar+s6.totRet);
-    const nota=document.createElement('div');nota.className='alert ok ret-prov';nota.style.marginTop='14px';
-    nota.innerHTML=`<div style="width:100%"><div style="display:flex;justify-content:space-between;gap:12px"><span>ITBIS a pagar (IT-1)</span><strong>${fmtM(itbisPagar)}</strong></div><div style="display:flex;justify-content:space-between;gap:12px"><span>+ ITBIS retenido a proveedores (606)</span><strong>${fmtM(s6.totRet)}</strong></div><div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid currentColor;margin-top:6px;padding-top:6px"><span><b>TOTAL A PAGAR A LA DGII</b></span><strong>${fmtM(totalPagar)}</strong></div><div style="font-size:.78rem;margin-top:6px;opacity:.85">Las retenciones a proveedores se declaran y pagan como agente de retención (Form. 11 o Anexo) y se suman a lo que pagas; no cambian el cálculo del IT-1 ni el Excel exportado.${resultado<0?' Como el IT-1 sale con saldo a favor, ese saldo no se resta de las retenciones.':''}</div></div>`;
-    cuadreEl.appendChild(nota);
+    const nota=document.createElement('div');nota.className='alert ok';nota.style.marginTop='14px';
+    nota.innerHTML=`<span>Nota:</span> <span>ITBIS Retenido en Compras (606): <strong>${fmtM(s6.totRet)}</strong> — se declara y paga como agente de retención (Form. 11 o Anexo), no en el IT-1. El detalle y el total a pagar están en el módulo 606.</span>`;
+    const existing=cuadreEl.querySelector('.alert.ok');if(existing)existing.remove();cuadreEl.appendChild(nota);
   }
 }
 

@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **CAMI: el total de retenciones a proveedores va en el 606, no en el IT-1**: el recuadro «ITBIS retenido a proveedores (se suma a lo que pagas)» con su desglose (30 %, 100 %, informales) ahora está en el módulo 606, debajo del detalle de retenciones; la tarjeta «ITBIS Retenido» lo indica. Se quitó del cuadre del IT-1, que vuelve a mostrar solo una nota.
 - **CAMI (606): se ve de dónde sale cada retención**: en la tabla de facturas del 606, la columna «Retenido (sobre qué monto)» muestra, debajo de cada retención, el porcentaje y el monto de ITBIS sobre el que se calculó (por ejemplo «30 % de 180.00 de ITBIS»), y «calculada» si la puso CAMI.
 - **CAMI (IT-1): las retenciones a proveedores se suman a lo que pagas**: en el cuadre del IT-1, cuando el 606 trae ITBIS retenido a proveedores, aparece el desglose «ITBIS a pagar (IT-1) + ITBIS retenido a proveedores (606) = TOTAL A PAGAR A LA DGII». El cálculo del IT-1 y el Excel exportado no cambian.
 - **CAMI (606): retención calculada a proveedores informales**: si el 606 trae facturas B11/E41 (proveedor informal) sin el ITBIS retenido, CAMI les calcula la retención al 100 % del ITBIS, las marca «calculada» en el detalle de retenciones y avisa con una franja amarilla para que las revises.

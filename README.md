@@ -262,7 +262,7 @@ Contraseña del usuario (solo en memoria del navegador)
 
 **CAMI 606 — retención a informales:** en `process606`, una fila con NCF B11/E41, ITBIS facturado > 0 y sin ITBIS retenido recibe `_ret = _itbis` (100 %) con `_retCalc = true`; `retDetalle` la marca «· calculada» y `avisos` añade una franja amarilla con el conteo. Las que ya traen retención no se tocan.
 
-**CAMI IT-1 — total a pagar con retenciones:** `updateIT1` muestra bajo el resultado un bloque «TOTAL A PAGAR A LA DGII» = `max(resultado,0) + s6.totRet` (ITBIS retenido a proveedores del 606, que se paga como agente de retención). No modifica `calculateIT1` ni la exportación del IT-1/Anexo.
+**CAMI 606 — total de retenciones a pagar:** `renderRetDetalle606` añade bajo el detalle el total del ITBIS retenido a proveedores con su desglose por tipo (30 %, 100 %, informal). El cuadre del IT-1 no lo incluye (solo una nota): se declara y paga como agente de retención.
 
 **CAMI 606 — base de la retención:** cada fila de `revision` en `process606` lleva `retBase` (ITBIS facturado), `retPct` (retenido ÷ ITBIS) y `retCalc`; `renderReview606` los muestra bajo el monto retenido («30 % de 180.00 de ITBIS · calculada»).
 

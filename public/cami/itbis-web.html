@@ -1774,6 +1774,13 @@ function process607(rows, overrides, gravOverrides) {
   const ret30rows=data.filter(r=>r._itbis>0&&r._ret>0&&Math.abs(r._ret/r._itbis-0.30)<0.08);
   const ret100rows=data.filter(r=>r._itbis>0&&r._ret>0&&Math.abs(r._ret/r._itbis-1.0)<0.08);
   const ret30={monto:r2(sum(ret30rows,'_ret')),count:ret30rows.length},ret100={monto:r2(sum(ret100rows,'_ret')),count:ret100rows.length};
+  // Detalle por factura de lo que el cliente retuvo: ITBIS facturado, monto retenido y el % real que representa
+  // (30 %, 100 %, o la parte que corresponde a construcción: ITBIS del 10 sobre el 18). Sale de lo que trae el 607.
+  const retDetalle=data.map((r,i)=>({r,i})).filter(({r})=>Math.abs(r._ret)>0).map(({r,i})=>{
+    const itb=Math.abs(r._itbis),ret=Math.abs(r._ret),pct=itb>0?r2(ret/itb*100):0;
+    const tipo=itb<=0?'Sin ITBIS facturado':Math.abs(pct-30)<8?'30 %':Math.abs(pct-100)<8?'100 %':(r._constr||r._tasa===10||r._constr18)?'Construcción':'Otro';
+    return {ncf:r._ncfRaw||'',fecha:cm.fecha?String(r[cm.fecha]==null?'':r[cm.fecha]):'',rnc:cm.rnc?String(r[cm.rnc]==null?'':r[cm.rnc]):'',gravado:r2(Math.abs(r._gravado||0)),tasa:r._tasa||0,itbis:itb,retenido:ret,pct,tipo,fila:i+1};
+  });
   const paymentColumns={cash:!!cm.pago_efectivo,transfer:!!cm.pago_cheque,card:!!cm.pago_tarjeta,credit:!!cm.pago_credito,bonds:!!cm.pago_bonos,swap:!!cm.pago_permuta,other:!!cm.pago_otras};
   const payKeys=[['cash','_payCash'],['transfer','_payTransfer'],['card','_payCard'],['credit','_payCredit'],['bonds','_payBonds'],['swap','_paySwap'],['other','_payOther']];
   const paymentSummary={columns:paymentColumns,propinaIncluida:r2(sum(data,'_payPropina'))};
@@ -1797,7 +1804,7 @@ function process607(rows, overrides, gravOverrides) {
   const cRows=data.filter(r=>r._constr18);
   const constr={count:cRows.length,facturado:r2(cRows.reduce((n,r)=>n+(Math.abs(r._total)-Math.abs(r._itbis))*r._fiscalSign,0)),gravado:r2(sum(cRows,'_gravado')),exento:r2(sum(cRows,'_exento')),itbis:r2(sum(cRows,'_itbis'))};
   const facturas=data.map((p,i)=>({i,ncf:p._ncfRaw,fecha:cm.fecha?String(p[cm.fecha]==null?'':p[cm.fecha]):'',rnc:cm.rnc?String(p[cm.rnc]==null?'':p[cm.rnc]):'',total:p._total,itbis:p._itbis,auto:p._tasaAuto,grav:Math.abs(p._gravado||0),exento:Math.abs(p._exento||0),gravManual:p._gravManual||0,tasa:(ov[i]==='C18'||Number(ov[i])>0)&&Math.abs(p._itbis)>0?ov[i]:0}));
-  return { summary:{registros:data.length,totTotal,totGrav,totExento,totItbis,totRet,byTasa,constr,ncfGroups,paymentSummary,ret30,ret100,audit:{invalidNCF,duplicateNCF}}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow), facturas, overrides:ov, gravOverrides:ovg };
+  return { summary:{registros:data.length,totTotal,totGrav,totExento,totItbis,totRet,byTasa,constr,ncfGroups,paymentSummary,ret30,ret100,retDetalle,audit:{invalidNCF,duplicateNCF}}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow), facturas, overrides:ov, gravOverrides:ovg };
 }
 
 function processCardReport(rows, provider) {
@@ -2074,6 +2081,14 @@ function filteredTipo607(){
   });
 })();
 
+function renderRetDetalle607(rows) {
+  let box=$('ret-det-607');
+  if(!box){const host=$('ret-607');if(!host||!host.parentNode)return;box=document.createElement('div');box.id='ret-det-607';host.parentNode.insertBefore(box,host.nextSibling);}
+  if(!rows.length){box.innerHTML='';return;}
+  const body=rows.map(x=>`<tr><td>${escH(x.ncf)}</td><td>${escH(x.fecha)}</td><td>${escH(x.rnc)}</td><td style="text-align:right">${fmtM(x.gravado)}</td><td style="text-align:right">${x.tasa?escH(String(x.tasa))+' %':''}</td><td style="text-align:right">${fmtM(x.itbis)}</td><td style="text-align:right">${fmtM(x.retenido)}</td><td style="text-align:right"><b>${x.pct?escH(String(x.pct))+' %':''}</b></td><td>${escH(x.tipo)}</td></tr>`).join('');
+  box.innerHTML=`<div class="slabel" style="margin-top:14px">Detalle de ITBIS retenido por factura</div><div class="table-wrap"><table><thead><tr><th>NCF</th><th>Fecha</th><th>RNC</th><th>Base gravada</th><th>Tasa ITBIS</th><th>ITBIS facturado</th><th>ITBIS retenido</th><th>% retenido</th><th>Tipo</th></tr></thead><tbody>${body}</tbody></table></div><p class="tnote">${fmtI(rows.length)} factura${rows.length!==1?'s':''} con retención. El % es lo retenido ÷ ITBIS facturado, tal como viene en el 607.</p>`;
+}
+
 function render607(data, filename) {
   const s=data.summary,bt=s.byTasa;
   $('kpis-607').innerHTML=
@@ -2099,6 +2114,7 @@ function render607(data, filename) {
       <div class="ret-badge red"><div class="ret-pct">100%</div></div>
       <div class="ret-info"><div class="ret-lbl">Clientes retuvieron 100%</div><div class="ret-val">${fmtM(s.ret100.monto)}</div><div class="ret-cnt">${fmtI(s.ret100.count)} comprobante${s.ret100.count!==1?'s':''}</div></div>
     </div>`;
+  renderRetDetalle607(s.retDetalle||[]);
   renderTable('th-607','tb-607','tn-607',data.columns,data.preview,data.summary.registros);
   renderTipo607();
   $('tf-607').textContent=filename; $('tf-607').hidden=false;

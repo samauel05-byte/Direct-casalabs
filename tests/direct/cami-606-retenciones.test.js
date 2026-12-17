@@ -40,3 +40,9 @@ test('CAMI IT-1: el ITBIS retenido a proveedores (606) se suma al total a pagar 
   assert.match(html, /TOTAL A PAGAR A LA DGII/);
   assert.match(html, /totalPagar=r2\(itbisPagar\+s6\.totRet\)/);
 });
+
+test('CAMI 606: la tabla de facturas muestra sobre qué monto de ITBIS sale la retención', () => {
+  assert.match(html, /retBase:Math\.abs\(p\._itbis\)/);
+  assert.match(html, /de ITBIS\$\{r\.retCalc/);
+  assert.match(html, /Retenido \(sobre qué monto\)/);
+});

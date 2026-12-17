@@ -2458,10 +2458,13 @@ function updateIT1() {
   $('ct-val').textContent=fmtM(Math.abs(resultado));
   $('ct-val').className=`cuadre-total-val ${isPagar&&!isEven?'pagar':'favor'}`;
   cuadreEl.hidden=false;
+  const prevRet=cuadreEl.querySelector('.alert.ok.ret-prov');if(prevRet)prevRet.remove();
   if (s6.totRet>0){
-    const nota=document.createElement('div');nota.className='alert ok';nota.style.marginTop='14px';
-    nota.innerHTML=`<span>Nota:</span> <span>ITBIS Retenido en Compras (606): <strong>${fmtM(s6.totRet)}</strong> — se declara como agente de retención (Form. 11 o Anexo), no en el IT-1.</span>`;
-    const existing=cuadreEl.querySelector('.alert.ok');if(existing)existing.remove();cuadreEl.appendChild(nota);
+    // El ITBIS que se retuvo a proveedores (606) lo paga el contribuyente aparte del IT-1 (Form. 11 / Anexo): se suma a lo que paga.
+    const itbisPagar=Math.max(resultado,0),totalPagar=r2(itbisPagar+s6.totRet);
+    const nota=document.createElement('div');nota.className='alert ok ret-prov';nota.style.marginTop='14px';
+    nota.innerHTML=`<div style="width:100%"><div style="display:flex;justify-content:space-between;gap:12px"><span>ITBIS a pagar (IT-1)</span><strong>${fmtM(itbisPagar)}</strong></div><div style="display:flex;justify-content:space-between;gap:12px"><span>+ ITBIS retenido a proveedores (606)</span><strong>${fmtM(s6.totRet)}</strong></div><div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid currentColor;margin-top:6px;padding-top:6px"><span><b>TOTAL A PAGAR A LA DGII</b></span><strong>${fmtM(totalPagar)}</strong></div><div style="font-size:.78rem;margin-top:6px;opacity:.85">Las retenciones a proveedores se declaran y pagan como agente de retención (Form. 11 o Anexo) y se suman a lo que pagas; no cambian el cálculo del IT-1 ni el Excel exportado.${resultado<0?' Como el IT-1 sale con saldo a favor, ese saldo no se resta de las retenciones.':''}</div></div>`;
+    cuadreEl.appendChild(nota);
   }
 }
 

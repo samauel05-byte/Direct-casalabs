@@ -786,7 +786,7 @@ tbody tr:nth-child(even){background:var(--surface-2);}
         <select class="field-inp" id="rv-f" aria-label="Filtrar facturas del 606"><option value="">Todas las facturas</option><option value="alert">Solo con alertas</option><option value="ok">Sin alertas</option></select>
         <span class="rv-count" id="rv-count"></span>
       </div>
-      <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>RNC / Cédula</th><th>NCF</th><th>Tipo</th><th>Forma de pago</th><th style="text-align:right">Monto</th><th style="text-align:right">ITBIS</th><th style="text-align:right">Retenido</th><th>Alertas</th></tr></thead><tbody id="rv-tb"></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>RNC / Cédula</th><th>NCF</th><th>Tipo</th><th>Forma de pago</th><th style="text-align:right">Monto</th><th style="text-align:right">ITBIS</th><th style="text-align:right">Retenido (sobre qué monto)</th><th>Alertas</th></tr></thead><tbody id="rv-tb"></tbody></table></div>
       <div class="rv-pager"><button class="btn btn-ghost" id="rv-prev">← Anterior</button><span id="rv-page"></span><button class="btn btn-ghost" id="rv-next">Siguiente →</button></div>
     </div>
     <details class="rv-orig"><summary>Ver el archivo original (primeras 200 filas, todas las columnas)</summary>
@@ -1673,7 +1673,7 @@ function process606(rows) {
     const base=Math.abs(p._total);
     if(p._itbis!==0&&base>0&&Math.abs(p._itbis)/base>0.185)flags.push('ITBIS mayor al 18%');
     if(Math.abs(p._ret)>Math.abs(p._itbis)+0.01)flags.push('Retenido mayor al ITBIS');
-    return {i,fecha:val(p,cm.fecha),rnc:val(p,cm.rnc),ncf:ncf||val(p,cm.ncf),tipo:val(p,cm.tipo_comprobante),pago:val(p,cm.forma_pago),total:p._total,itbis:p._itbis,adel:p._adel,cs:(p._serv+p._bien>0?r2(p._adel*p._serv/(p._serv+p._bien)):0),ret:p._ret,flags};
+    return {i,fecha:val(p,cm.fecha),rnc:val(p,cm.rnc),ncf:ncf||val(p,cm.ncf),tipo:val(p,cm.tipo_comprobante),pago:val(p,cm.forma_pago),total:p._total,itbis:p._itbis,adel:p._adel,cs:(p._serv+p._bien>0?r2(p._adel*p._serv/(p._serv+p._bien)):0),ret:p._ret,retBase:Math.abs(p._itbis),retPct:Math.abs(p._itbis)>0?r2(Math.abs(p._ret)/Math.abs(p._itbis)*100):0,retCalc:!!p._retCalc,flags};
   });
   // Aviso: si no se reconoció ninguna columna de ITBIS al costo ni por adelantar, todo el ITBIS se toma como por adelantar y el costo queda en 0.
   const avisos = [];
@@ -1977,7 +1977,7 @@ function renderReview606(){
   const list=all.filter(r=>(RV.f==='alert'?r.flags.length:RV.f==='ok'?!r.flags.length:true)&&matchQ(r,q));
   const pages=Math.max(1,Math.ceil(list.length/RV_PAGE)); RV.page=Math.min(RV.page,pages-1);
   const rows=list.slice(RV.page*RV_PAGE,(RV.page+1)*RV_PAGE);
-  $('rv-tb').innerHTML=rows.map(r=>`<tr class="${r.flags.length?'rv-bad':''}"><td>${r.i+1}</td><td>${escH(r.fecha)}</td><td>${escH(r.rnc)}</td><td>${escH(r.ncf)}</td><td>${escH(r.tipo)}</td><td>${escH(r.pago)}</td><td style="text-align:right">${fmtM(r.total)}</td><td style="text-align:right">${fmtM(r.itbis)}</td><td style="text-align:right">${fmtM(r.ret)}</td><td>${r.flags.map(f=>`<span class="rv-flag">${escH(f)}</span>`).join('')||'<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--muted)">No hay facturas con ese filtro.</td></tr>';
+  $('rv-tb').innerHTML=rows.map(r=>`<tr class="${r.flags.length?'rv-bad':''}"><td>${r.i+1}</td><td>${escH(r.fecha)}</td><td>${escH(r.rnc)}</td><td>${escH(r.ncf)}</td><td>${escH(r.tipo)}</td><td>${escH(r.pago)}</td><td style="text-align:right">${fmtM(r.total)}</td><td style="text-align:right">${fmtM(r.itbis)}</td><td style="text-align:right">${fmtM(r.ret)}${r.ret?`<div style="font-size:.68rem;color:var(--muted);white-space:nowrap">${r.retPct?escH(String(r.retPct))+' % de ':''}${fmtM(r.retBase)} de ITBIS${r.retCalc?' · calculada':''}</div>`:''}</td><td>${r.flags.map(f=>`<span class="rv-flag">${escH(f)}</span>`).join('')||'<span style="color:var(--muted)">—</span>'}</td></tr>`).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--muted)">No hay facturas con ese filtro.</td></tr>';
   $('rv-count').textContent=`${fmtI(all.length)} facturas · ${fmtI(bad)} con alertas · mostrando ${fmtI(list.length)}`;
   $('rv-page').textContent=`Página ${RV.page+1} de ${pages}`;
   $('rv-prev').disabled=RV.page===0; $('rv-next').disabled=RV.page>=pages-1;

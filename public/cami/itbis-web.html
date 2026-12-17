@@ -1621,6 +1621,9 @@ function process606(rows) {
     p._ret   = cm.itbis_retenido   ? Math.abs(cleanNum(r[cm.itbis_retenido]))*fiscalSign   : 0;
     p._adel  = cm.itbis_adelantado ? Math.abs(cleanNum(r[cm.itbis_adelantado]))*fiscalSign : 0;
     p._costo = cm.itbis_costo      ? Math.abs(cleanNum(r[cm.itbis_costo]))*fiscalSign      : 0;
+    // Proveedor informal (B11 / E41): el comprador retiene el 100 % del ITBIS. Si el archivo no trae la retención, se calcula.
+    p._retCalc=false;
+    if (!p._ret && p._itbis > 0 && /^(B11|E41)/.test(cm.ncf?String(r[cm.ncf]||'').toUpperCase().replace(/[^A-Z0-9]/g,''):'')) { p._ret = p._itbis; p._retCalc = true; }
     if (!cm.itbis_adelantado && !cm.itbis_costo && p._itbis > 0) { p._adel = p._itbis; p._costo = 0; }
     if (cm.pct_retencion) { p._pct = cleanNum(r[cm.pct_retencion]); }
     else if (p._ret > 0 && p._itbis > 0) {
@@ -1653,7 +1656,7 @@ function process606(rows) {
     const ncf=cm.ncf?String(r[cm.ncf]||'').toUpperCase().replace(/[^A-Z0-9]/g,''):'';
     const informal=/^(B11|E41)/.test(ncf)||r._ncfKey==='11'||r._ncfKey==='41';
     const tipo=informal?'Proveedor informal (E41)':itb<=0?'Sin ITBIS facturado':Math.abs(pct-30)<8?'30 %':Math.abs(pct-100)<8?'100 %':'Otro';
-    return {ncf,fecha:cm.fecha?String(r[cm.fecha]==null?'':r[cm.fecha]):'',rnc:cm.rnc?String(r[cm.rnc]==null?'':r[cm.rnc]):'',base:r2(base),tasa:base>0?r2(itb/base*100):0,itbis:itb,retenido:ret,pct,tipo};
+    return {ncf,fecha:cm.fecha?String(r[cm.fecha]==null?'':r[cm.fecha]):'',rnc:cm.rnc?String(r[cm.rnc]==null?'':r[cm.rnc]):'',base:r2(base),tasa:base>0?r2(itb/base*100):0,itbis:itb,retenido:ret,pct,tipo:r._retCalc?tipo+' · calculada':tipo,calculada:!!r._retCalc};
   });
   const cleanRow = r => { const o={}; headers.forEach(h=>{o[h]=r[h];}); return o; };
   const ncfCount=new Map(); data.forEach(p=>{const k=cm.ncf?String(p[cm.ncf]||'').toUpperCase().replace(/[^A-Z0-9]/g,''):''; if(k)ncfCount.set(k,(ncfCount.get(k)||0)+1);});
@@ -1678,6 +1681,8 @@ function process606(rows) {
     const cols = headers.filter(h => /itbis|cost/i.test(normKey(h)) && h !== cm.itbis_facturado && h !== cm.itbis_retenido);
     avisos.push('No encontré la columna del ITBIS llevado al costo en este archivo' + (cols.length ? ' (columnas parecidas: ' + cols.join(', ') + ')' : '') + '. Todo el ITBIS se tomó como «por adelantar» y el costo salió en 0. Renombra la columna a «ITBIS llevado al Costo» y vuelve a cargar el archivo.');
   }
+  const nCalc=data.filter(r=>r._retCalc).length;
+  if (nCalc) avisos.push('El archivo no traía la retención de ' + nCalc + ' factura' + (nCalc!==1?'s':'') + ' de proveedores informales (B11/E41): CAMI les calculó el ITBIS retenido al 100 %. Revísalas en el detalle de retenciones.');
   return { avisos, summary:{registros:data.length,totServ,totBien,totTotal,totItbis,totAdel,totCosto,totRet,credServ,credBien,ret30,ret100,retDetalle,compras,totIsc,totOtrosImp,totPropina}, columns:headers, preview:data.slice(0,200).map(cleanRow), allRows:data.map(cleanRow), revision };
 }
 

@@ -27,11 +27,11 @@ test('CAMI 606: process606 devuelve el detalle de retenciones con % real y tipo 
   for (let i = 0; i < 30; i++) { try { out = ctx.process606([
     { RNC: '131083552', NCF: 'B0100000001', Servicios: '1000', Bienes: '0', Total: '1180', ITBIS: '180', 'ITBIS Retenido': '54' },
     { RNC: '131083552', NCF: 'B0100000002', Servicios: '1000', Bienes: '0', Total: '1180', ITBIS: '180', 'ITBIS Retenido': '180' },
-    { RNC: '', NCF: 'B1100000003', Servicios: '1000', Bienes: '0', Total: '1180', ITBIS: '180', 'ITBIS Retenido': '180' },
+    { RNC: '', NCF: 'B1100000003', Servicios: '1000', Bienes: '0', Total: '1180', ITBIS: '180', 'ITBIS Retenido': '0' },
     { RNC: '131083552', NCF: 'B0100000004', Servicios: '1000', Bienes: '0', Total: '1000', ITBIS: '0' },
   ]); break; } catch (e) { const m = /^(\w+) is not defined/.exec(e.message || ''); if (!m) throw e; ctx[m[1]] = () => ''; } }
   const d = out.summary.retDetalle;
   assert.equal(d.length, 3);
   assert.equal(d[0].pct, 30); assert.equal(d[0].tipo, '30 %'); assert.equal(d[0].tasa, 18); assert.equal(d[0].retenido, 54);
-  assert.equal(d[1].pct, 100); assert.equal(d[1].tipo, '100 %'); assert.match(d[2].tipo, /informal/);
+  assert.equal(d[1].pct, 100); assert.equal(d[1].tipo, '100 %'); assert.match(d[2].tipo, /informal.*calculada/); assert.equal(d[2].retenido, 180); assert.equal(d[2].pct, 100); assert.match(out.avisos.join(' '), /calcul/);
 });

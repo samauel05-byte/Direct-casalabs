@@ -35,3 +35,8 @@ test('CAMI 606: process606 devuelve el detalle de retenciones con % real y tipo 
   assert.equal(d[0].pct, 30); assert.equal(d[0].tipo, '30 %'); assert.equal(d[0].tasa, 18); assert.equal(d[0].retenido, 54);
   assert.equal(d[1].pct, 100); assert.equal(d[1].tipo, '100 %'); assert.match(d[2].tipo, /informal.*calculada/); assert.equal(d[2].retenido, 180); assert.equal(d[2].pct, 100); assert.match(out.avisos.join(' '), /calcul/);
 });
+
+test('CAMI IT-1: el ITBIS retenido a proveedores (606) se suma al total a pagar a la DGII', () => {
+  assert.match(html, /TOTAL A PAGAR A LA DGII/);
+  assert.match(html, /totalPagar=r2\(itbisPagar\+s6\.totRet\)/);
+});

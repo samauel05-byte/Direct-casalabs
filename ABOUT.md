@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **CAMI (IT-1): las retenciones a proveedores se suman a lo que pagas**: en el cuadre del IT-1, cuando el 606 trae ITBIS retenido a proveedores, aparece el desglose «ITBIS a pagar (IT-1) + ITBIS retenido a proveedores (606) = TOTAL A PAGAR A LA DGII». El cálculo del IT-1 y el Excel exportado no cambian.
 - **CAMI (606): retención calculada a proveedores informales**: si el 606 trae facturas B11/E41 (proveedor informal) sin el ITBIS retenido, CAMI les calcula la retención al 100 % del ITBIS, las marca «calculada» en el detalle de retenciones y avisa con una franja amarilla para que las revises.
 - **CAMI (606): detalle del ITBIS retenido por factura**: al subir el 606 (compras), debajo de las tarjetas de retención 30 % / 100 % aparece la tabla «Detalle de ITBIS retenido por factura (compras)» con NCF, fecha, RNC, monto, tasa de ITBIS (18 %, 10 % de construcción…), ITBIS facturado, ITBIS retenido, el **% realmente retenido** y el tipo (30 %, 100 %, proveedor informal E41/B11 u otro). La información sale del 606; el 607 queda como estaba.
 - **Buscador de la DGII: Enter busca**: en la pantalla de Accesos, después de escribir un nombre o RNC, basta pulsar **Enter** para buscarlo en el padrón de la DGII (igual que el botón). Sigue siendo una acción explícita: lo que escribes no sale del navegador hasta ese momento.

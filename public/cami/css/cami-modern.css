@@ -1,0 +1,34 @@
+/* Rediseño interno de CAMI (index.html e itbis-web.html). Se carga después de direct-polish.css.
+   Mantiene los colores del sistema de CAMI (--blue, --violet, --teal…) y sube el acabado: esquinas, sombras, barras de acento. */
+html .sidebar { background: linear-gradient(180deg, #0a1a30 0%, #11305a 100%); box-shadow: 6px 0 30px rgba(5,20,38,.28); }
+html .nav-item { border-radius: 12px; padding-top: 10px; padding-bottom: 10px; }
+html .nav-item.active { background: linear-gradient(135deg, #1d4ed8, #3b82f6); box-shadow: inset 3px 0 #67e8f9, 0 10px 22px rgba(29,78,216,.4); }
+html .nav-item .ni-icon { border-radius: 10px; }
+html .topbar { min-height: 88px; padding: 16px 32px; border-top-width: 0; background: linear-gradient(90deg, var(--surface), var(--surface-2)); box-shadow: 0 8px 26px rgba(14,27,54,.09); position: relative; }
+html .topbar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: linear-gradient(90deg, #1d4ed8, #7c3aed, #0d9488); }
+html .tb-stripe { width: 6px; height: 44px; border-radius: 4px; box-shadow: 0 6px 14px rgba(59,91,219,.35); }
+html .tb-title { font-size: 1.3rem; letter-spacing: -.5px; }
+html .tb-file { border-radius: 999px; padding: 5px 13px; }
+html .slabel { border-radius: 12px; padding: 10px 14px; border-left: 4px solid var(--blue); background: linear-gradient(90deg, var(--blue-lt), var(--surface-2)); font-weight: 800; }
+html .kpi { position: relative; border-radius: 18px; padding: 16px 16px 15px 22px; border-top-width: 0; min-height: 112px; box-shadow: 0 1px 3px rgba(14,27,54,.06), 0 12px 26px rgba(14,27,54,.07); overflow: hidden; }
+html .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: linear-gradient(180deg, var(--blue), var(--violet)); }
+html .kpi.g::before { background: var(--green); } html .kpi.a::before { background: var(--amber); } html .kpi.r::before { background: var(--red); }
+html .kpi.c::before { background: var(--sky); } html .kpi.v::before { background: var(--violet); } html .kpi.t::before { background: var(--teal); } html .kpi.m::before { background: var(--muted); }
+html .kpi-val { font-size: clamp(1rem, 1.6vw, 1.4rem); font-weight: 800; }
+html .processor-card, html .processor-total, html .ret-card, html .manual-card, html .prereq-card, html .cuadre-card, html .coming-card { border-radius: 18px; box-shadow: 0 1px 3px rgba(14,27,54,.06), 0 14px 30px rgba(14,27,54,.08); }
+html .processor-metric { border-radius: 12px; border-left-width: 4px; }
+html .processor-upload { border-radius: 12px; }
+html .table-wrap { border-radius: 16px; box-shadow: 0 1px 3px rgba(14,27,54,.06), 0 12px 26px rgba(14,27,54,.07); }
+html thead th { background: linear-gradient(180deg, #1c4a76, #173b5e) !important; padding: 12px 14px; }
+html tbody tr:hover { background: var(--blue-lt); }
+html .field-inp { border-radius: 11px; padding: 10px 12px; transition: border-color .15s, box-shadow .15s; }
+html .field-inp:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,91,219,.22); }
+html .btn { border-radius: 11px; transition: transform .12s, box-shadow .12s; }
+html .btn:hover:not(:disabled) { transform: translateY(-1px); }
+html .btn-primary { background: linear-gradient(135deg, #2c44b0, #3b5bdb 55%, #7c3aed); color: #fff; box-shadow: 0 10px 22px rgba(59,91,219,.35); }
+html .dropzone { border-radius: 22px; padding: 52px 40px; border-top-width: 4px; }
+html .drop-icon-wrap { border-radius: 16px; }
+html .cuadre-group-title { border-radius: 10px; }
+html .alert { border-radius: 14px; }
+@media (max-width: 760px) { html .topbar { padding: 12px 16px; min-height: 0; } html .tb-title { font-size: 1.1rem; } }
+@media print { html .topbar::before, html .kpi::before { display: none; } html .kpi, html .table-wrap { box-shadow: none; } }

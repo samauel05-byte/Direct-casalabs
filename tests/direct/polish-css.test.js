@@ -64,3 +64,10 @@ test('Conciliación: rediseño interno; los botones primarios con degradado gana
   assert.ok(fs.readFileSync(path.join(root, 'mora/index.html'), 'utf8').includes('html .btn.pri{background:linear-gradient'));
   assert.ok(fs.readFileSync(path.join(root, 'estados/estados.css'), 'utf8').includes('html .btn.primary { background: linear-gradient'));
 });
+
+test('NALA: rediseño interno en nala-modern.css (solo NALA; Estados no lo carga) y botón principal con html .btn.primary', () => {
+  const css = fs.readFileSync(path.join(root, 'nala/css/nala-modern.css'), 'utf8');
+  for (const t of ['--nx1', '.nav button.active', 'html .btn.primary', '.hero-sum .hs-pct .hs-num', 'tr:not(.shaded)']) assert.ok(css.includes(t), t);
+  assert.match(fs.readFileSync(path.join(root, 'nala/index.html'), 'utf8'), /direct-polish\.css\?v=1">\s*<link rel="stylesheet" href="\/nala\/css\/nala-modern\.css\?v=1"/);
+  assert.ok(!fs.readFileSync(path.join(root, 'estados/index.html'), 'utf8').includes('nala-modern.css'));
+});

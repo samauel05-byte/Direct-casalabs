@@ -275,7 +275,7 @@ test('cron: «watch» (cada 15 min) y «cutoff» (11:55) solo revisan planes; y 
   assert.ok(v.crons.some(c => c.path === '/api/cobros/cron?slot=cutoff' && c.schedule === '55 15 * * *'));          // 11:55 a. m. de RD
   assert.ok(v.crons.some(c => c.path === '/api/cobros/cron?slot=watch' && c.schedule === '*/15 * * * *'));
   const ui = read('public/cobros/index.html');
-  assert.match(ui, /\['planes','Planes'\]/); assert.match(ui, /function vPlanes/); assert.match(ui, /Pasar a modo REAL/); assert.match(ui, /Escribe SUSPENDER/); assert.match(ui, /Reactivar accesos/);
+  assert.match(ui, /\['planes','🔁 Planes'\]/); assert.match(ui, /function vPlanes/); assert.match(ui, /Pasar a modo REAL/); assert.match(ui, /Escribe SUSPENDER/); assert.match(ui, /Reactivar accesos/);
   const fn = read('supabase/nexo/cobros-license/index.ts');
   assert.match(fn, /x-cobros-secret/); assert.match(fn, /safeEqual/); assert.match(fn, /casa\\s\*labs/i); assert.match(fn, /license_events/);
   assert.match(read('supabase/migrations/202611260001_cobros_planes.sql'), /create table if not exists public\.cobros_plans/);

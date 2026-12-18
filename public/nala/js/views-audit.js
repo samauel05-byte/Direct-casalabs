@@ -152,6 +152,7 @@
         <label class="f"><span>Observaciones</span><select id="f-has"><option value="">Todas</option><option value="errors" ${params.has === 'errors' ? 'selected' : ''}>Con errores críticos</option><option value="warnings" ${params.has === 'warnings' ? 'selected' : ''}>Con advertencias</option><option value="ncf" ${params.has === 'ncf' ? 'selected' : ''}>NCF con formato raro</option><option value="duplicates" ${params.has === 'duplicates' ? 'selected' : ''}>Duplicados</option><option value="foreign" ${params.has === 'foreign' ? 'selected' : ''}>Moneda extranjera</option></select></label>
         <label class="f" style="flex:1;min-width:200px"><span>Buscar</span><input id="f-q" value="${esc(params.q || '')}" placeholder="NCF, RNC o nombre"></label>
         ${invoices.some(i => EcfCuadre.isEcf(i.ncf)) ? '<button class="btn" id="ecf-cuadre" type="button" title="Compara con la DGII los e-CF de esta lista usando el certificado digital de la empresa">🔎 Cuadrar e-CF con la DGII</button>' : ''}
+        ${NALA.can('rnc') && invoices.some(i => i.counterpart_id) ? '<button class="btn" id="rnc-validar" type="button" title="Consulta en la DGII el RNC o la cédula de cada proveedor o cliente de esta lista">🧾 Validar RNC en la DGII</button>' : ''}
         <span class="muted">${int(total)} comprobante(s)</span></div>
       ${invoices.some(showFix) ? '<div class="muted" style="font-size:12px">💡 Pulse <b>✎ Corregir</b> / <b>✎ Editar</b> para arreglar sin salir de la lista. Haga clic en una fila para <b>sombrearla</b> (Shift para varias) y ver su suma; abra la factura con su <b>NCF</b>.</div>' : '<div class="muted" style="font-size:12px">💡 Haga clic en una fila para sombrearla (Shift para varias) y ver su suma; abra la factura con su NCF.</div>'}
       <div id="shade-bar" class="shade-bar" hidden></div>
@@ -188,6 +189,28 @@
       } catch (err) { NALA.fail(err); }
     };
     root.addEventListener('click', root._rowAct);
+    // Validación masiva de RNC/cédulas de la lista (Consulta RNC de la DGII, con caché de 24 h en el servidor).
+    root.querySelector('#rnc-validar')?.addEventListener('click', async () => {
+      const total = RncValidar.uniques(invoices).length; let rowsOut = [];
+      NALA.modal({ title: 'Validar RNC y cédulas en la DGII', wide: true, okText: '', cancelText: 'Cerrar', body: `
+        <p class="muted" style="margin:0 0 8px">Se consultan ${int(Math.min(total, RncValidar.MAX))} RNC/cédulas distintos de esta lista${total > RncValidar.MAX ? ` (de ${int(total)}; solo los primeros ${RncValidar.MAX})` : ''}. Marca los que no existen, no están activos o tienen otro nombre en la DGII.</p>
+        <div class="row"><button class="btn primary" id="rv-go" type="button">Validar ahora</button><button class="btn" id="rv-csv" type="button" hidden>Descargar CSV</button></div>
+        <div id="rv-prog" class="muted" style="margin:8px 0"></div><div id="rv-out"></div>` });
+      await new Promise(r => setTimeout(r, 40));
+      const m = document.querySelector('.modal-bg .modal'); if (!m) return; const $ = sel => m.querySelector(sel);
+      $('#rv-csv').addEventListener('click', () => NALA.downloadBlob(new Blob([RncValidar.toCsv(rowsOut)], { type: 'text/csv;charset=utf-8' }), 'validacion-rnc.csv'));
+      $('#rv-go').addEventListener('click', async () => {
+        const go = $('#rv-go'), prog = $('#rv-prog'), out = $('#rv-out'); go.disabled = true; out.innerHTML = '';
+        try {
+          const res = await RncValidar.run({ invoices, consulta: id => NALA.api('GET', `rnc/${encodeURIComponent(id)}`), onProgress: (d, t) => { prog.textContent = `Consultando a la DGII… ${d} de ${t}`; } });
+          rowsOut = res.rows; const sum = RncValidar.summarize(rowsOut), tone = { ok: 'ok', sinnombre: 'ok', nombre: 'warn', inactivo: 'crit', noexiste: 'crit', invalido: 'crit', sinconsulta: 'info' };
+          prog.innerHTML = `${int(res.total)} consultados. ` + Object.keys(RncValidar.LABEL).filter(k => sum[k]).map(k => `<span class="badge ${tone[k]}">${esc(RncValidar.LABEL[k])}: ${int(sum[k])}</span>`).join(' ');
+          out.innerHTML = `<div class="table-wrap" style="max-height:50vh"><table><tr><th>RNC/Cédula</th><th>Nombre en la factura</th><th>Nombre en la DGII</th><th class="num">Facturas</th><th>Resultado</th></tr>${[...rowsOut].sort((a, b) => RncValidar.ORDEN[a.status] - RncValidar.ORDEN[b.status]).map(r => `<tr><td class="mono nw">${esc(r.rnc)}</td><td>${esc(r.names[0] || '—')}${r.names.length > 1 ? ` <span class="muted">+${r.names.length - 1}</span>` : ''}</td><td>${esc(r.nombreDgii || '—')}</td><td class="num">${int(r.count)}</td><td><span class="badge ${tone[r.status]}">${esc(RncValidar.LABEL[r.status])}</span>${r.note && r.status !== 'nombre' ? `<div class="muted">${esc(r.note)}</div>` : ''}</td></tr>`).join('')}</table></div>`;
+          $('#rv-csv').hidden = false;
+        } catch (err) { prog.innerHTML = `<span style="color:var(--crit)">${esc(err.message || 'No se pudo validar.')}</span>`; }
+        go.disabled = false;
+      });
+    });
     // Cuadre de los e-CF de la lista contra la DGII (certificado .p12 de la empresa; todo en este navegador).
     root.querySelector('#ecf-cuadre')?.addEventListener('click', async () => {
       const ecfs = invoices.filter(i => EcfCuadre.isEcf(i.ncf));

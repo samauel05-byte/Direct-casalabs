@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Auditoría fiscal y Equipo de NALA más ordenados**: en la auditoría la fecha, el NCF, el estado y los botones de cada factura ya no se parten en dos líneas. En Equipo y oficiales los permisos aparecen como etiquetas (y «Todos los permisos» para quien los tiene todos) y las empresas asignadas se pliegan en «N empresas» en vez de ocupar media pantalla.
 - **Lista de lotes de NALA más ordenada**: la fecha de creación ya no se parte en dos líneas y los botones de cada lote (↗ CAMI, ✏️, 🗑) quedan alineados en una sola fila, con filas un poco más altas.
 - **Panel de NALA con más aire**: la tarjeta «Avance de aprobación» del panel quedaba pegada a los bordes; ahora tiene margen interno amplio y los botones a la derecha.
 - **NALA valida e-CF en la DGII**: al auditar un comprobante electrónico (NCF que empieza por E y el tipo), el nuevo panel «Validar este e-CF en la DGII» recibe el enlace del código QR de la factura y muestra si la DGII lo tiene como aceptado, aceptado condicional, rechazado, anulado o no encontrado. Es una consulta pública: no pide claves ni certificados y no modifica el comprobante. Si el e-NCF del enlace no coincide con el de la factura, lo avisa.

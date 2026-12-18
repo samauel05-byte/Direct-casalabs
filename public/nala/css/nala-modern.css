@@ -55,5 +55,16 @@ td.chk .btn.sm + .btn.sm { margin-left: 6px; }
 tr.clickable > td { padding-top: 13px; padding-bottom: 13px; }
 tr.clickable > td:first-child b { white-space: nowrap; }
 .table-wrap td .badge { margin: 1px 0; }
+/* Auditoría: fecha, NCF, estado y acciones en una sola línea; aire en filtros y filas */
+td[data-c="date"], td[data-c="ncf"], td[data-c="status"], td[data-c="review"] { white-space: nowrap; }
+td[data-c="ncf"] a.ncf-link { text-decoration: none; border-bottom: 1px dotted currentColor; }
+td[data-c="review"] .btn.sm { margin-left: 6px; }
+.content > .stack > .row { gap: 14px 16px; }
+.content > .stack > .row > label.f { min-width: 160px; }
+/* Equipo: permisos como etiquetas y empresas plegables */
+.perm-chips { display: flex; flex-wrap: wrap; gap: 5px; max-width: 460px; }
+.perm-chip { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+details.emp-more summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+details.emp-more div { margin-top: 6px; font-size: 12px; line-height: 1.6; max-height: 180px; overflow: auto; color: var(--muted); }
 @media (max-width: 860px) { .content { padding: 12px; } .topbar { padding: 10px 14px; } .hero-sum .hs-pct .hs-num { font-size: 32px; } }
 @media print { .card { border-top: 0; box-shadow: none; } tr:nth-child(even) > td { background: none !important; } }

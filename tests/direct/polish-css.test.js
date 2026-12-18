@@ -90,3 +90,18 @@ test('NALA: auditoría sin textos partidos y Equipo con permisos como etiquetas 
   const adm = fs.readFileSync(path.join(root, 'nala/js/views-admin.js'), 'utf8');
   for (const t of ['class="perm-chips"', 'Todos los permisos', 'class="emp-more"']) assert.ok(adm.includes(t), t);
 });
+
+test('Clientes: tiene un botón claro «← Volver a portales» (antes solo había «Portales» en la cabecera)', () => {
+  const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const i = idx.indexOf('<div id="view-clients"'), j = idx.indexOf('<div id="view-setup"');
+  const seg = idx.slice(i, j);
+  assert.ok(seg.includes('id="clients-back"') && seg.includes('← Volver a portales') && /onclick="showPortals\(\)">← Volver/.test(seg));
+});
+
+test('Accesos: hoja direct-home.css enlazada, grupos con color (data-g) y columnas parejas sin tarjeta huérfana', () => {
+  const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(idx.includes('<link rel="stylesheet" href="/css/direct-home.css?v=1">'));
+  for (const t of ["sec.dataset.g=", "grid.style.setProperty('--cols'", 'Math.ceil(groupKeys.length/2)']) assert.ok(idx.includes(t), t);
+  const css = fs.readFileSync(path.join(root, 'css/direct-home.css'), 'utf8');
+  for (const t of ['.home-group[data-g="gob"]', '.home-group[data-g="tools"]', 'repeat(var(--cols, 8)', '#portals-main .p-card:hover', '.dx-alert']) assert.ok(css.includes(t), t);
+});

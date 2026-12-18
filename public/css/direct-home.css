@@ -1,0 +1,47 @@
+/* Pantalla «Accesos» (portales y herramientas) de Direct: solo acabado visual; la lógica no cambia. */
+#portals-main { max-width: 1280px; padding: 30px 28px 60px; }
+/* Cabecera de la página */
+#portals-main .page-head { position: relative; overflow: hidden; padding: 26px 30px; border-radius: 24px; margin-bottom: 22px; border: 1px solid var(--border);
+  background: radial-gradient(900px 220px at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%), linear-gradient(135deg, var(--surface), var(--bg2)); box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 14px 34px rgba(0,0,0,.07); }
+#portals-main .page-head h1 { font-size: 32px; letter-spacing: -.8px; margin: 0 0 4px; }
+#portals-main .page-head p { font-size: 14px; color: var(--text2); margin: 0; }
+/* Buscador */
+#portals-main #home-search { height: 52px; border-radius: 16px; font-size: 15px; padding-left: 44px; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 10px 26px rgba(0,0,0,.06); transition: box-shadow .15s, border-color .15s; }
+#portals-main #home-search:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent), 0 10px 26px rgba(0,0,0,.08); }
+/* Avisos (contraseñas por actualizar) */
+#portals-main .dx-alert { border-radius: 18px; padding: 16px 20px; margin-bottom: 18px; border: 1px solid color-mix(in srgb, #ef4444 35%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, #ef4444 9%, var(--surface)), var(--surface)); box-shadow: 0 8px 22px rgba(239,68,68,.08); }
+/* Grupos: cada uno en su panel, todos a todo el ancho y ordenados */
+#portals-main #home-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+#portals-main .home-group { grid-column: 1 / -1; margin: 0; padding: 20px 22px 22px; border-radius: 24px; border: 1px solid var(--border); background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 30px rgba(0,0,0,.05); position: relative; overflow: hidden; }
+#portals-main .home-group::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--g1, linear-gradient(90deg, #6366f1, #a78bfa)); }
+@media (min-width: 1000px) { #portals-main .home-group-sm { grid-column: auto; } #portals-main .home-group-sm .portal-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 12px; } #portals-main .home-group-sm .p-card { min-height: 124px; padding: 16px 6px 13px; } #portals-main .home-group-sm .p-logo { width: 50px; height: 50px; } }
+#portals-main .home-group[data-g="gob"]   { --g1: linear-gradient(90deg, #1d4ed8, #38bdf8); }
+#portals-main .home-group[data-g="banco"] { --g1: linear-gradient(90deg, #0f766e, #2dd4bf); }
+#portals-main .home-group[data-g="otros"] { --g1: linear-gradient(90deg, #7c3aed, #f472b6); }
+#portals-main .home-group[data-g="tools"] { --g1: linear-gradient(90deg, #b45309, #f59e0b); }
+#portals-main .home-group .sect-label { margin: 0 0 16px; font-size: 12px; letter-spacing: 1.4px; color: var(--text); font-weight: 800; }
+#portals-main .home-group .sect-label::before { background: var(--g1); width: 5px; height: 17px; }
+#portals-main .portal-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+@media (min-width: 1000px) {
+  #portals-main .home-group:not(.home-group-sm) .portal-grid { grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); }
+  #portals-main .home-group-sm .portal-grid { grid-template-columns: repeat(var(--cols, 4), minmax(0, 150px)); }
+}
+/* Tarjetas */
+#portals-main .p-card { min-height: 132px; padding: 18px 10px 15px; border-radius: 20px; gap: 10px; background: var(--bg2, var(--surface)); border: 1px solid var(--border); box-shadow: none; transition: transform .16s, box-shadow .16s, border-color .16s, background .16s; }
+#portals-main .p-card:hover { transform: translateY(-4px); background: var(--surface); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 14px 30px rgba(0,0,0,.12); }
+#portals-main .p-card:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+#portals-main .p-logo { width: 56px; height: 56px; border-radius: 16px; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+#portals-main .p-name { font-size: 13.5px; font-weight: 800; }
+#portals-main .p-count { font-size: 11px; padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); margin-top: 4px; max-width: 100%; }
+#portals-main .p-count.empty { opacity: .65; }
+@media (max-width: 760px) {
+  #portals-main { padding: 18px 14px 50px; }
+  #portals-main .page-head { padding: 20px; border-radius: 20px; }
+  #portals-main .page-head h1 { font-size: 26px; }
+  #portals-main .home-group { padding: 16px 14px 18px; border-radius: 20px; }
+  #portals-main .portal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  #portals-main .p-card { min-height: 112px; padding: 12px 6px 10px; border-radius: 16px; }
+  #portals-main .p-logo { width: 46px; height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) { #portals-main .p-card { transition: none; } #portals-main .p-card:hover { transform: none; } }

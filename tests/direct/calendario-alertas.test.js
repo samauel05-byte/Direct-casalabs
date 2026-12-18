@@ -84,7 +84,8 @@ test('la API, la migración, el cron y la pantalla existen y se conectan', () =>
   const api = read('api/calendario.js');
   for (const t of ['cronAuthorized', "route !== 'alerts'", 'access_mora', 'timingSafeEqual']) assert.ok(api.includes(t), t);
   const html = read('public/mora/index.html');
-  for (const t of ['id="cal-mail"', '/api/calendario/alerts', 'cal-mail-save']) assert.ok(html.includes(t), t);
+  for (const t of ['id="cal-mail"', '/api/calendario/alerts', 'cal-mail-save', 'calFetch', 'directRefresh', 'r.status===401?SESION']) assert.ok(html.includes(t), t);
+  assert.ok(!html.includes("fetch('/api/calendario"), 'todas las llamadas pasan por calFetch (renueva el token vencido)');
 });
 
 test('buildTest muestra los próximos vencimientos sin filtrar por días y avisa si los avisos están desactivados', () => {

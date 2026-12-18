@@ -18,7 +18,9 @@
 .kpi { border-radius: 16px; transition: transform .15s, box-shadow .15s; }
 .kpi.clickable:hover { transform: translateY(-3px); }
 .kpi .value { font-size: 24px; }
-.hero-sum { padding: 4px 2px; }
+.hero-sum { padding: 22px 28px; gap: 18px 32px; }
+.hero-sum .hs-pct .label { font-size: 12px; font-weight: 700; letter-spacing: .4px; margin-bottom: 4px; }
+.hero-sum .hs-acts { margin-left: auto; }
 .hero-sum .hs-pct .hs-num { font-size: 40px; background: linear-gradient(135deg, var(--nx1), var(--nx2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero-sum .hs-pct .hs-num span { color: var(--muted); -webkit-text-fill-color: var(--muted); }
 .progress { height: 10px; border-radius: 10px; }

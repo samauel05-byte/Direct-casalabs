@@ -110,6 +110,49 @@ select option{background:var(--surf2)}
 .nala-tbl td{padding:4px 8px;border-bottom:1px solid var(--bdr);white-space:nowrap}
 .nala-tbl td.r,.nala-tbl th.r{text-align:right;font-variant-numeric:tabular-nums}
 .nala-tbl tr.tot td{font-weight:700;color:var(--acc3);border-top:2px solid var(--bdr2)}
+
+/* ── Diseño nuevo de Estimación Fiscal ── */
+body{font-size:13px}
+.hdr{height:58px;background:linear-gradient(135deg,#0a3d91 0%,#0a5fd4 60%,#2b7de9 100%);border-bottom:0;box-shadow:0 4px 18px rgba(10,95,212,.35);color:#fff}
+.hdr .hdr-title{font-size:17px;color:#fff;font-weight:800;letter-spacing:.2px}
+.hdr .hdr-title::before{content:"📊";margin-right:8px;background:rgba(255,255,255,.18);border-radius:9px;padding:3px 6px}
+.hdr .btn-back{color:#fff;background:rgba(255,255,255,.16);border-radius:9px;padding:6px 11px}.hdr .btn-back:hover{background:rgba(255,255,255,.28);color:#fff}
+.hdr .hdr-sel,.hdr .hdr-inp{background:rgba(255,255,255,.95);color:#1e1810;border-color:rgba(255,255,255,.4);border-radius:8px;padding:5px 9px}
+.hdr .btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:6px 13px}.hdr .btn:hover{background:rgba(255,255,255,.3)}
+.hdr .btn-save{background:#fff;color:#0a4fb0;border-color:#fff}
+.hdr .save-badge{color:#fff}.hdr .save-badge.dirty{color:#ffe08a}.hdr .save-badge.err{color:#ffd0d0}
+.tabs{background:transparent;border-bottom:0;padding:12px 16px 0;gap:6px;flex-wrap:wrap;overflow:visible}
+.tab{background:var(--surf);border:1px solid var(--bdr);border-radius:999px;padding:8px 15px;border-bottom:1px solid var(--bdr);text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:var(--fg2);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tab.active{background:linear-gradient(135deg,#0a5fd4,#0a4fb0);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(10,95,212,.35)}
+.tab:hover:not(.active){color:var(--acc3);border-color:var(--acc2)}
+.content{padding:14px 16px 24px}
+.section.ex-s{overflow:auto;height:auto;flex:1}
+.ex-wrap{display:flex;flex-direction:column;gap:16px;max-width:1180px;width:100%;margin:0 auto}
+.ex-card{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 8px 24px rgba(10,95,212,.06)}
+.ex-card h3{font-size:15px;margin:0 0 6px}.ex-h{font-size:13px;margin:16px 0 6px;color:var(--fg2)}.ex-h2{font-size:14px;margin:18px 0 8px}
+.ex-note{color:var(--fg2);font-size:12px;margin:4px 0 10px;line-height:1.5}.ex-s{color:var(--fg3);font-size:10px;margin-left:6px}
+.ex-steps{display:flex;gap:8px;flex-wrap:wrap}.ex-steps span{display:flex;align-items:center;gap:8px;padding:6px 13px 6px 7px;border-radius:999px;background:var(--surf2);color:var(--fg2);font-weight:700;font-size:12px}
+.ex-steps b{width:22px;height:22px;border-radius:50%;background:var(--bdr);display:flex;align-items:center;justify-content:center;font-size:11px}
+.ex-steps .done{background:rgba(21,146,74,.12);color:var(--green)}.ex-steps .done b{background:var(--green);color:#fff}
+.ex-ks4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.ex-k{position:relative;background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:16px 16px 14px 20px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 8px 24px rgba(10,95,212,.06);overflow:hidden}
+.ex-k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+.ex-kl{font-size:12px;color:var(--fg2);font-weight:700}.ex-kv{font-size:22px;font-weight:800;margin-top:4px;color:var(--c);font-variant-numeric:tabular-nums}.ex-ks{font-size:11px;color:var(--fg3);margin-top:2px}
+.ex-res{border-radius:18px;padding:20px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-shadow:0 10px 30px rgba(10,95,212,.3);background:linear-gradient(135deg,#0a3d91,#2b7de9)}
+.ex-res.pay{background:linear-gradient(135deg,#b45309,#d97706);box-shadow:0 10px 30px rgba(217,119,6,.35)}.ex-res.fav{background:linear-gradient(135deg,#047857,#10b981);box-shadow:0 10px 30px rgba(5,150,105,.35)}
+.ex-res small{display:block;opacity:.9;font-size:11px;letter-spacing:.8px;text-transform:uppercase;font-weight:800}.ex-res strong{font-size:32px;font-weight:800}.ex-res span{font-size:12px;opacity:.92;max-width:460px;line-height:1.5}
+.ex-two{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}@media(max-width:900px){.ex-two{grid-template-columns:1fr}}
+.ex-bars{display:flex;align-items:flex-end;gap:6px;height:190px;margin-top:10px}.ex-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px;min-width:0}
+.ex-bb{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}.ex-bb i{display:block;width:42%;max-width:18px;border-radius:5px 5px 2px 2px;min-height:2px}.ex-bb .v,.ex-leg .v{background:linear-gradient(180deg,#34d399,#15924a)}.ex-bb .c,.ex-leg .c{background:linear-gradient(180deg,#a78bfa,#6d28d9)}
+.ex-bar small{font-size:10px;color:var(--fg3)}.ex-leg{display:flex;gap:14px;font-size:11px;color:var(--fg2)}.ex-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.ex-tw{overflow:auto;border:1px solid var(--bdr);border-radius:12px;margin:8px 0}.ex-t{width:100%;border-collapse:collapse;font-size:12px}.ex-t th{background:var(--surf2);color:var(--fg2);text-align:left;padding:9px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.ex-t td{padding:8px 12px;border-top:1px solid var(--bdr);white-space:nowrap}.ex-t td.r{text-align:right;font-variant-numeric:tabular-nums}.ex-t tbody tr:hover td{background:rgba(10,95,212,.05)}.ex-bad{color:var(--red)}
+.ex-alert{border-radius:12px;padding:11px 14px;margin:10px 0;font-size:12px;line-height:1.5}.ex-alert.ok{background:rgba(21,146,74,.1);color:var(--green)}.ex-alert.warn{background:rgba(245,158,11,.14);color:#92400e}
+.ex-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.ex-btn{display:inline-block;padding:8px 14px;border-radius:10px;border:1px solid var(--bdr2);background:rgba(10,95,212,.08);color:var(--acc3);font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}.ex-btn:hover{background:rgba(10,95,212,.16)}.ex-btn.ghost{background:transparent;border-color:var(--bdr);color:var(--fg2)}
+.ex-chip{background:rgba(21,146,74,.12);color:var(--green);border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px}.ex-f{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--fg2);font-weight:700}.ex-in{padding:8px 10px;font-size:13px;border-radius:10px}
+.ex-tot{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;background:var(--surf2);border-radius:12px;font-size:12px}
+@media(max-width:700px){.hdr{height:auto}.ex-res strong{font-size:26px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>/* Tipografia de marca Direct: Josefin Sans en titulos, Poppins en el resto */:root{--font-body:'Poppins',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-head:'Josefin Sans','Poppins',system-ui,sans-serif}body,input,select,textarea,button,.btn{font-family:var(--font-body)}h1,h2,h3,h4,h5,.title,.ttl,.brand,.auth-ttl{font-family:var(--font-head)}</style><script src="/serp-host.js"></script>
 <link rel="icon" type="image/svg+xml" href="/img/favicon-dgii.svg?v=2">
@@ -139,18 +182,30 @@ select option{background:var(--surf2)}
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="sw(0)">Gastos NCF</div>
-  <div class="tab" onclick="sw(1)">Inmuebles</div>
-  <div class="tab" onclick="sw(2)">Retenciones Adquirencia</div>
-  <div class="tab" onclick="sw(3)">Vehículos</div>
-  <div class="tab" onclick="sw(4)">Consulta Envíos 606</div>
-  <div class="tab" onclick="sw(5)">Pagos Importación DGA</div>
+  <div class="tab active" onclick="sw(0)">📊 Resumen</div>
+  <div class="tab" onclick="sw(1)">🧾 Compras vs DGII</div>
+  <div class="tab" onclick="sw(2)">💳 Ventas vs Terceros</div>
+  <div class="tab" onclick="sw(3)">👥 Nómina TSS</div>
+  <div class="tab" onclick="sw(4)">🏦 Anticipos y capital</div>
+  <div class="tab" onclick="sw(5)">Gastos NCF</div>
+  <div class="tab" onclick="sw(6)">Inmuebles</div>
+  <div class="tab" onclick="sw(7)">Retenciones Adquirencia</div>
+  <div class="tab" onclick="sw(8)">Vehículos</div>
+  <div class="tab" onclick="sw(9)">Consulta Envíos 606</div>
+  <div class="tab" onclick="sw(10)">Pagos Importación DGA</div>
+</div>
 </div>
 
 <div class="content">
 
-<!-- TAB 0: GASTOS NCF -->
-<div class="section active" id="s0">
+<div class="section ex-s active" id="sx0"></div>
+<div class="section ex-s" id="sx1"></div>
+<div class="section ex-s" id="sx2"></div>
+<div class="section ex-s" id="sx3"></div>
+<div class="section ex-s" id="sx4"></div>
+
+<!-- TAB 5: GASTOS NCF -->
+<div class="section" id="s0">
   <div class="sec-hdr">
     <span class="sec-lbl">Gastos NCF — Resumen por tipo de gasto</span>
     <div style="display:flex;gap:8px">
@@ -1033,7 +1088,7 @@ window.addEventListener('message',e=>{
 // vista previa. No agrega filas solo: se confirma con «Agregar filas» (los
 // montos son sensibles y así verificas el mapeo de columnas).
 function receiveCapturedEnvios(text){
-  sw(4);
+  sw(9);
   const box=document.getElementById('envios-import');
   if(box) box.style.display='block';
   const ta=document.getElementById('envios-import-text');
@@ -1085,5 +1140,6 @@ function receiveCapturedEnvios(text){
 <script src="/js/direct-tour.js"></script>
 <script>(function(){var l=document.querySelector('.hdr-l');if(l)l.append(DirectTour.button('dgii'));DirectTour.auto('dgii',{ready:'.tabs .tab'});})();</script>
 <script src="/js/update-notice.js" defer></script>
+<script src="/dgii/estimacion.js?v=1"></script>
 </body>
 </html>

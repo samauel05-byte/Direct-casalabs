@@ -1,0 +1,49 @@
+/* Rediseño interno de NALA (solo lo carga /nala/index.html; Estados Financieros comparte nala.css y no lo usa).
+   Se carga después de direct-polish.css; los botones con degradado usan «html» para ganarle en especificidad. */
+:root { --nx1: #5b21b6; --nx2: #a78bfa; }
+.side { background: linear-gradient(180deg, var(--surface), var(--surface-2)); box-shadow: 4px 0 24px rgba(91,33,182,.09); }
+.brand { padding: 18px 16px 14px; }
+.logo { width: 40px; height: 40px; border-radius: 13px; box-shadow: 0 8px 18px rgba(91,33,182,.35); }
+.nav button { padding: 10px 12px; border-radius: 12px; transition: background .15s, transform .12s; }
+.nav button:hover { transform: translateX(2px); }
+.nav button.active { background: linear-gradient(135deg, var(--nx1), var(--nx2)); color: #fff; box-shadow: 0 8px 18px rgba(91,33,182,.28); }
+.topbar { padding: 14px 22px; background: linear-gradient(90deg, var(--surface), var(--surface-2)); box-shadow: 0 6px 20px rgba(91,33,182,.08); }
+.topbar h1 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+.topbar h1::before { content: ""; width: 6px; height: 22px; border-radius: 3px; background: linear-gradient(180deg, var(--nx1), var(--nx2)); }
+.scope-chip { padding: 4px 11px; border-radius: 999px; }
+.content { padding: 22px 24px; }
+.card { border-radius: 18px; padding: 18px 20px; border-top: 4px solid var(--nx2); box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 12px 28px rgba(91,33,182,.09); }
+.card h2 { font-size: 14px; letter-spacing: .3px; }
+.card h2::before { content: ""; width: 5px; height: 15px; border-radius: 3px; background: linear-gradient(180deg, var(--nx1), var(--nx2)); flex: none; }
+.kpi { border-radius: 16px; transition: transform .15s, box-shadow .15s; }
+.kpi.clickable:hover { transform: translateY(-3px); }
+.kpi .value { font-size: 24px; }
+.hero-sum { padding: 4px 2px; }
+.hero-sum .hs-pct .hs-num { font-size: 40px; background: linear-gradient(135deg, var(--nx1), var(--nx2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-sum .hs-pct .hs-num span { color: var(--muted); -webkit-text-fill-color: var(--muted); }
+.progress { height: 10px; border-radius: 10px; }
+.progress > div { background: linear-gradient(90deg, var(--nx1), var(--nx2)); border-radius: 10px; }
+.btn { border-radius: 11px; padding: 8px 14px; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.btn.sm { padding: 4px 10px; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+html .btn.primary { background: linear-gradient(135deg, var(--nx1), var(--nx2)); border-color: transparent; color: #fff; box-shadow: 0 8px 18px rgba(91,33,182,.28); }
+input, select, textarea { border-radius: 11px; padding: 8px 11px; transition: border-color .15s, box-shadow .15s; }
+input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+.drop { border-radius: 18px; padding: 34px 22px; transition: transform .15s, box-shadow .15s, border-color .15s, background .15s; }
+.drop.over, .drop:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(91,33,182,.2); }
+.table-wrap { border-radius: 14px; }
+th { text-transform: uppercase; font-size: 11px; letter-spacing: .4px; padding: 10px 11px; }
+td { padding: 8px 11px; }
+tr:not(.shaded):not(.inline-edit):nth-child(even) > td { background: rgba(127,127,127,.045); }
+tr.clickable:hover td { background: var(--accent-light); }
+.badge { padding: 3px 9px; border-radius: 999px; }
+.issue { border-radius: 12px; padding: 9px 12px; }
+.tabs { gap: 8px; border-bottom: 0; }
+.tabs button { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 8px 16px; transition: background .15s; }
+.tabs button.active { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--nx1), var(--nx2)); box-shadow: 0 6px 16px rgba(91,33,182,.28); }
+.modal { border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.toast { border-radius: 14px; }
+.recon div { border-radius: 12px; }
+.viewer-canvas { border-radius: 14px; }
+@media (max-width: 860px) { .content { padding: 12px; } .topbar { padding: 10px 14px; } .hero-sum .hs-pct .hs-num { font-size: 32px; } }
+@media print { .card { border-top: 0; box-shadow: none; } tr:nth-child(even) > td { background: none !important; } }

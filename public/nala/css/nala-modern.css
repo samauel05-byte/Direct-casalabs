@@ -47,5 +47,13 @@ tr.clickable:hover td { background: var(--accent-light); }
 .toast { border-radius: 14px; }
 .recon div { border-radius: 12px; }
 .viewer-canvas { border-radius: 14px; }
+/* Listas de lotes: fecha en una línea y botones de acción alineados en una sola fila */
+td.nw { white-space: nowrap; }
+td.chk { white-space: nowrap; text-align: right; width: 1%; }
+td.chk .btn.sm { padding: 5px 11px; }
+td.chk .btn.sm + .btn.sm { margin-left: 6px; }
+tr.clickable > td { padding-top: 13px; padding-bottom: 13px; }
+tr.clickable > td:first-child b { white-space: nowrap; }
+.table-wrap td .badge { margin: 1px 0; }
 @media (max-width: 860px) { .content { padding: 12px; } .topbar { padding: 10px 14px; } .hero-sum .hs-pct .hs-num { font-size: 32px; } }
 @media print { .card { border-top: 0; box-shadow: none; } tr:nth-child(even) > td { background: none !important; } }

@@ -47,3 +47,8 @@ test('Intereses moratorios: rediseño interno (banner con el total, desglose y c
   const h = fs.readFileSync(path.join(root, 'mora/index.html'), 'utf8');
   for (const t of ['Rediseño interno de Intereses moratorios', 'class="mo-hero"', 'Total a pagar', '.mo-parts', '@media print{.mo-hero']) assert.ok(h.includes(t), t);
 });
+
+test('Monitor DGII: rediseño interno (pestañas en píldora, cifras con barra, tarjeta de servicio con color de estado)', () => {
+  const h = fs.readFileSync(path.join(root, 'monitor/index.html'), 'utf8');
+  for (const t of ['Rediseño interno de Monitor DGII', 'class="card svc st-${st}', '.card.svc.st-down', '.sumcard:first-child{background:linear-gradient']) assert.ok(h.includes(t), t);
+});

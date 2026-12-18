@@ -80,6 +80,21 @@ td{padding:10px 12px;border-top:1px solid var(--bdr);vertical-align:top}tbody tr
 .tile{background:var(--surf2);border:1px solid transparent;border-radius:14px;padding:13px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s,transform .1s}
 .tile:hover{border-color:var(--acc);transform:translateY(-1px)}.tile b{display:block;font-size:22px;font-family:'Josefin Sans','Poppins',sans-serif}.tile span{font-size:12px;color:var(--fg2)}
 details.diag{margin-top:4px}details.diag>summary{cursor:pointer;font-weight:600;color:var(--fg2);padding:6px 2px}
+/* Promociones */
+.pr-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 14px}.pr-hero h2{margin:0;font-size:24px}
+.pr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.pr-stat{background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:12px 14px;box-shadow:var(--sh)}.pr-stat b{display:block;font-family:'Josefin Sans','Poppins',sans-serif;font-size:22px}.pr-stat span{font-size:12px;color:var(--fg2)}
+.step-h{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.step-h h3{margin:0;font-size:16px}
+.step-h .num{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(15,138,95,.35)}
+.step-sep{height:1px;background:var(--bdr);margin:20px 0 16px}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:12px}
+.offer{text-align:left;font:inherit;color:inherit;background:var(--surf2);border:2px solid transparent;border-radius:14px;padding:12px;cursor:pointer;transition:border-color .15s,transform .1s}
+.offer:hover{transform:translateY(-1px)}.offer.on{border-color:var(--acc);background:var(--accl)}.offer b{display:block;margin-bottom:2px}.offer span{font-size:12px;color:var(--fg2)}.offer i{font-style:normal;font-size:20px;display:block;margin-bottom:4px}
+#auto-prev:not(.mut){background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:14px;box-shadow:var(--sh)}
+#auto-prev pre{border:0!important;background:var(--bg)!important;border-radius:10px;padding:12px!important}
+.seg{display:inline-flex;background:var(--surf2);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.seg label{margin:0;padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:600;color:var(--fg2)}.seg input{display:none}.seg label.on{background:var(--surf);color:var(--acc);box-shadow:var(--sh)}
+.pr-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 8px}.pr-sec h2{margin:0;font-size:17px}
 @media(max-width:700px){.sp-wrap{grid-template-columns:1fr!important}}
 @media(max-width:640px){.wrap{padding:10px}.hdr{padding:10px 12px}.tabs{padding:10px 10px 0;overflow-x:auto;flex-wrap:nowrap}.tab{white-space:nowrap}.stat .val{font-size:22px}}
 </style>
@@ -441,8 +456,12 @@ function openPlanModal(id){
 }
 
 async function vPromos(){
+  function rpSet(on){ const r=$('rp-on'); if(!r) return; r.checked=!!on; $('rp-box').style.display=on?'flex':'none'; $('rp-note').style.display=on?'none':''; document.querySelectorAll('#rp-seg label').forEach(l=>l.classList.toggle('on',(l.dataset.rp==='1')===!!on)); const b=document.querySelector('#f-camp button.pri'); if(b&&!b.disabled) b.textContent=on?'Programar envíos repetidos':'Enviar campaña'; }
   const d=await api('campaigns'); const G=(await api('groups').catch(()=>({groups:[]}))).groups; const CHN={both:'Correo + WhatsApp',email:'Correo',whatsapp:'WhatsApp'};
-  $('view').innerHTML=providerWarn(d.providers)+`<form class="card" id="f-camp"><div class="grid">
+  const sentT=d.campaigns.reduce((n,c)=>n+(c.sent_count||0),0), failT=d.campaigns.reduce((n,c)=>n+(c.failed_count||0),0);
+  const [rp0,ob0]=await Promise.all([api('repeats').catch(()=>({repeats:[]})),api('optouts').catch(()=>({optouts:[]}))]); const rpAct=rp0.repeats.filter(r=>r.status==='active').length;
+  const stats=`<div class="pr-hero"><div><h2>📣 Promociones</h2><div class="mut">Ofrece tus servicios por correo, de forma ordenada y respetando las bajas.</div></div></div><div class="pr-stats"><div class="pr-stat"><b>${d.campaigns.length}</b><span>Campañas recientes</span></div><div class="pr-stat"><b class="okc">${sentT}</b><span>Correos enviados</span></div><div class="pr-stat"><b class="${failT?'bad':''}">${failT}</b><span>Fallidos</span></div><div class="pr-stat"><b>${G.length}</b><span>Grupos guardados</span></div><div class="pr-stat"><b>${rpAct}</b><span>Envíos repetidos activos</span></div><div class="pr-stat"><b>${ob0.optouts.length}</b><span>Correos en bajas</span></div></div>`;
+  $('view').innerHTML=providerWarn(d.providers)+stats+`<form class="card" id="f-camp"><div class="step-h"><span class="num">1</span><div><h3>Destinatarios</h3><div class="mut">Ponle un nombre a la campaña y elige a quién se envía.</div></div></div><div class="grid">
     ${f('Nombre interno *','<input name="name" required>')}${f('Canal','<select name="channel"><option value="email">Correo</option><option value="whatsapp">WhatsApp</option><option value="both">Ambos</option></select>')}
     ${f('Audiencia',`<select name="tag" id="aud"><option value="">Todos los clientes</option><option value="__list">📋 Lista de correos (pegar o subir de Excel)</option>${G.length?`<optgroup label="Grupos guardados">${G.map(g=>`<option value="__g:${esc(g.id)}">👥 ${esc(g.name)} (${g.count})</option>`).join('')}</optgroup>`:''}${d.tags.map(t=>`<option value="${esc(t)}">Etiqueta: ${esc(t)}</option>`).join('')}</select>`)}</div>
     <div style="margin-top:12px;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1;min-width:260px">➕ Agregar un correo para enviarle la promoción <span class="mut">(opcional: el nombre al lado)</span><input id="one-mail" placeholder="gerencia@empresa.com   Nombre del negocio" autocomplete="off"></label><button type="button" class="btn" id="one-add">Agregar correo</button></div>
@@ -455,33 +474,41 @@ async function vPromos(){
       <p class="mut" style="margin:8px 0 0">Se quitan los repetidos, los inválidos y los correos de la lista de bajas. Solo canal Correo, hasta 150 por envío: envía en tandas, porque muchos correos de golpe a personas que no te conocen pueden hacer que bloqueen el buzón corporativo. El nombre que pegues junto al correo se usa en el mensaje.</p>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="skip-recent" checked> Omitir a quien ya recibió una promoción en los últimos 7 días</label>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="manual-toggle"> Prefiero escribir yo mismo el asunto y el mensaje</label>
-      <div style="margin-top:10px;border:1px solid var(--bdr);border-radius:12px;padding:10px 12px">
-        <label class="chk"><input type="checkbox" id="rp-on"> 🔁 Repetir este envío automáticamente</label>
-        <div id="rp-box" hidden style="margin-top:8px;display:none;gap:10px;flex-wrap:wrap;align-items:flex-end">
-          <label class="f" style="min-width:140px">Repetir cada<select id="rp-every"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="5">5 días</option><option value="7" selected>7 días (semanal)</option><option value="14">14 días</option><option value="15">15 días</option><option value="30">30 días (mensual)</option></select></label>
-          <label class="f" style="min-width:90px">Durante<input id="rp-dur" type="number" min="1" max="365" value="1"></label>
-          <label class="f" style="min-width:110px">&nbsp;<select id="rp-unit"><option value="1">días</option><option value="7">semanas</option><option value="30" selected>meses</option></select></label>
-          <div class="mut" style="flex-basis:100%;line-height:1.5">Se manda a toda la lista cada vez que toque, hasta que pase el tiempo elegido. <b>Quien se dé de baja (enlace del correo o respondiendo BAJA) no vuelve a recibirlo</b>, aunque ya estuviera en cola. Los envíos salen poco a poco por el buzón de no-reply@.</div>
-        </div>
-      </div>
     </div>
-    <div id="auto-box" hidden style="margin-top:12px;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:var(--surf2)">
+    <div class="step-sep"></div><div class="step-h"><span class="num">2</span><div><h3>Mensaje</h3><div class="mut">Con una lista de correos, elige qué ofrecer y el texto se escribe solo con el nombre de cada persona. Con tus clientes, escribe tu mensaje.</div></div></div>
+    <div id="auto-box" hidden style="margin-top:0;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:var(--surf2)">
       <div style="font-weight:600;margin-bottom:4px">✨ El asunto y el mensaje se escriben solos</div>
-      <div class="mut" style="margin-bottom:8px;line-height:1.5">Cada destinatario recibe un correo de presentación de tus servicios con <b>su nombre</b>, en 3 versiones distintas para que no lleguen como un correo masivo. Al final lleva el enlace para darse de baja.</div>
-      <label class="f" style="max-width:420px;margin-bottom:8px">Qué ofrecer<select id="offer"><option value="general">Servicios generales (páginas web y sistemas a la medida)</option><option value="topografia">ToPo-CaSa, nuestro sistema de topografía (ingenieros y constructoras)</option><option value="nexo">Nexo, seguimiento de pendientes para equipos</option><option value="direct">Direct, bóveda de credenciales y flujo fiscal (contadores)</option></select></label>
+      <div class="mut" style="margin-bottom:10px;line-height:1.5">Cada destinatario recibe un correo con <b>su nombre</b>, en 3 versiones distintas para que no lleguen como un correo masivo. Al final lleva el enlace para darse de baja.</div>
+      <div class="offers" id="offer-cards">
+        <button type="button" class="offer on" data-offer="general"><i>🌐</i><b>Servicios generales</b><span>Páginas web y sistemas a la medida</span></button>
+        <button type="button" class="offer" data-offer="topografia"><i>📐</i><b>ToPo-CaSa</b><span>Sistema de topografía para ingenieros y constructoras</span></button>
+        <button type="button" class="offer" data-offer="nexo"><i>✅</i><b>Nexo</b><span>Seguimiento de pendientes para equipos</span></button>
+        <button type="button" class="offer" data-offer="direct"><i>🔐</i><b>Direct</b><span>Bóveda de credenciales y flujo fiscal (contadores)</span></button>
+      </div>
+      <select id="offer" hidden><option value="general">Servicios generales (páginas web y sistemas a la medida)</option><option value="topografia">ToPo-CaSa, nuestro sistema de topografía (ingenieros y constructoras)</option><option value="nexo">Nexo, seguimiento de pendientes para equipos</option><option value="direct">Direct, bóveda de credenciales y flujo fiscal (contadores)</option></select>
       <div id="auto-prev" class="mut">Pega la lista de correos y aquí verás el asunto y el mensaje que se enviará.</div></div>
     <div id="manual-box"><div style="margin-top:12px">${f('Asunto (correo)','<input name="subject">')}</div>
     <div style="margin-top:12px">${f('Mensaje * — variables: {{nombre}} {{empresa}} {{negocio}}','<textarea name="body" rows="5" required></textarea>')}</div></div>
+    <div class="step-sep"></div><div class="step-h"><span class="num">3</span><div><h3>Envío</h3><div class="mut">Confirma y envía.</div></div></div>
+    <div id="rp-wrap" hidden><div class="seg" id="rp-seg"><label class="on" data-rp="0">⚡ Enviar ahora</label><label data-rp="1">🔁 Repetir automáticamente</label></div>
+      <div id="rp-note" class="mut" style="margin-bottom:8px">Se envía en tandas, con barra de progreso.</div>
+      <div style="display:none"><input type="checkbox" id="rp-on"></div>
+      <div id="rp-box" style="margin-top:4px;display:none;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <label class="f" style="min-width:140px">Repetir cada<select id="rp-every"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="5">5 días</option><option value="7" selected>7 días (semanal)</option><option value="14">14 días</option><option value="15">15 días</option><option value="30">30 días (mensual)</option></select></label>
+        <label class="f" style="min-width:90px">Durante<input id="rp-dur" type="number" min="1" max="365" value="1"></label>
+        <label class="f" style="min-width:110px">&nbsp;<select id="rp-unit"><option value="1">días</option><option value="7">semanas</option><option value="30" selected>meses</option></select></label>
+        <div class="mut" style="flex-basis:100%;line-height:1.5">Se manda a toda la lista cada vez que toque, hasta que pase el tiempo elegido. <b>Quien se dé de baja (enlace del correo o respondiendo BAJA) no vuelve a recibirlo</b>, aunque ya estuviera en cola. Los envíos salen poco a poco por el buzón de no-reply@.</div>
+      </div></div>
     <label class="chk" style="margin-top:12px;align-items:flex-start"><input type="checkbox" name="confirm" style="margin-top:3px"><span>Confirmo que puedo contactar a estos destinatarios. Se respeta el consentimiento de cada cliente, se omiten los correos en bajas y se añade al final el aviso para responder BAJA.</span></label>
     <div class="right" style="margin-top:12px"><button class="btn pri">Enviar campaña</button></div></form>
-    <div class="tw"><table><thead><tr><th>Fecha</th><th>Campaña</th><th>Canal</th><th>Audiencia</th><th>Enviados</th><th>Fallidos</th><th></th></tr></thead><tbody>${d.campaigns.map(c=>`<tr><td>${dt(c.created_at)}</td><td>${esc(c.name)}</td><td>${CHN[c.channel]}</td><td>${esc(c.audience_tag||'Todos')}</td><td>${c.sent_count}</td><td>${c.failed_count}</td><td>${c.channel!=='whatsapp'&&c.sent_count?`<button type="button" class="btn sm" data-grpcamp="${esc(c.id)}" data-grpname="${esc(c.name)}">Guardar como grupo</button> `:''}<button type="button" class="btn sm" data-campdel="${esc(c.id)}" data-campn="${esc(c.name)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7" class="mut">Sin campañas todavía.</td></tr>'}</tbody></table></div>`
+    <div class="pr-sec"><h2>🗂️ Campañas recientes</h2></div><div class="tw"><table><thead><tr><th>Fecha</th><th>Campaña</th><th>Canal</th><th>Audiencia</th><th>Enviados</th><th>Fallidos</th><th></th></tr></thead><tbody>${d.campaigns.map(c=>`<tr><td>${dt(c.created_at)}</td><td>${esc(c.name)}</td><td>${CHN[c.channel]}</td><td>${esc(c.audience_tag||'Todos')}</td><td>${c.sent_count}</td><td>${c.failed_count}</td><td>${c.channel!=='whatsapp'&&c.sent_count?`<button type="button" class="btn sm" data-grpcamp="${esc(c.id)}" data-grpname="${esc(c.name)}">Guardar como grupo</button> `:''}<button type="button" class="btn sm" data-campdel="${esc(c.id)}" data-campn="${esc(c.name)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7" class="mut">Sin campañas todavía.</td></tr>'}</tbody></table></div>`
    +`<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px;font-size:15px">Grupos guardados</h2>${G.length?G.map(g=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--bdr)"><b>${esc(g.name)}</b><span class="mut">${g.count} correo(s)</span><span style="margin-left:auto;display:flex;gap:6px"><button type="button" class="btn sm" data-grpuse="${esc(g.id)}">Usar</button><button type="button" class="btn sm" data-grpdel="${esc(g.id)}" data-grpn="${esc(g.name)}">Eliminar</button></span></div>`).join(''):'<p class="mut" style="margin:0">Aún no hay grupos. Pega una lista, ponle nombre y pulsa «Guardar grupo»; o en la tabla de arriba usa «Guardar como grupo» para recuperar a quiénes ya les enviaste.</p>'}</div>`;
   const aud=$('aud'), chan=document.querySelector('#f-camp [name=channel]'), box=$('listbox'), ta=$('list-text'), manual=$('manual-toggle'), msgTa=document.querySelector('#f-camp [name=body]');
   let prevTimer=null;
   const refreshPrev=()=>{ clearTimeout(prevTimer); prevTimer=setTimeout(async()=>{ const el=$('auto-prev'), row=parseList(ta.value).rows[0]; if(!el) return;
     if(!row){ el.className='mut'; el.textContent='Pega la lista de correos y aquí verás el asunto y el mensaje que se enviará.'; return; }
     try{ const r=await api('campaigns/preview',{method:'POST',body:{name:row.name,email:row.email,offer:$('offer').value}}); el.className=''; el.innerHTML=`<div class="mut" style="font-size:12px">Así le llegaría, por ejemplo, a ${esc(row.name||row.email)}:</div><div style="margin-top:6px"><b>Asunto:</b> ${esc(r.subject)}</div><pre style="white-space:pre-wrap;font:inherit;margin:6px 0 0;padding:10px;border:1px solid var(--bdr);border-radius:10px;background:var(--bg)">${esc(r.body)}</pre>`; }catch(er){ el.className='mut'; el.textContent='No se pudo mostrar la vista previa: '+er.message; } },350); };
-  const upd=()=>{ const isList=aud.value==='__list', useAuto=isList&&!manual.checked; box.hidden=!isList; $('auto-box').hidden=!useAuto; $('manual-box').hidden=useAuto; msgTa.required=!useAuto; if(useAuto) refreshPrev(); if(isList){ chan.value='email'; } [...chan.options].forEach(o=>{ if(o.value!=='email') o.disabled=isList; });
+  const upd=()=>{ const isList=aud.value==='__list', useAuto=isList&&!manual.checked; box.hidden=!isList; $('rp-wrap').hidden=!isList; if(!isList){ rpSet(false); } $('auto-box').hidden=!useAuto; $('manual-box').hidden=useAuto; msgTa.required=!useAuto; if(useAuto) refreshPrev(); if(isList){ chan.value='email'; } [...chan.options].forEach(o=>{ if(o.value!=='email') o.disabled=isList; });
     if(isList){ const r=parseList(ta.value); $('list-count').textContent=r.rows.length?`${r.rows.length} correo(s) válidos${r.dups?` · ${r.dups} repetidos`:''}${r.bad?` · ${r.bad} inválidos`:''}`:'Aún no hay correos.'; } };
   const useGroup=id=>{ const g=G.find(x=>x.id===id); if(!g) return; ta.value=g.emails.map(r=>r.email+(r.name?'\t'+r.name:'')).join('\n'); aud.value='__list'; $('grp-name').value=g.name; upd(); box.scrollIntoView({behavior:'smooth',block:'center'}); flash('Grupo «'+g.name+'» cargado ('+g.count+' correos). Puedes editarlo antes de enviar.'); };
   aud.addEventListener('change',()=>{ if(aud.value.startsWith('__g:')) useGroup(aud.value.slice(4)); });
@@ -496,8 +523,9 @@ async function vPromos(){
       const nm=prompt('Nombre del grupo con los correos de esta campaña:',b.dataset.grpname); if(!nm) return; const r=await api('groups/from-campaign',{method:'POST',body:{campaign_id:b.dataset.grpcamp,name:nm}}); await load(); flash(r.message);
     }catch(er){ flash(er.message,'err'); } };
   aud.onchange=upd; ta.oninput=upd; manual.onchange=upd; $('offer').onchange=refreshPrev; upd();
-  const rpOn=$('rp-on'), rpTog=()=>{ $('rp-box').style.display=rpOn.checked?'flex':'none'; const b=document.querySelector('#f-camp button.pri'); if(b&&!b.disabled) b.textContent=rpOn.checked?'Programar envíos repetidos':'Enviar campaña'; };
-  rpOn.onchange=rpTog;
+  const syncCards=()=>document.querySelectorAll('#offer-cards .offer').forEach(c=>c.classList.toggle('on',c.dataset.offer===$('offer').value));
+  document.getElementById('offer-cards').onclick=e=>{ const c=e.target.closest('.offer'); if(!c) return; $('offer').value=c.dataset.offer; syncCards(); refreshPrev(); };
+  $('rp-seg').onclick=e=>{ const l=e.target.closest('[data-rp]'); if(l) rpSet(l.dataset.rp==='1'); };
   // «Agregar un correo»: lo suma a la lista de la campaña y deja la audiencia en «lista de correos» (se puede repetir para varios).
   const addOne=()=>{ const inp=$('one-mail'), txt=inp.value.trim(); if(!txt) return;
     if(!parseList(txt).rows.length){ flash('Ese correo no parece válido: revisa que tenga @ y dominio.','err'); inp.focus(); return; }

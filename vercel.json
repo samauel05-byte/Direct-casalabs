@@ -9,6 +9,7 @@
     { "source": "/api/nala/:path*", "destination": "/api/nala?route=:path*" },
     { "source": "/api/nomina/:path*", "destination": "/api/nomina?route=:path*" },
     { "source": "/api/cobros/:path*", "destination": "/api/cobros?route=:path*" },
+    { "source": "/api/calendario/:path*", "destination": "/api/calendario?route=:path*" },
     { "source": "/api/estados/:path*", "destination": "/api/estados?route=:path*" },
     { "source": "/api/monitor/:path*", "destination": "/api/monitor?route=:path*" },
     { "source": "/api/ai/:path*", "destination": "/api/ai?route=:path*" },
@@ -55,6 +56,7 @@
   "crons": [
     { "path": "/api/nala/jobs/worker", "schedule": "17 6 * * *" },
     { "path": "/api/nomina/cron", "schedule": "0 13 * * *" },
+    { "path": "/api/calendario/cron", "schedule": "30 12 * * *" },
     { "path": "/api/cobros/cron?slot=1", "schedule": "0 12 * * *" },
     { "path": "/api/cobros/cron?slot=2", "schedule": "0 17 * * *" },
     { "path": "/api/cobros/cron?slot=3", "schedule": "0 22 * * *" },

@@ -80,6 +80,8 @@ html .btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
 .cf-past{margin-bottom:14px}.cf-past>summary{cursor:pointer;font-weight:700;color:var(--acc2);padding:8px 4px}
 @media(max-width:760px){.cf-hero{grid-template-columns:1fr}}
 @media print{.mo-tabs{display:none!important}}
+
+.cal-mail{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--surf2);border:1px solid var(--bdr)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/img/favicon-mora.svg?v=2">
@@ -104,6 +106,14 @@ html .btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
         <label class="f">Cierre fiscal de las sociedades (IR-2)<select id="cal-cierre"></select></label>
       </div>
       <div class="chk-row" id="cal-grupos" style="margin-top:10px"></div>
+      <div class="cal-mail noprint" id="cal-mail">
+        <b>📧 Recordatorios por correo</b>
+        <div class="note" style="margin:4px 0 8px">Direct te escribe una vez al día solo si algo vence en los días que marques. Usa el año, el cierre fiscal y los tipos que tengas elegidos arriba.</div>
+        <label class="chk"><input type="checkbox" id="cal-mail-on"> Quiero recibir los recordatorios</label>
+        <div class="chk-row" id="cal-mail-days" style="margin:8px 0"></div>
+        <label class="f" style="max-width:360px">Correo<input id="cal-mail-email" type="email" placeholder="tu@correo.com" autocomplete="email"></label>
+        <div class="row"><button class="btn" id="cal-mail-save" type="button">Guardar avisos</button><span class="note" id="cal-mail-msg"></span></div>
+      </div>
       <div class="row"><button class="btn pri" id="cal-ics" type="button">Descargar calendario (.ics) con alarmas</button><span class="note" id="cal-ics-note">Se abre en Google Calendar, Outlook o el calendario del teléfono y avisa 3 días y 1 día antes.</span></div>
     </div>
     <div id="cal-out"></div>
@@ -252,6 +262,36 @@ render();
         return (pasados.length?`<details class="cf-past"><summary>Meses anteriores (${pasados.length})</summary>${pasados.map(card).join('')}</details>`:'')+vig.map(card).join(''); })();
   }
   $('cal-ics').onclick=()=>{ const blob=new Blob([CF.toIcs(list(),'Calendario fiscal Direct')],{type:'text/calendar;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='calendario-fiscal-'+$('cal-anio').value+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); };
+  // Recordatorios por correo (se guardan por usuario en el servidor; el cron diario los envía).
+  const DIAS=[[3,'3 días antes'],[2,'2 días antes'],[1,'1 día antes'],[0,'El mismo día'],[5,'5 días antes'],[7,'7 días antes']];
+  $('cal-mail-days').innerHTML=DIAS.map(([d,l])=>`<label class="chk"><input type="checkbox" data-d="${d}" ${d<=3&&d!==2?'checked':''}> ${l}</label>`).join('');
+  const authH=()=>{ const h={'Content-Type':'application/json'}; let t='',sid=''; try{ t=(serpHost()||window).sessionStorage.getItem('dtoken')||sessionStorage.getItem('dtoken')||''; }catch(e){} try{ sid=localStorage.getItem('direct_session_id')||''; }catch(e){} if(t)h.Authorization='Bearer '+t; if(sid)h['X-Direct-Session']=sid; return h; };
+  const mmsg=(t,bad)=>{ const m=$('cal-mail-msg'); m.textContent=t; m.style.color=bad?'var(--bad)':''; };
+  let mailLoaded=false;
+  async function loadMail(){
+    if(mailLoaded) return; mailLoaded=true;
+    try{
+      const r=await fetch('/api/calendario/alerts',{headers:authH()}); const d=await r.json();
+      if(!r.ok) throw new Error(d.error||'No se pudo leer tu configuración.');
+      const sub=d.sub||{}; $('cal-mail-on').checked=!!sub.enabled; $('cal-mail-email').value=sub.email||'';
+      document.querySelectorAll('#cal-mail-days [data-d]').forEach(c=>{ c.checked=(sub.days||[3,1,0]).includes(Number(c.dataset.d)); });
+      if(sub.cierre) $('cal-cierre').value=String(sub.cierre);
+      if(Array.isArray(sub.grupos)){ sel.clear(); sub.grupos.forEach(g=>sel.add(g)); document.querySelectorAll('#cal-grupos [data-g]').forEach(c=>{ c.checked=sel.has(c.dataset.g); }); draw(); }
+      if(d.mailReady===false) mmsg('El correo de Direct aún no está configurado: los avisos no saldrán hasta que se configure.',true);
+      else if(sub.last_sent) mmsg('Último aviso enviado: '+dmy2(String(sub.last_sent).slice(0,10)));
+    }catch(e){ mailLoaded=false; mmsg(e.message||'No se pudo leer tu configuración.',true); }
+  }
+  $('cal-mail-save').onclick=async()=>{
+    const days=[...document.querySelectorAll('#cal-mail-days [data-d]')].filter(c=>c.checked).map(c=>Number(c.dataset.d));
+    const btn=$('cal-mail-save'); btn.disabled=true; mmsg('Guardando…');
+    try{
+      const r=await fetch('/api/calendario/alerts',{method:'PUT',headers:authH(),body:JSON.stringify({enabled:$('cal-mail-on').checked,email:$('cal-mail-email').value.trim()||undefined,days,cierre:Number($('cal-cierre').value),grupos:[...sel]})});
+      const d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo guardar.');
+      mmsg($('cal-mail-on').checked?'Listo: recibirás los avisos en ese correo.':'Avisos desactivados.');
+    }catch(e){ mmsg(e.message||'No se pudo guardar.',true); }
+    btn.disabled=false;
+  };
+  tabF.addEventListener('click',loadMail);
   if(location.hash==='#calendario') show('cal');
 })();
 </script>

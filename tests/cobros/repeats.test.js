@@ -66,6 +66,6 @@ test('envíos repetidos: detener y eliminar; la pasada del cron y la pantalla lo
   assert.ok(!db.cobros_repeats.some(r => r.id === c.id));
   const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
   assert.match(rd('api/cobros.js'), /api\.runRepeats\(\)/);
-  assert.match(rd('public/cobros/index.html'), /Repetir este envío automáticamente/);
+  assert.match(rd('public/cobros/index.html'), /Repetir automáticamente/);
   assert.match(rd('supabase/migrations/202612180001_cobros_repeticiones.sql'), /alter table public\.cobros_repeats enable row level security/);
 });

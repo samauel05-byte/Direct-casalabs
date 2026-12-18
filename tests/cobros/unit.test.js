@@ -720,3 +720,12 @@ test('Twilio: configuración (número o Messaging Service), errores traducidos y
     assert.match(M.twilioError(401, JSON.stringify({ code: 20003 })), /credenciales/);
   } finally { global.fetch = realFetch; for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
 });
+
+test('promos mejoradas: todas las ofertas llevan firma, invitación a responder y sin precios ni enlaces', () => {
+  for (const offer of ['general', 'topografia', 'nexo', 'direct']) for (let i = 0; i < 12; i++) {
+    const m = L.autoPromo({ name: 'Ana Pérez', email: `m${i}@x.com` }, offer);
+    assert.match(m.body, /me interesa/); assert.match(m.body, /\n\nSaludos,\n/); assert.doesNotMatch(m.subject + m.body, /\{\{|undefined|http|US\$|RD\$/);
+  }
+  const d = L.autoPromo({ name: 'Ana', email: 'a1@x.com' }, 'direct').body + L.autoPromo({ name: 'Ana', email: 'a2@x.com' }, 'direct').body + L.autoPromo({ name: 'Ana', email: 'a3@x.com' }, 'direct').body;
+  assert.match(d, /sin instalar extensiones/);
+});

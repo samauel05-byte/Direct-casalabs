@@ -10,11 +10,13 @@ html[data-mx]{--mxg:linear-gradient(135deg,var(--mx1),var(--mx2));--mxs:color-mi
 
 /* Cabecera con degradado del color del módulo */
 html[data-mx] .hdr,html[data-mx] header.top{background:var(--mxg)!important;color:#fff!important;border-bottom:0!important;box-shadow:0 4px 20px var(--mxs)!important;backdrop-filter:none!important}
-html[data-mx] .hdr h1,html[data-mx] .hdr-title,html[data-mx] .hdr-sub,html[data-mx] .hdr-info,html[data-mx] .hdr label,html[data-mx] .hdr .pill,html[data-mx] header.top .brand,html[data-mx] header.top .brand b,html[data-mx] header.top .muted,html[data-mx] header.top .mono{color:#fff!important}
+html[data-mx] .hdr h1,html[data-mx] .hdr-title,html[data-mx] .hdr-sub,html[data-mx] .hdr-info,html[data-mx] .hdr label,html[data-mx] header.top .brand,html[data-mx] header.top .brand b,html[data-mx] header.top .muted,html[data-mx] header.top .mono{color:#fff!important}
 html[data-mx] .hdr h1::before,html[data-mx] .hdr-title::before{content:var(--mxi);margin-right:9px;background:rgba(255,255,255,.2);border-radius:10px;padding:3px 7px;font-size:.9em}
 html[data-mx] .hdr .back,html[data-mx] .hdr .back-btn,html[data-mx] .hdr .btn,html[data-mx] .hdr .btn-outline,html[data-mx] header.top .btn,html[data-mx] header.top button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.38)!important;border-radius:10px!important}
 html[data-mx] .hdr .back:hover,html[data-mx] .hdr .btn:hover,html[data-mx] header.top .btn:hover{background:rgba(255,255,255,.3)!important}
 html[data-mx] .hdr .btn-primary,html[data-mx] .hdr .btn.pri{background:#fff!important;color:var(--mx1)!important;border-color:#fff!important}
+/* Etiquetas de estado de la cabecera (p. ej. «Monitor activo»): fondo claro y letra oscura para que se lean */
+html[data-mx] .hdr .pill{background:rgba(255,255,255,.96)!important;color:#1e1810!important;border:1px solid rgba(255,255,255,.6)!important;font-weight:800}
 html[data-mx] .hdr select,html[data-mx] .hdr input{background:rgba(255,255,255,.96)!important;color:#1e1810!important;border-color:rgba(255,255,255,.5)!important;border-radius:9px}
 html[data-mx] header.top .brand .mk{background:#fff!important;color:var(--mx1)!important;box-shadow:none!important}
 

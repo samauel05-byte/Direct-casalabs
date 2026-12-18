@@ -21,8 +21,19 @@ test('diseño moderno por módulo: IR-2, Monitor DGII, Intereses moratorios y N�
   for (const m of ['ir2', 'monitor', 'mora', 'nomina']) {
     assert.ok(css.includes(`html[data-mx="${m}"]`), m);
     const pg = fs.readFileSync(path.join(root, m === 'ir2' ? 'ir2/index.html' : `${m}/index.html`), 'utf8');
-    assert.match(pg, new RegExp(`<html[^>]*data-mx="${m}"`)); assert.match(pg, /\/css\/direct-modern\.css\?v=1/);
+    assert.match(pg, new RegExp(`<html[^>]*data-mx="${m}"`)); assert.match(pg, /\/css\/direct-modern\.css\?v=2/);
   }
   const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   for (const t of ['id="clients-q"', 'function drawClients', 'client-avatar', 'client-chip']) assert.ok(idx.includes(t), t);
+});
+
+test('Monitor DGII: la etiqueta de estado de la cabecera lleva letra oscura sobre fondo claro (se lee)', () => {
+  const css = fs.readFileSync(path.join(root, 'css/direct-modern.css'), 'utf8');
+  assert.match(css, /\.hdr \.pill\{background:rgba\(255,255,255,\.96\)!important;color:#1e1810!important/);
+  assert.doesNotMatch(css, /\.hdr \.pill,html\[data-mx\] header\.top \.brand/);
+});
+
+test('Nómina: rediseño interno (empleados con avatar, cifras con icono, planilla con primera columna fija)', () => {
+  const nom = fs.readFileSync(path.join(root, 'nomina/index.html'), 'utf8');
+  for (const t of ['🏢 Empresas activas', '💵 Neto de la quincena', 'Rediseño interno de Nómina', '#grid th:first-child', 'class="emp"><span class="av"']) assert.ok(nom.includes(t), t);
 });

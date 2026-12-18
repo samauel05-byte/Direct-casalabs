@@ -129,3 +129,21 @@ test('pantalla de Respuestas: filtros (por atender, interesados, atendidas, no i
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8');
   for (const t of ['Por atender', 'Interesados', 'Atendidas', 'No interesados', 'Bajas', 'id="rep-seg"', 'REPF']) assert.ok(ui.includes(t) || ui.includes(t.replace(/"/g, '\\"')), t);
 });
+
+test('scanInbox también lee ventas@ y guarda solo las respuestas a promociones (con «Re:»), sin guardar otros correos', async () => {
+  const db = mem({ cobros_log: [{ kind: 'promo', recipient: 'cargotec@x.com', tenant_id: 't1', campaign_id: null, created_at: '2026-12-15' }] });
+  const stub = (m, exports) => { require.cache[require.resolve(m)] = { id: m, filename: m, loaded: true, exports }; };
+  stub('../../lib/supabase', db.supabase);
+  stub('../../lib/cobros/messaging', { providers: () => ({}), dispatch: async () => null, sendEmail: async () => ({ ok: true }), inboxAccount: () => ({ prefix: 'COBROS', account: require('../../lib/mail').accountConfig('COBROS') }), ownAddresses: () => new Set(['info@casalabs.com.do', 'ventas@casalabs.com.do']) });
+  Object.assign(process.env, { COBROS_SMTP_USER: 'info@casalabs.com.do', COBROS_SMTP_PASS: 'x', MAIL_SMTP_HOST: 'smtp.x', MAIL_IMAP_HOST: 'imap.x', VENTAS_SMTP_USER: 'ventas@casalabs.com.do', VENTAS_SMTP_PASS: 'y' });
+  delete require.cache[require.resolve('../../lib/cobros/api')];
+  const api = require('../../lib/cobros/api');
+  const mk = (id, subject, text) => ({ uid: id, raw: Buffer.from(`From: "Cargotec" <cargotec@x.com>\r\nTo: ventas@casalabs.com.do\r\nSubject: ${subject}\r\nMessage-ID: <v${id}@x>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${text}\r\n`) });
+  const users = [];
+  const fetchNew = async imap => { users.push(imap.user); return imap.user === 'ventas@casalabs.com.do' ? { validity: '9', maxUid: 2, messages: [mk(1, 'Re: Nexo: seguimiento de pendientes', 'Me interesa, agendemos la reunión'), mk(2, 'Cotización pendiente', 'Adjunto la orden de compra')] } : { validity: '1', maxUid: 0, messages: [] }; };
+  const r = await api.scanInbox({ fetchNew });
+  assert.deepEqual(users, ['info@casalabs.com.do', 'ventas@casalabs.com.do']);
+  assert.equal(r.ventas.saved, 1); assert.equal(db.T.cobros_replies.length, 1); assert.equal(db.T.cobros_replies[0].class, 'interest');
+  assert.ok(db.T.cobros_inbox_state.some(x => x.id === 'inbox-ventas'));
+  for (const k of ['VENTAS_SMTP_USER', 'VENTAS_SMTP_PASS']) delete process.env[k];
+});

@@ -1095,6 +1095,26 @@ tbody tr:nth-child(even){background:var(--surface-2);}
       </div>
     </div>
 
+    <div class="manual-card" id="ef-card">
+      <div class="slabel" style="margin-bottom:6px;">Estimación fiscal del año</div>
+      <div class="field-help" style="margin-bottom:10px">Sube todos los 606 y 607 del año (o tráelos de NALA), agrúpalos por tipo de gasto y compáralos con los reportes de la DGII. Luego anota los anticipos pagados: la suma pasa sola al resumen y al campo «Anticipos pagados» del IR-2.</div>
+      <div class="manual-grid">
+        <div class="field-grp"><label class="field-lbl" for="ef-anio">Año del ejercicio</label><input class="field-inp" id="ef-anio" type="number" min="2015" max="2100" step="1"></div>
+        <div class="field-grp"><label class="field-lbl" for="fi-ef606">1 · Todos los 606 del año</label><input class="field-inp" id="fi-ef606" type="file" multiple accept=".pdf,.csv,.xlsx,.xls,.xlsm,.xlsb"></div>
+        <div class="field-grp"><label class="field-lbl" for="fi-efgastos">Reporte «Gastos NCF» de la DGII</label><input class="field-inp" id="fi-efgastos" type="file" accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.pdf"></div>
+        <div class="field-grp"><label class="field-lbl" for="fi-ef607">2 · Todos los 607 del año</label><input class="field-inp" id="fi-ef607" type="file" multiple accept=".pdf,.csv,.xlsx,.xls,.xlsm,.xlsb"></div>
+        <div class="field-grp"><label class="field-lbl" for="fi-efterceros">Datos de terceros de la DGII</label><input class="field-inp" id="fi-efterceros" type="file" accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.pdf"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn btn-sm" id="btn-ef-nala" type="button">Traer el año de NALA (usa el RNC de arriba)</button><button class="btn btn-ghost btn-sm" id="btn-ef-rst" type="button">Limpiar estimación</button></div>
+      <div class="field-help" id="ef-status"></div>
+      <div id="ef-gastos"></div>
+      <div id="ef-ventas"></div>
+      <div class="slabel" style="margin:16px 0 6px;">3 · Anticipos pagados en el año</div>
+      <div class="field-help" style="margin-bottom:8px">Los primeros 4 meses el cliente paga un anticipo y del mes 5 al 12 otro: anota cada pago. Se suman solos.</div>
+      <div id="ef-anticipos"></div>
+      <div id="ef-resumen"></div>
+    </div>
+
     <div class="manual-card">
       <div class="slabel" style="margin-bottom:6px;">Ajustes fiscales y créditos</div>
       <div class="manual-grid">
@@ -2467,6 +2487,160 @@ function updateIT1() {
     const existing=cuadreEl.querySelector('.alert.ok');if(existing)existing.remove();cuadreEl.appendChild(nota);
   }
 }
+
+
+// ── Estimación fiscal (IR-2): 606 y 607 del año, reportes de la DGII y anticipos ──
+const EF={c606:[],c607:[],gastos:null,terceros:null,names:{c606:[],c607:[],gastos:'',terceros:''}};
+const efNcf=v=>String(v==null?'':v).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const efNum=v=>{const n=cleanNum(v);return Number.isFinite(n)?n:0;};
+const efMeses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function efFrom606(rows){
+  const d=process606(rows);
+  return (d.revision||[]).map(r=>({ncf:efNcf(r.ncf),rnc:String(r.rnc||'').replace(/\D/g,''),tipo:compraTipoKey(r.tipo)||'sin',monto:Math.abs(r.total||0),itbis:Math.abs(r.itbis||0),ret:Math.abs(r.ret||0),neg:(r.total||0)<0}));
+}
+function efFrom607(rows){
+  const d=process607(rows);
+  return (d.facturas||[]).map(f=>({ncf:efNcf(f.ncf),rnc:String(f.rnc||'').replace(/\D/g,''),monto:r2((f.grav||0)+(f.exento||0))||Math.max(Math.abs(f.total||0)-Math.abs(f.itbis||0),0),itbis:Math.abs(f.itbis||0),neg:(f.total||0)<0}));
+}
+// Lee un reporte de la DGII (gastos NCF o datos de terceros): detecta las columnas por su encabezado.
+function efParseReport(rows){
+  const headers=Object.keys(rows[0]||{}),n=h=>normKey(h),find=(...res)=>{for(const re of res){const h=headers.find(x=>re.test(n(x)));if(h)return h;}return null;};
+  const cm={ncf:find(/^ncf/,/comprobante/,/ncf/),rnc:find(/rnc|cedula|identificacion/),monto:find(/monto.*factur/,/total.*factur/,/^monto/,/valor/),itbis:find(/itbis.*factur/,/^itbis(?!.*(reten|percib|costo|adelant))/),tipo:find(/tipo.*(gasto|bien|servicio)/,/^tipo_gasto|gasto/)};
+  if(!cm.ncf)throw new Error('No encontré la columna del NCF en el reporte.');
+  const out=rows.map(r=>({ncf:efNcf(r[cm.ncf]),rnc:cm.rnc?String(r[cm.rnc]||'').replace(/\D/g,''):'',monto:cm.monto?Math.abs(efNum(r[cm.monto])):0,itbis:cm.itbis?Math.abs(efNum(r[cm.itbis])):0,tipo:cm.tipo?(compraTipoKey(r[cm.tipo])||'sin'):null})).filter(r=>r.ncf);
+  return {rows:out,cols:cm};
+}
+function efSum(list,k){return r2(list.reduce((n,r)=>n+(r[k]||0),0));}
+function efCompare(mine,theirs){
+  const group=l=>{const m=new Map();l.forEach(r=>{if(!r.ncf)return;const e=m.get(r.ncf)||{ncf:r.ncf,rnc:r.rnc,tipo:r.tipo,monto:0,itbis:0};e.monto=r2(e.monto+(r.monto||0));e.itbis=r2(e.itbis+(r.itbis||0));m.set(r.ncf,e);});return m;};
+  const mm=group(mine),tm=group(theirs),soloMio=[],soloSuyo=[],difs=[];
+  mm.forEach((a,k)=>{const b=tm.get(k);if(!b)soloMio.push(a);else if(Math.abs(a.monto-b.monto)>1||Math.abs(a.itbis-b.itbis)>1)difs.push({ncf:k,rnc:a.rnc||b.rnc,miMonto:a.monto,suMonto:b.monto,miItbis:a.itbis,suItbis:b.itbis});});
+  tm.forEach((b,k)=>{if(!mm.has(k))soloSuyo.push(b);});
+  return {soloMio,soloSuyo,difs,miMonto:efSum([...mm.values()],'monto'),suMonto:efSum([...tm.values()],'monto'),miItbis:efSum([...mm.values()],'itbis'),suItbis:efSum([...tm.values()],'itbis'),miN:mm.size,suN:tm.size};
+}
+function efTable(head,rows,right){
+  if(!rows.length)return '';
+  return `<div class="table-wrap" style="max-height:300px;overflow:auto"><table><thead><tr>${head.map(h=>`<th>${escH(h)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,100).map(r=>`<tr>${r.map((c,i)=>`<td${right&&right.includes(i)?' style="text-align:right"':''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${rows.length>100?`<p class="tnote">Mostrando 100 de ${fmtI(rows.length)}.</p>`:''}`;
+}
+function efCompareHtml(c,labelMio,labelSuyo){
+  const dm=r2(c.miMonto-c.suMonto),di=r2(c.miItbis-c.suItbis),ok=Math.abs(dm)<=1&&Math.abs(di)<=1&&!c.soloMio.length&&!c.soloSuyo.length&&!c.difs.length;
+  const head=`<div class="alert ${ok?'ok':'warn'}" style="display:block;margin:8px 0"><strong>${ok?'Las dos cifras coinciden.':'Hay diferencias.'}</strong> ${labelMio}: ${fmtM(c.miMonto)} (${fmtI(c.miN)} NCF) · ${labelSuyo}: ${fmtM(c.suMonto)} (${fmtI(c.suN)} NCF) · diferencia de monto <strong>${fmtM(dm)}</strong>, de ITBIS <strong>${fmtM(di)}</strong>.</div>`;
+  return head
+    +(c.soloSuyo.length?`<div class="slabel">En ${labelSuyo} pero no en ${labelMio} (${fmtI(c.soloSuyo.length)})</div>${efTable(['NCF','RNC','Monto','ITBIS'],c.soloSuyo.map(r=>[escH(r.ncf),escH(r.rnc),fmtM(r.monto),fmtM(r.itbis)]),[2,3])}`:'')
+    +(c.soloMio.length?`<div class="slabel">En ${labelMio} pero no en ${labelSuyo} (${fmtI(c.soloMio.length)})</div>${efTable(['NCF','RNC','Monto','ITBIS'],c.soloMio.map(r=>[escH(r.ncf),escH(r.rnc),fmtM(r.monto),fmtM(r.itbis)]),[2,3])}`:'')
+    +(c.difs.length?`<div class="slabel">Mismo NCF con montos distintos (${fmtI(c.difs.length)})</div>${efTable(['NCF','RNC',labelMio+' monto',labelSuyo+' monto',labelMio+' ITBIS',labelSuyo+' ITBIS'],c.difs.map(r=>[escH(r.ncf),escH(r.rnc),fmtM(r.miMonto),fmtM(r.suMonto),fmtM(r.miItbis),fmtM(r.suItbis)]),[2,3,4,5])}`:'');
+}
+function efAnticipos(){
+  const g=i=>Math.max(parseFloat($('ef-a'+i)?.value)||0,0);
+  let a=0,b=0;for(let i=1;i<=12;i++){if(i<=4)a+=g(i);else b+=g(i);}
+  return {a:r2(a),b:r2(b),total:r2(a+b)};
+}
+function efRender(){
+  const c6=EF.c606,c7=EF.c607,status=[];
+  if(EF.names.c606.length)status.push(`606: ${EF.names.c606.length} archivo${EF.names.c606.length!==1?'s':''} · ${fmtI(c6.length)} facturas`);
+  if(EF.names.c607.length)status.push(`607: ${EF.names.c607.length} archivo${EF.names.c607.length!==1?'s':''} · ${fmtI(c7.length)} facturas`);
+  $('ef-status').textContent=status.join(' — ');
+  // 1 · Gastos por tipo
+  let g='';
+  if(c6.length){
+    const by={};c6.forEach(r=>{const e=by[r.tipo]||(by[r.tipo]={n:0,monto:0,itbis:0});const sg=r.neg?-1:1;e.n++;e.monto=r2(e.monto+sg*r.monto);e.itbis=r2(e.itbis+sg*r.itbis);});
+    const keys=[...Object.keys(COMPRA_TIPO_LABEL),'sin'].filter(k=>by[k]);
+    const tot=keys.reduce((a,k)=>({n:a.n+by[k].n,monto:r2(a.monto+by[k].monto),itbis:r2(a.itbis+by[k].itbis)}),{n:0,monto:0,itbis:0});
+    EF.tot606=tot;EF.by606=by;
+    const sinTipo=by.sin?by.sin.n:0;
+    g+=`<div class="slabel" style="margin:16px 0 6px;">1 · Gastos del año por tipo (606)</div>`
+      +efTable(['Tipo de gasto','Facturas','Monto facturado','ITBIS'],[...keys.map(k=>[escH(COMPRA_TIPO_LABEL[k]||'Sin tipo de gasto'),fmtI(by[k].n),fmtM(by[k].monto),fmtM(by[k].itbis)]),[`<b>Total</b>`,`<b>${fmtI(tot.n)}</b>`,`<b>${fmtM(tot.monto)}</b>`,`<b>${fmtM(tot.itbis)}</b>`]],[1,2,3])
+      +(sinTipo?`<div class="field-help" style="margin-top:6px">⚠️ ${fmtI(sinTipo)} factura${sinTipo!==1?'s':''} sin tipo de gasto reconocible (columna «Tipo de bienes y servicios»).</div>`:'');
+    if(EF.gastos){
+      const c=efCompare(c6,EF.gastos.rows);
+      EF.cmp606=c;
+      g+=`<div class="slabel" style="margin:12px 0 6px;">606 vs. reporte «Gastos NCF» de la DGII</div>${efCompareHtml(c,'Mi 606','DGII')}`;
+      if(EF.gastos.cols.tipo){
+        const dby={};EF.gastos.rows.forEach(r=>{const e=dby[r.tipo]||(dby[r.tipo]={monto:0});e.monto=r2(e.monto+r.monto);});
+        const ks=[...new Set([...Object.keys(by),...Object.keys(dby)])].sort();
+        g+=`<div class="slabel" style="margin:12px 0 6px;">Por tipo de gasto: mi 606 vs. DGII</div>`+efTable(['Tipo de gasto','Mi 606','DGII','Diferencia'],ks.map(k=>{const a=(by[k]||{monto:0}).monto,b=(dby[k]||{monto:0}).monto,d=r2(a-b);return [escH(COMPRA_TIPO_LABEL[k]||'Sin tipo'),fmtM(a),fmtM(b),Math.abs(d)>1?`<b style="color:#B91C1C">${fmtM(d)}</b>`:fmtM(d)];}),[1,2,3]);
+      }
+    }
+  }
+  $('ef-gastos').innerHTML=g;
+  // 2 · Ventas
+  let v='';
+  if(c7.length){
+    const tot={n:c7.length,monto:efSum(c7.map(r=>({monto:r.neg?-r.monto:r.monto})),'monto'),itbis:efSum(c7.map(r=>({itbis:r.neg?-r.itbis:r.itbis})),'itbis')};
+    EF.tot607=tot;
+    v+=`<div class="slabel" style="margin:16px 0 6px;">2 · Ventas del año (607)</div>${efTable(['Concepto','Facturas','Monto facturado','ITBIS'],[['Total 607 del año',fmtI(tot.n),fmtM(tot.monto),fmtM(tot.itbis)]],[1,2,3])}`;
+    if(EF.terceros){
+      const c=efCompare(c7.map(r=>({...r})),EF.terceros.rows);EF.cmp607=c;
+      v+=`<div class="slabel" style="margin:12px 0 6px;">607 vs. datos de terceros de la DGII</div>${efCompareHtml(c,'Mi 607','Terceros')}`;
+    }
+  }
+  $('ef-ventas').innerHTML=v;
+  efResumen();
+}
+function efResumen(){
+  const an=efAnticipos(),has=EF.tot606||EF.tot607||an.total>0;
+  const el=$('ef-resumen');
+  if(!has){el.innerHTML='';return;}
+  const rows=[];
+  if(EF.tot606){rows.push(['Compras del año (606)',fmtM(EF.tot606.monto),`ITBIS ${fmtM(EF.tot606.itbis)}`]);
+    if(EF.cmp606)rows.push(['Diferencia con «Gastos NCF» de la DGII',fmtM(r2(EF.cmp606.miMonto-EF.cmp606.suMonto)),`${fmtI(EF.cmp606.soloSuyo.length+EF.cmp606.soloMio.length+EF.cmp606.difs.length)} NCF con diferencia`]);}
+  if(EF.tot607){rows.push(['Ventas del año (607)',fmtM(EF.tot607.monto),`ITBIS ${fmtM(EF.tot607.itbis)}`]);
+    if(EF.cmp607)rows.push(['Diferencia con datos de terceros',fmtM(r2(EF.cmp607.miMonto-EF.cmp607.suMonto)),`${fmtI(EF.cmp607.soloSuyo.length+EF.cmp607.soloMio.length+EF.cmp607.difs.length)} NCF con diferencia`]);}
+  rows.push(['Anticipos meses 1–4',fmtM(an.a),'']);rows.push(['Anticipos meses 5–12',fmtM(an.b),'']);rows.push(['<b>Total de anticipos pagados</b>',`<b>${fmtM(an.total)}</b>`,'pasa al campo «Anticipos pagados» del IR-2']);
+  el.innerHTML=`<div class="slabel" style="margin:16px 0 6px;">Resumen de la estimación fiscal</div>${efTable(['Concepto','Monto','Detalle'],rows,[1])}`;
+  const inp=$('ir2-anticipos');
+  if(inp&&an.total>0&&parseFloat(inp.value)!==an.total){inp.value=an.total;if(typeof IR2_STATE!=='undefined'&&IR2_STATE)updateIR2();}
+}
+async function efAddFiles(kind,files){
+  if(!files||!files.length)return;
+  for(const f of files){
+    try{
+      showToast(`Leyendo ${f.name}…`);
+      const rows=await loadFile(f,kind==='c606'?'606':'607');
+      if(kind==='c606')EF.c606.push(...efFrom606(rows));else EF.c607.push(...efFrom607(rows));
+      EF.names[kind].push(f.name);
+    }catch(e){showToast(`${f.name}: ${e.message||'no se pudo leer'}`,'err');}
+  }
+  efRender();
+}
+async function efAddReport(kind,file){
+  if(!file)return;
+  try{const rows=await loadFile(file,'');EF[kind]=efParseReport(rows);EF.names[kind]=file.name;efRender();showToast(`${file.name}: ${fmtI(EF[kind].rows.length)} comprobantes leídos.`);}
+  catch(e){showToast(`${file.name}: ${e.message||'no se pudo leer'}`,'err');}
+}
+async function efFromNala(){
+  const rnc=($('ir2-rnc').value||$('in-rnc')?.value||'').replace(/\D/g,''),anio=parseInt($('ef-anio').value,10);
+  if(!rnc||!anio){showToast('Indica el RNC y el año del ejercicio.','warn');return;}
+  $('ef-status').textContent='Trayendo el año de NALA…';
+  let n6=0,n7=0,pend=0;
+  for(let m=1;m<=12;m++){
+    try{
+      const j=await camiFetch(`/api/ir2/resumen?tipo=cami-nala&rnc=${encodeURIComponent(rnc)}&periodo=${anio}${String(m).padStart(2,'0')}`);
+      if(!j.client){showToast('Esta empresa no está registrada en NALA.','warn');return;}
+      for(const fmt of ['606','607']){const e=j.formatos&&j.formatos[fmt];if(!e)continue;pend+=e.pendientes||0;if(!e.aprobados)continue;
+        const rows=nalaRowsFor(e);if(fmt==='606'){EF.c606.push(...efFrom606(rows));n6+=rows.length;}else{EF.c607.push(...efFrom607(rows));n7+=rows.length;}}
+    }catch(e){showToast(`${efMeses[m-1]}: ${e.message||'error'}`,'warn');}
+  }
+  if(n6)EF.names.c606.push(`NALA ${anio}`);if(n7)EF.names.c607.push(`NALA ${anio}`);
+  efRender();
+  $('ef-status').textContent+=` — NALA ${anio}: ${fmtI(n6)} del 606 y ${fmtI(n7)} del 607 aprobados${pend?` (${fmtI(pend)} sin aprobar, no incluidos)`:''}.`;
+}
+function efReset(){
+  EF.c606=[];EF.c607=[];EF.gastos=null;EF.terceros=null;EF.tot606=EF.tot607=EF.cmp606=EF.cmp607=null;EF.names={c606:[],c607:[],gastos:'',terceros:''};
+  ['fi-ef606','fi-ef607','fi-efgastos','fi-efterceros'].forEach(id=>{const e=$(id);if(e)e.value='';});efRender();
+}
+function efInit(){
+  const an=$('ef-a1');if(an)return;
+  $('ef-anticipos').innerHTML=`<div class="manual-grid">${efMeses.map((m,i)=>`<div class="field-grp"><label class="field-lbl" for="ef-a${i+1}">${i+1<=4?'Anticipo A · ':'Anticipo B · '}${m}</label><input class="field-inp ef-ant" id="ef-a${i+1}" type="number" min="0" step="0.01" value="0"></div>`).join('')}</div>`;
+  document.querySelectorAll('.ef-ant').forEach(e=>e.addEventListener('input',efResumen));
+  const y=$('ef-anio');if(y&&!y.value){const fin=$('ir2-fin')?.value;y.value=fin?fin.slice(0,4):new Date().getFullYear();}
+  $('fi-ef606').addEventListener('change',e=>{efAddFiles('c606',[...e.target.files]);});
+  $('fi-ef607').addEventListener('change',e=>{efAddFiles('c607',[...e.target.files]);});
+  $('fi-efgastos').addEventListener('change',e=>efAddReport('gastos',e.target.files[0]));
+  $('fi-efterceros').addEventListener('change',e=>efAddReport('terceros',e.target.files[0]));
+  $('btn-ef-nala').addEventListener('click',efFromNala);$('btn-ef-rst').addEventListener('click',efReset);
+}
+document.addEventListener('DOMContentLoaded',efInit);
 
 const STATE={'606':null,'607':null};
 const CARD_STATE={cardnet:null,azul:null};

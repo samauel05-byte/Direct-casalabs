@@ -151,6 +151,7 @@
         <label class="f"><span>Estado</span><select id="f-status"><option value="">${params.batch ? 'Todos (con excluidos)' : 'Todos (sin excluidos)'}</option><option value="pending_review,reviewed" ${params.status === 'pending_review,reviewed' ? 'selected' : ''}>Pendientes</option><option value="approved" ${params.status === 'approved' ? 'selected' : ''}>Aprobados</option><option value="excluded" ${params.status === 'excluded' ? 'selected' : ''}>Excluidos</option></select></label>
         <label class="f"><span>Observaciones</span><select id="f-has"><option value="">Todas</option><option value="errors" ${params.has === 'errors' ? 'selected' : ''}>Con errores críticos</option><option value="warnings" ${params.has === 'warnings' ? 'selected' : ''}>Con advertencias</option><option value="ncf" ${params.has === 'ncf' ? 'selected' : ''}>NCF con formato raro</option><option value="duplicates" ${params.has === 'duplicates' ? 'selected' : ''}>Duplicados</option><option value="foreign" ${params.has === 'foreign' ? 'selected' : ''}>Moneda extranjera</option></select></label>
         <label class="f" style="flex:1;min-width:200px"><span>Buscar</span><input id="f-q" value="${esc(params.q || '')}" placeholder="NCF, RNC o nombre"></label>
+        ${invoices.some(i => EcfCuadre.isEcf(i.ncf)) ? '<button class="btn" id="ecf-cuadre" type="button" title="Compara con la DGII los e-CF de esta lista usando el certificado digital de la empresa">🔎 Cuadrar e-CF con la DGII</button>' : ''}
         <span class="muted">${int(total)} comprobante(s)</span></div>
       ${invoices.some(showFix) ? '<div class="muted" style="font-size:12px">💡 Pulse <b>✎ Corregir</b> / <b>✎ Editar</b> para arreglar sin salir de la lista. Haga clic en una fila para <b>sombrearla</b> (Shift para varias) y ver su suma; abra la factura con su <b>NCF</b>.</div>' : '<div class="muted" style="font-size:12px">💡 Haga clic en una fila para sombrearla (Shift para varias) y ver su suma; abra la factura con su NCF.</div>'}
       <div id="shade-bar" class="shade-bar" hidden></div>
@@ -187,6 +188,51 @@
       } catch (err) { NALA.fail(err); }
     };
     root.addEventListener('click', root._rowAct);
+    // Cuadre de los e-CF de la lista contra la DGII (certificado .p12 de la empresa; todo en este navegador).
+    root.querySelector('#ecf-cuadre')?.addEventListener('click', async () => {
+      const ecfs = invoices.filter(i => EcfCuadre.isEcf(i.ncf));
+      const clients = [...new Set(ecfs.map(i => i.client_id))];
+      if (clients.length !== 1) return NALA.toast('Elija una sola empresa activa (arriba) para cuadrar sus e-CF.', 'err');
+      const cl = (NALA.state.clients || []).find(c => c.id === clients[0]);
+      if (!cl || !cl.rnc) return NALA.toast('La empresa no tiene RNC registrado.', 'err');
+      const storeKey = 'nala_ecf_p12_' + clients[0]; const saved = localStorage.getItem(storeKey);
+      let rowsOut = [];
+      NALA.modal({ title: `Cuadrar e-CF con la DGII · ${cl.legal_name}`, wide: true, okText: '', cancelText: 'Cerrar', body: `
+        <p class="muted" style="margin:0 0 8px">Se consultan hasta ${EcfCuadre.MAX} e-CF de esta lista (${int(ecfs.length)} en total). Usa el certificado digital de <b>${esc(cl.legal_name)}</b> o de la otra parte, con delegación en la DGII. El archivo y la contraseña se quedan en este navegador.</p>
+        <div class="row" style="align-items:flex-end;gap:8px">
+          <label class="f"><span>Ambiente</span><select id="cq-env"><option value="produccion">Producción</option><option value="certificacion">Certificación</option><option value="pruebas">Pruebas</option></select></label>
+          ${saved ? '<span class="badge ok">Certificado guardado en este navegador</span>' : '<label class="f"><span>Certificado (.p12)</span><input type="file" id="cq-p12" accept=".p12,.pfx"></label>'}
+          <label class="f"><span>Contraseña</span><input type="password" id="cq-pass" autocomplete="off" placeholder="No se guarda"></label>
+          ${saved ? '' : '<label class="row note" style="gap:6px;margin:0"><input type="checkbox" id="cq-save"> Recordar en este navegador</label>'}
+          <button class="btn primary" id="cq-go" type="button">Cuadrar</button><button class="btn" id="cq-csv" type="button" hidden>Descargar CSV</button></div>
+        <div id="cq-prog" class="muted" style="margin:8px 0"></div><div id="cq-out"></div>` });
+      await new Promise(r => setTimeout(r, 40));
+      const m = document.querySelector('.modal-bg .modal'); if (!m) return;
+      const $ = sel => m.querySelector(sel);
+      $('#cq-csv').addEventListener('click', () => NALA.downloadBlob(new Blob([EcfCuadre.toCsv(rowsOut)], { type: 'text/csv;charset=utf-8' }), `cuadre-ecf-${cl.rnc}.csv`));
+      $('#cq-go').addEventListener('click', async () => {
+        const go = $('#cq-go'), prog = $('#cq-prog'), out = $('#cq-out'), pass = $('#cq-pass');
+        go.disabled = true; out.innerHTML = '';
+        try {
+          const file = $('#cq-p12')?.files?.[0]; let bytes;
+          if (saved) bytes = EcfDgii.unb64(saved); else if (file) bytes = new Uint8Array(await file.arrayBuffer()); else throw new Error('Elija el archivo del certificado (.p12).');
+          const env = $('#cq-env').value;
+          const p12 = EcfDgii.readP12(window.forge, bytes, pass.value);
+          prog.textContent = 'Firmando con el certificado…';
+          const { token } = await EcfDgii.getToken(env, p12);
+          if (!saved && $('#cq-save')?.checked) { try { localStorage.setItem(storeKey, EcfDgii.b64(bytes)); } catch (e) { /* sin espacio */ } }
+          pass.value = '';
+          const res = await EcfCuadre.run({ invoices, clientRnc: cl.rnc, consulta: p => EcfDgii.consultaEstado(env, token, p), onProgress: (d, t) => { prog.textContent = `Consultando a la DGII… ${d} de ${t}`; } });
+          rowsOut = res.rows;
+          const sum = EcfCuadre.summarize(rowsOut), tone = { ok: 'ok', diff: 'warn', condicional: 'warn', noexiste: 'crit', rechazado: 'crit', revisar: 'info', error: 'info' };
+          prog.innerHTML = `${int(res.total)} e-CF consultados${res.capped ? ` (de más; solo los primeros ${EcfCuadre.MAX})` : ''}. ` + Object.keys(EcfCuadre.LABEL).filter(k => sum[k]).map(k => `<span class="badge ${tone[k]}">${esc(EcfCuadre.LABEL[k])}: ${int(sum[k])}</span>`).join(' ');
+          const order = { noexiste: 0, rechazado: 1, diff: 2, condicional: 3, revisar: 4, error: 5, ok: 6 };
+          out.innerHTML = `<div class="table-wrap" style="max-height:50vh"><table><tr><th>NCF</th><th>Contraparte</th><th class="num">Factura</th><th class="num">DGII</th><th>Resultado</th><th>Notas</th></tr>${[...rowsOut].sort((a, b) => order[a.status] - order[b.status]).map(r => `<tr><td class="mono nw">${esc(r.inv.ncf)}</td><td>${esc(r.inv.counterpart_name || '—')}<div class="muted mono">${esc(r.inv.counterpart_id || '')}</div></td><td class="num">${money(r.inv.total_dop)}</td><td class="num">${r.dgiiTotal == null ? '—' : money(r.dgiiTotal)}</td><td><span class="badge ${tone[r.status]}">${esc(EcfCuadre.LABEL[r.status])}</span></td><td class="muted">${esc((r.notes || []).join(' · '))}</td></tr>`).join('')}</table></div>`;
+          $('#cq-csv').hidden = false;
+        } catch (err) { prog.innerHTML = `<span style="color:var(--crit)">${esc(err.message || 'No se pudo cuadrar.')}</span>`; pass.value = ''; }
+        go.disabled = false;
+      });
+    });
     root.querySelector('#t-batch').addEventListener('click', () => NALA.go(`#/auditoria?batch=${batchList.batches[0]?.id || ''}`));
     root.querySelector('#t-uni').addEventListener('click', () => NALA.go('#/auditoria'));
     root.querySelector('#pick-batch')?.addEventListener('change', e => set('batch', e.target.value));

@@ -671,6 +671,35 @@ tbody tr:nth-child(even){background:var(--surface-2);}
   body{background:#fff!important;color:#000!important;}
   .cuadre-card,.prereq-card,.manual-card{box-shadow:none!important;border:1px solid #ddd!important;}
 }
+
+/* Estimación fiscal (IR-2) */
+.ef{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:20px;box-shadow:var(--shadow-md);border-top:5px solid var(--amber)}
+.ef-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.ef-ico{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#D97706,#F59E0B);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 14px rgba(217,119,6,.35);flex:none}
+.ef-ttl{flex:1;min-width:240px}.ef-ttl h3{margin:0;font-size:1.25rem}.ef-ttl p{margin:3px 0 0;color:var(--muted);font-size:.85rem;line-height:1.45}
+.ef-year{display:flex;flex-direction:column;gap:4px;min-width:130px}.ef-year label{font-size:.68rem;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.ef-year input{width:130px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+.ef-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.ef-steps span{display:flex;align-items:center;gap:8px;padding:7px 13px 7px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:.78rem;font-weight:600;border:1px solid transparent;transition:all .2s}
+.ef-steps b{width:22px;height:22px;border-radius:50%;background:var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:.72rem}
+.ef-steps span.done{background:var(--green-lt);color:var(--green);border-color:rgba(5,150,105,.25)}.ef-steps span.done b{background:var(--green);color:#fff;font-size:0}.ef-steps span.done b::after{content:"✓";font-size:.8rem}
+.ef-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:6px}.ef-kpis:empty{display:none}
+.ef-kpis .kpi{margin:0}
+.ef-sec{margin-top:22px;padding-top:18px;border-top:1px dashed var(--border)}
+.ef-sh{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}.ef-sh h4{margin:0;font-size:1rem}.ef-sh p{margin:2px 0 0;color:var(--muted);font-size:.8rem;line-height:1.4}
+.ef-n{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--amber),#F59E0B);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.85rem;box-shadow:0 2px 8px rgba(217,119,6,.35)}
+.ef-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.ef-tile{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px;border:2px dashed var(--border);border-radius:14px;background:var(--surface-2);cursor:pointer;transition:border-color .15s,transform .1s,background .15s}
+.ef-tile:hover{border-color:var(--amber);transform:translateY(-1px);background:var(--amber-lt)}
+.ef-tile i{font-style:normal;font-size:1.5rem}.ef-tile b{font-size:.9rem}.ef-tile span{font-size:.75rem;color:var(--muted)}.ef-tile em{font-style:normal;font-size:.75rem;font-weight:700;color:var(--muted);margin-top:4px}
+.ef-tile input{display:none}.ef-tile.ok{border-style:solid;border-color:var(--green);background:var(--green-lt)}.ef-tile.ok em{color:var(--green)}.ef-tile.ok em::before{content:"✓ "}
+.ef-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.ef-foot{margin-top:18px;display:flex;justify-content:flex-end}
+.ef .slabel{margin-top:22px}
+.ef .table-wrap{border-radius:12px}
+.ef-res{margin-top:20px;border-radius:16px;padding:18px 20px;background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(59,91,219,.3)}
+.ef-res.pay{background:linear-gradient(135deg,#B45309,#D97706)}.ef-res.fav{background:linear-gradient(135deg,#047857,#059669)}
+.ef-res small{display:block;opacity:.85;font-size:.72rem;letter-spacing:.8px;text-transform:uppercase;font-weight:700}.ef-res strong{font-size:1.9rem;font-family:var(--f-display)}.ef-res span{font-size:.8rem;opacity:.9;max-width:420px;line-height:1.4}
+@media(max-width:720px){.ef{padding:16px}.ef-res strong{font-size:1.5rem}}
 </style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>/* Tipografia de marca Direct */:root{--font-body:'Poppins',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-head:'Josefin Sans','Poppins',system-ui,sans-serif}body,input,select,textarea,button,.btn{font-family:var(--font-body)}h1,h2,h3,h4,h5,.title,.ttl,.brand{font-family:var(--font-head)}</style>
@@ -1095,35 +1124,47 @@ tbody tr:nth-child(even){background:var(--surface-2);}
       </div>
     </div>
 
-    <div class="manual-card" id="ef-card">
-      <div class="slabel" style="margin-bottom:6px;">Estimación fiscal del año</div>
-      <div class="field-help" style="margin-bottom:10px">Sube todos los 606 y 607 del año (o tráelos de NALA), agrúpalos por tipo de gasto y compáralos con los reportes de la DGII. Luego anota los anticipos pagados: la suma pasa sola al resumen y al campo «Anticipos pagados» del IR-2.</div>
-      <div class="manual-grid">
-        <div class="field-grp"><label class="field-lbl" for="ef-anio">Año del ejercicio</label><input class="field-inp" id="ef-anio" type="number" min="2015" max="2100" step="1"></div>
-        <div class="field-grp"><label class="field-lbl" for="fi-ef606">1 · Todos los 606 del año</label><input class="field-inp" id="fi-ef606" type="file" multiple accept=".pdf,.csv,.xlsx,.xls,.xlsm,.xlsb"></div>
-        <div class="field-grp"><label class="field-lbl" for="fi-efgastos">Reporte «Gastos NCF» de la DGII</label><input class="field-inp" id="fi-efgastos" type="file" accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.pdf"></div>
-        <div class="field-grp"><label class="field-lbl" for="fi-ef607">2 · Todos los 607 del año</label><input class="field-inp" id="fi-ef607" type="file" multiple accept=".pdf,.csv,.xlsx,.xls,.xlsm,.xlsb"></div>
-        <div class="field-grp"><label class="field-lbl" for="fi-efterceros">Datos de terceros de la DGII</label><input class="field-inp" id="fi-efterceros" type="file" accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.pdf"></div>
-        <div class="field-grp"><label class="field-lbl" for="fi-eftss">3 · Nómina de la TSS (Excel)</label><input class="field-inp" id="fi-eftss" type="file" multiple accept=".csv,.xlsx,.xls,.xlsm,.xlsb"></div>
+    <div class="ef" id="ef-card">
+      <div class="ef-head">
+        <div class="ef-ico">📊</div>
+        <div class="ef-ttl"><h3>Estimación fiscal del año</h3><p>Sube los 606 y 607 del año, la nómina de la TSS y los reportes de la DGII. CAMI los agrupa, los compara y arma el IR-2 estimado.</p></div>
+        <div class="ef-year"><label for="ef-anio">Año del ejercicio</label><input id="ef-anio" type="number" min="2015" max="2100" step="1"></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button class="btn btn-sm" id="btn-ef-nala" type="button">Traer el año de NALA (usa el RNC de arriba)</button><button class="btn btn-ghost btn-sm" id="btn-ef-rst" type="button">Limpiar estimación</button></div>
-      <div class="field-help" id="ef-status"></div>
+      <div class="ef-steps" id="ef-steps">
+        <span data-step="606"><b>1</b>Compras 606</span><span data-step="607"><b>2</b>Ventas 607</span><span data-step="tss"><b>3</b>Nómina TSS</span><span data-step="ant"><b>4</b>Anticipos</span><span data-step="inv"><b>5</b>Capital e inventario</span>
+      </div>
+      <div class="ef-kpis" id="ef-kpis"></div>
+      <div class="ef-sec">
+        <div class="ef-sh"><span class="ef-n">1</span><div><h4>Carga la información</h4><p>Toca cada tarjeta para elegir los archivos. Puedes subir varios a la vez.</p></div></div>
+        <div class="ef-tiles">
+          <label class="ef-tile" for="fi-ef606" data-t="606"><i>🧾</i><b>Compras · 606</b><span>Todos los del año</span><em id="ef-t606">Sin archivos</em><input id="fi-ef606" type="file" multiple accept=".pdf,.csv,.xlsx,.xls,.xlsm,.xlsb"></label>
+          <label class="ef-tile" for="fi-efgastos" data-t="gastos"><i>🏛️</i><b>Gastos NCF · DGII</b><span>Reporte que emite la DGII</span><em id="ef-tgastos">Sin archivo</em><input id="fi-efgastos" type="file" accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.pdf"></label>
+          <label class="ef-tile" for="fi-ef607" data-t="607"><i>💳</i><b>Ventas · 607</b><span>Todos los del año</span><em id="ef-t607">Sin archivos</em><input id="fi-ef607" type="file" multiple accept=".pdf,.csv,.xlsx,.xls,.xlsm,.xlsb"></label>
+          <label class="ef-tile" for="fi-efterceros" data-t="terceros"><i>🔎</i><b>Datos de terceros · DGII</b><span>Lo que reportan de ti</span><em id="ef-tterceros">Sin archivo</em><input id="fi-efterceros" type="file" accept=".csv,.xlsx,.xls,.xlsm,.xlsb,.pdf"></label>
+          <label class="ef-tile" for="fi-eftss" data-t="tss"><i>👥</i><b>Nómina · TSS</b><span>Excel de la TSS</span><em id="ef-ttss">Sin archivos</em><input id="fi-eftss" type="file" multiple accept=".csv,.xlsx,.xls,.xlsm,.xlsb"></label>
+        </div>
+        <div class="ef-actions"><button class="btn btn-sm" id="btn-ef-nala" type="button">☁️ Traer el año de NALA (usa el RNC de arriba)</button><button class="btn btn-ghost btn-sm" id="btn-ef-rst" type="button">Limpiar estimación</button></div>
+        <div class="field-help" id="ef-status"></div>
+      </div>
       <div id="ef-meses"></div>
       <div id="ef-gastos"></div>
       <div id="ef-ventas"></div>
       <div id="ef-tss"></div>
-      <div class="slabel" style="margin:16px 0 6px;">4 · Anticipos pagados en el año</div>
-      <div class="field-help" style="margin-bottom:8px">Los primeros 4 meses el cliente paga un anticipo y del mes 5 al 12 otro: anota cada pago. Se suman solos.</div>
-      <div id="ef-anticipos"></div>
-      <div class="slabel" style="margin:16px 0 6px;">5 · Capital social e inventario</div>
-      <div class="manual-grid">
-        <div class="field-grp"><label class="field-lbl" for="ef-capital">Capital social</label><input class="field-inp ef-ant" id="ef-capital" type="number" min="0" step="0.01" value="0"></div>
-        <div class="field-grp"><label class="field-lbl" for="ef-inv-ini">Inventario inicial del año</label><input class="field-inp ef-ant" id="ef-inv-ini" type="number" min="0" step="0.01" value="0"></div>
-        <div class="field-grp"><label class="field-lbl" for="ef-inv-fin">Inventario final del año</label><input class="field-inp ef-ant" id="ef-inv-fin" type="number" min="0" step="0.01" value="0"></div>
+      <div class="ef-sec">
+        <div class="ef-sh"><span class="ef-n">4</span><div><h4>Anticipos pagados en el año</h4><p>Los primeros 4 meses el cliente paga un anticipo (A) y del mes 5 al 12 otro (B). Anota cada pago: se suman solos.</p></div></div>
+        <div id="ef-anticipos"></div>
+      </div>
+      <div class="ef-sec">
+        <div class="ef-sh"><span class="ef-n">5</span><div><h4>Capital social e inventario</h4><p>Datos que solo tú conoces; completan el IR-2 estimado.</p></div></div>
+        <div class="manual-grid">
+          <div class="field-grp"><label class="field-lbl" for="ef-capital">Capital social</label><input class="field-inp ef-ant" id="ef-capital" type="number" min="0" step="0.01" value="0"></div>
+          <div class="field-grp"><label class="field-lbl" for="ef-inv-ini">Inventario inicial del año</label><input class="field-inp ef-ant" id="ef-inv-ini" type="number" min="0" step="0.01" value="0"></div>
+          <div class="field-grp"><label class="field-lbl" for="ef-inv-fin">Inventario final del año</label><input class="field-inp ef-ant" id="ef-inv-fin" type="number" min="0" step="0.01" value="0"></div>
+        </div>
       </div>
       <div id="ef-resumen"></div>
       <div id="ef-ir2est"></div>
-      <div style="margin-top:10px"><button class="btn btn-xl btn-sm" id="btn-ef-xls" type="button">Exportar estimación fiscal (Excel)</button></div>
+      <div class="ef-foot"><button class="btn btn-xl" id="btn-ef-xls" type="button">⬇️ Exportar estimación fiscal (Excel)</button></div>
     </div>
 
     <div class="manual-card">
@@ -2669,10 +2710,28 @@ function efIr2Html(e){
     L('Capital social',e.capital,'dato informativo del IR-2')
   ],[1]);
 }
+// Estado visual de la estimación: tarjetas de carga, pasos y tarjetas de cifras clave.
+function efUi(){
+  const set=(t,ok,txt)=>{const c=document.querySelector(`.ef-tile[data-t="${t}"]`);if(c){c.classList.toggle('ok',!!ok);}const e=$('ef-t'+t);if(e)e.textContent=txt;};
+  const n=EF.names;
+  set('606',EF.c606.length,EF.c606.length?`${n.c606.length} archivo${n.c606.length!==1?'s':''} · ${fmtI(EF.c606.length)} facturas`:'Sin archivos');
+  set('607',EF.c607.length,EF.c607.length?`${n.c607.length} archivo${n.c607.length!==1?'s':''} · ${fmtI(EF.c607.length)} facturas`:'Sin archivos');
+  set('gastos',EF.gastos,EF.gastos?`${fmtI(EF.gastos.rows.length)} comprobantes`:'Sin archivo');
+  set('terceros',EF.terceros,EF.terceros?`${fmtI(EF.terceros.rows.length)} comprobantes`:'Sin archivo');
+  set('tss',EF.tss.length,EF.tss.length?`${n.tss.length} archivo${n.tss.length!==1?'s':''} · ${fmtI(EF.tss.length)} pagos`:'Sin archivos');
+  const rd=id=>Math.max(parseFloat($(id)?.value)||0,0),done={606:EF.c606.length,607:EF.c607.length,tss:EF.tss.length,ant:efAnticipos().total>0,inv:rd('ef-capital')>0||rd('ef-inv-ini')>0||rd('ef-inv-fin')>0};
+  document.querySelectorAll('#ef-steps [data-step]').forEach(x=>x.classList.toggle('done',!!done[x.dataset.step]));
+  const est=EF.est,k=[];
+  if(EF.tot607)k.push(kpiCard('Ventas del año (607)',fmtM(EF.tot607.monto),'g',`${fmtI(EF.tot607.n)} facturas`));
+  if(EF.tot606)k.push(kpiCard('Compras del año (606)',fmtM(EF.tot606.monto),'v',`${fmtI(EF.tot606.n)} facturas`));
+  if(EF.tssTot)k.push(kpiCard('Nómina (TSS)',fmtM(EF.tssTot.total),'a',`${fmtI(EF.tssTot.emp)} empleados`));
+  if(est){k.push(kpiCard('Utilidad estimada',fmtM(est.utilidad),est.utilidad<0?'a':'g','antes de ajustes'));k.push(kpiCard(est.resultado>0?'ISR a pagar':est.resultado<0?'Saldo a favor':'Resultado IR-2',fmtM(Math.abs(est.resultado)),est.resultado>0?'a':'g','estimado'));}
+  $('ef-kpis').innerHTML=k.join('');
+}
 function efResumen(){
   const an=efAnticipos(),has=EF.tot606||EF.tot607||an.total>0;
   const el=$('ef-resumen');
-  if(!has){el.innerHTML='';return;}
+  if(!has){el.innerHTML='';$('ef-ir2est').innerHTML='';EF.est=null;efUi();return;}
   const rows=[];
   if(EF.tot606){rows.push(['Compras del año (606)',fmtM(EF.tot606.monto),`ITBIS ${fmtM(EF.tot606.itbis)}`]);
     if(EF.cmp606)rows.push(['Diferencia con «Gastos NCF» de la DGII',fmtM(r2(EF.cmp606.miMonto-EF.cmp606.suMonto)),`${fmtI(EF.cmp606.soloSuyo.length+EF.cmp606.soloMio.length+EF.cmp606.difs.length)} NCF con diferencia`]);}
@@ -2682,7 +2741,8 @@ function efResumen(){
   if(EF.tssTot)rows.push(['Nómina del año (TSS)',fmtM(EF.tssTot.total),`${fmtI(EF.tssTot.emp)} empleados · ISR retenido ${fmtM(EF.tssTot.isr)}`]);
   el.innerHTML=`<div class="slabel" style="margin:16px 0 6px;">Resumen de la estimación fiscal</div>${efTable(['Concepto','Monto','Detalle'],rows,[1])}`;
   const est=efIr2Estimado();EF.est=est;
-  $('ef-ir2est').innerHTML=est?`<div class="slabel" style="margin:16px 0 6px;">IR-2 estimado</div>${efIr2Html(est)}<p class="tnote">Estimación con 606, 607, inventario y nómina cargados; no sustituye la revisión del contador.</p>`:'';
+  $('ef-ir2est').innerHTML=est?`<div class="ef-res ${est.resultado>0?'pay':'fav'}"><div><small>IR-2 estimado · ${est.resultado>0?'ISR a pagar':est.resultado<0?'Saldo a favor':'Cuadre exacto'}</small><strong>${fmtM(Math.abs(est.resultado))}</strong></div><span>Renta neta imponible ${fmtM(est.renta)} · ISR 27 % ${fmtM(est.isr)} · créditos ${fmtM(est.cred)}</span></div><div class="slabel" style="margin:16px 0 6px;">Detalle del IR-2 estimado</div>${efIr2Html(est)}<p class="tnote">Estimación con 606, 607, inventario y nómina cargados; no sustituye la revisión del contador.</p>`:'';
+  efUi();
   const inp=$('ir2-anticipos');
   if(inp&&an.total>0&&parseFloat(inp.value)!==an.total){inp.value=an.total;if(typeof IR2_STATE!=='undefined'&&IR2_STATE)updateIR2();}
 }
@@ -2748,6 +2808,7 @@ function efInit(){
   $('ef-anticipos').innerHTML=`<div class="manual-grid">${efMeses.map((m,i)=>`<div class="field-grp"><label class="field-lbl" for="ef-a${i+1}">${i+1<=4?'Anticipo A · ':'Anticipo B · '}${m}</label><input class="field-inp ef-ant" id="ef-a${i+1}" type="number" min="0" step="0.01" value="0"></div>`).join('')}</div>`;
   document.querySelectorAll('.ef-ant').forEach(e=>e.addEventListener('input',efResumen));
   const y=$('ef-anio');if(y&&!y.value){const fin=$('ir2-fin')?.value;y.value=fin?fin.slice(0,4):new Date().getFullYear();}
+  efUi();
   $('fi-ef606').addEventListener('change',e=>{efAddFiles('c606',[...e.target.files]);});
   $('fi-ef607').addEventListener('change',e=>{efAddFiles('c607',[...e.target.files]);});
   $('fi-efgastos').addEventListener('change',e=>efAddReport('gastos',e.target.files[0]));

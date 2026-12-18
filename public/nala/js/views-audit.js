@@ -678,6 +678,11 @@
           <div class="editor-body" id="ebody">
             <div data-pane="data"><div class="stack" style="gap:6px">${issueHtml}</div>
               <div class="recon" id="recon">${recon()}</div>
+              ${/^E\d{2}/i.test(String(inv.ncf || '')) ? `<details class="ecfv" id="ecf-box" style="margin:0 0 8px"><summary style="cursor:pointer;font-weight:700">🔎 Validar este e-CF en la DGII</summary>
+                <p class="muted" style="margin:6px 0">Pega el enlace del código QR de la factura (empieza con ecf.dgii.gov.do/ecf/consultatimbre…). La consulta es pública y no usa claves.</p>
+                <div class="row"><input id="ecf-qr" placeholder="https://ecf.dgii.gov.do/ecf/consultatimbre?rncemisor=…" style="flex:1;min-width:200px"><button class="btn sm primary" id="ecf-go" type="button">Validar</button></div>
+                <div id="ecf-res" style="margin-top:6px"></div></details>` : ''}
+
               <div class="row" style="justify-content:space-between"><div class="tabs" style="border:0;margin:0"><button class="active" data-mode="form">Formulario</button><button data-mode="sheet">Hoja</button></div><span class="muted">Página(s) ${inv.page_from ?? '—'}${inv.page_to && inv.page_to !== inv.page_from ? `–${inv.page_to}` : ''} · v${inv.version}</span></div>
               ${inv.format === '606' && editable ? `<div class="row" style="margin:2px 0 0"><button class="btn sm" id="minus-itbis" title="Si el monto que escribiste ya trae el ITBIS incluido, lo resta para dejar la base sin impuestos. El Total queda igual al monto bruto (base + ITBIS).">− Restar ITBIS del monto (si ya lo incluye)</button></div>` : ''}
               <div id="fieldsbox">${form()}</div></div>
@@ -693,6 +698,19 @@
             ${(editable || inv.status === 'approved' && NALA.can('revert')) && NALA.can('exclude') ? `<button class="btn danger" id="exclude">${inv.status === 'approved' ? 'Eliminar (excluir)' : 'Excluir'}</button>` : ''}
             ${inv.status === 'excluded' && NALA.can('exclude') ? '<button class="btn" id="restore">Restaurar</button>' : ''}
           </div></div></div></div>`;
+
+    const ecfGo = root.querySelector('#ecf-go');
+    if (ecfGo) ecfGo.addEventListener('click', async () => {
+      const inp = root.querySelector('#ecf-qr'), out = root.querySelector('#ecf-res');
+      ecfGo.disabled = true; out.innerHTML = '<span class="muted">Consultando a la DGII…</span>';
+      try {
+        const r = await NALA.api('POST', 'ecf/validate', { qr_url: inp.value });
+        const st = r.result.state, tone = st === 'accepted' ? 'ok' : st === 'conditional' ? 'warn' : st === 'unknown' || st === 'unavailable' ? 'info' : 'crit';
+        const same = String(inv.ncf || '').toUpperCase() === r.ncf;
+        out.innerHTML = `<div class="issue ${tone === 'crit' ? 'critical' : tone === 'warn' ? 'warning' : 'info'}"><span class="ico">${st === 'accepted' ? '✓' : st === 'unknown' || st === 'unavailable' ? 'ℹ' : '!'}</span><div><b>${esc(r.result.label)}</b>${same ? '' : `<div>El e-NCF del enlace (${esc(r.ncf)}) no es el de este comprobante (${esc(inv.ncf)}).</div>`}${r.result.detail ? `<div class="muted" style="white-space:pre-line">${esc(r.result.detail)}</div>` : ''}</div></div>`;
+      } catch (err) { out.innerHTML = `<div class="issue critical"><span class="ico">!</span>${esc(err.message || 'No se pudo validar.')}</div>`; }
+      ecfGo.disabled = false;
+    });
 
     // Al cambiar de página en el visor, el formulario de la derecha pasa a la factura de esa página.
     const onViewerPage = pg => {

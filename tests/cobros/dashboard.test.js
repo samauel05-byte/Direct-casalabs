@@ -14,7 +14,7 @@ const db = {
   cobros_repeats: [{ id: 'r1', status: 'active' }], cobros_replies: [{ id: 'p1', status: 'new' }], cobros_optouts: [{ email: 'a@x.com' }, { email: 'b@x.com' }] };
 function from(table) {
   let head = false; const q = {
-    select(_c, o) { head = !!(o && o.head); return q; }, eq() { return q; }, gte() { return q; }, order() { return q; }, limit() { return q; },
+    select(_c, o) { head = !!(o && o.head); return q; }, eq() { return q; }, in() { return q; }, gte() { return q; }, order() { return q; }, limit() { return q; },
     then(res, rej) { const rows = db[table] || []; return Promise.resolve(head ? { count: rows.length, data: null, error: null } : { data: rows, error: null }).then(res, rej); } };
   return q;
 }

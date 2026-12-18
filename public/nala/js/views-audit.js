@@ -681,7 +681,16 @@
               ${/^E\d{2}/i.test(String(inv.ncf || '')) ? `<details class="ecfv" id="ecf-box" style="margin:0 0 8px"><summary style="cursor:pointer;font-weight:700">🔎 Validar este e-CF en la DGII</summary>
                 <p class="muted" style="margin:6px 0">Pega el enlace del código QR de la factura (empieza con ecf.dgii.gov.do/ecf/consultatimbre…). La consulta es pública y no usa claves.</p>
                 <div class="row"><input id="ecf-qr" placeholder="https://ecf.dgii.gov.do/ecf/consultatimbre?rncemisor=…" style="flex:1;min-width:200px"><button class="btn sm primary" id="ecf-go" type="button">Validar</button></div>
-                <div id="ecf-res" style="margin-top:6px"></div></details>` : ''}
+                <div id="ecf-res" style="margin-top:6px"></div>
+                <div id="ecf-cert" style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px"><b>Con mi certificado digital (más detalle)</b>
+                  <p class="muted" style="margin:6px 0">Usa el certificado .p12 del emisor o del comprador de este e-CF (con delegación en la DGII). El archivo y la contraseña se quedan en este navegador: Direct no los recibe.</p>
+                  <div class="row" style="align-items:flex-end;gap:8px">
+                    <label class="f"><span>Ambiente</span><select id="ecf-env"><option value="produccion">Producción</option><option value="certificacion">Certificación</option><option value="pruebas">Pruebas</option></select></label>
+                    <span id="ecf-file-box">${localStorage.getItem('nala_ecf_p12_' + inv.client_id) ? '<span class="badge ok">Certificado guardado en este navegador</span> <button type="button" class="btn sm" id="ecf-forget">Olvidar</button>' : '<label class="f"><span>Certificado (.p12)</span><input type="file" id="ecf-p12" accept=".p12,.pfx"></label>'}</span>
+                    <label class="f"><span>Contraseña del certificado</span><input type="password" id="ecf-pass" autocomplete="off" placeholder="No se guarda"></label>
+                    ${localStorage.getItem('nala_ecf_p12_' + inv.client_id) ? '' : '<label class="row note" style="gap:6px;margin:0"><input type="checkbox" id="ecf-save"> Recordar el certificado en este navegador</label>'}
+                    <button class="btn sm primary" id="ecf-cgo" type="button">Consultar con mi certificado</button></div>
+                  <div id="ecf-cres" style="margin-top:6px"></div></div></details>` : ''}
 
               <div class="row" style="justify-content:space-between"><div class="tabs" style="border:0;margin:0"><button class="active" data-mode="form">Formulario</button><button data-mode="sheet">Hoja</button></div><span class="muted">Página(s) ${inv.page_from ?? '—'}${inv.page_to && inv.page_to !== inv.page_from ? `–${inv.page_to}` : ''} · v${inv.version}</span></div>
               ${inv.format === '606' && editable ? `<div class="row" style="margin:2px 0 0"><button class="btn sm" id="minus-itbis" title="Si el monto que escribiste ya trae el ITBIS incluido, lo resta para dejar la base sin impuestos. El Total queda igual al monto bruto (base + ITBIS).">− Restar ITBIS del monto (si ya lo incluye)</button></div>` : ''}
@@ -699,6 +708,39 @@
             ${inv.status === 'excluded' && NALA.can('exclude') ? '<button class="btn" id="restore">Restaurar</button>' : ''}
           </div></div></div></div>`;
 
+    // Consulta con el certificado .p12: la semilla se firma aquí; ni el archivo ni la contraseña salen de este navegador.
+    const ecfCgo = root.querySelector('#ecf-cgo');
+    if (ecfCgo) {
+      const storeKey = 'nala_ecf_p12_' + inv.client_id;
+      root.querySelector('#ecf-forget')?.addEventListener('click', () => { localStorage.removeItem(storeKey); NALA.route(); });
+      ecfCgo.addEventListener('click', async () => {
+        const out = root.querySelector('#ecf-cres'), pass = root.querySelector('#ecf-pass');
+        const showErr = m => { out.innerHTML = `<div class="issue critical"><span class="ico">!</span>${esc(m)}</div>`; };
+        let q; try { const u = new URL(root.querySelector('#ecf-qr').value.trim()); q = Object.fromEntries([...u.searchParams].map(([k, v]) => [k.toLowerCase(), v])); } catch (e) { return showErr('Pega primero el enlace del código QR arriba.'); }
+        if (!q.rncemisor || !q.encf) return showErr('El enlace del QR no trae el RNC del emisor y el e-NCF.');
+        const params = { rncemisor: q.rncemisor, encf: String(q.encf).toUpperCase(), rnccomprador: q.rnccomprador || '', codigoseguridad: q.codigoseguridad || '' };
+        ecfCgo.disabled = true; out.innerHTML = '<span class="muted">Firmando y consultando a la DGII…</span>';
+        try {
+          let bytes; const saved = localStorage.getItem(storeKey), file = root.querySelector('#ecf-p12')?.files?.[0];
+          if (saved) bytes = EcfDgii.unb64(saved); else if (file) bytes = new Uint8Array(await file.arrayBuffer()); else throw new Error('Elige el archivo del certificado (.p12).');
+          const p12 = EcfDgii.readP12(window.forge, bytes, pass.value);
+          const env = root.querySelector('#ecf-env').value;
+          const { token } = await EcfDgii.getToken(env, p12);
+          const r = await EcfDgii.consultaEstado(env, token, params);
+          if (!saved && root.querySelector('#ecf-save')?.checked) { try { localStorage.setItem(storeKey, EcfDgii.b64(bytes)); } catch (e) { /* sin espacio: no se guarda */ } }
+          const estado = String(r.estado || r.mensaje || '').trim();
+          const tone = /condicional/i.test(estado) ? 'warning' : /acept/i.test(estado) ? 'info' : /rechaz|anul/i.test(estado) ? 'critical' : 'info';
+          const money2 = n => (n == null || n === '' ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+          const diffs = [];
+          if (r.montoTotal != null && inv.total_dop != null && Math.abs(Number(r.montoTotal) - Number(inv.total_dop)) > 0.01) diffs.push(`El total de la DGII (${money2(r.montoTotal)}) no coincide con el de la factura (${money2(inv.total_dop)}).`);
+          if (r.totalITBIS != null && inv.itbis_dop != null && Math.abs(Number(r.totalITBIS) - Number(inv.itbis_dop)) > 0.01) diffs.push(`El ITBIS de la DGII (${money2(r.totalITBIS)}) no coincide con el de la factura (${money2(inv.itbis_dop)}).`);
+          out.innerHTML = `<div class="issue ${tone}"><span class="ico">${/acept/i.test(estado) && !/condicional/i.test(estado) ? '✓' : 'ℹ'}</span><div><b>${esc(estado || 'La DGII respondió sin estado')}</b>
+            <div class="muted">Total ${money2(r.montoTotal)} · ITBIS ${money2(r.totalITBIS)} · Emisión ${esc(r.fechaEmision || '—')} · Firma ${esc(r.fechaFirma || '—')}</div>
+            <div class="muted">Certificado: ${esc(p12.subject)}</div>${diffs.map(d => `<div style="color:var(--crit)">${esc(d)}</div>`).join('')}</div></div>`;
+        } catch (err) { showErr(err.message || 'No se pudo consultar con el certificado.'); }
+        pass.value = ''; ecfCgo.disabled = false;
+      });
+    }
     const ecfGo = root.querySelector('#ecf-go');
     if (ecfGo) ecfGo.addEventListener('click', async () => {
       const inp = root.querySelector('#ecf-qr'), out = root.querySelector('#ecf-res');

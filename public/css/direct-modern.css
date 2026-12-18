@@ -1,0 +1,40 @@
+/* ─────────────────────────────────────────────────────────────
+   Direct · diseño moderno por módulo (IR-2, Monitor DGII, Intereses moratorios, Nómina)
+   Cada página declara su acento en <html data-mx="…">. Usa colores translúcidos para funcionar en modo claro y oscuro.
+   ───────────────────────────────────────────────────────────── */
+html[data-mx="ir2"]{--mx1:#6d28d9;--mx2:#a78bfa;--mxi:"📑"}
+html[data-mx="monitor"]{--mx1:#be123c;--mx2:#f43f5e;--mxi:"📡"}
+html[data-mx="mora"]{--mx1:#92400e;--mx2:#f59e0b;--mxi:"🧮"}
+html[data-mx="nomina"]{--mx1:#b45309;--mx2:#f59e0b;--mxi:"👥"}
+html[data-mx]{--mxg:linear-gradient(135deg,var(--mx1),var(--mx2));--mxs:color-mix(in srgb,var(--mx1) 38%,transparent);--mxr:color-mix(in srgb,var(--mx1) 22%,transparent)}
+
+/* Cabecera con degradado del color del módulo */
+html[data-mx] .hdr,html[data-mx] header.top{background:var(--mxg)!important;color:#fff!important;border-bottom:0!important;box-shadow:0 4px 20px var(--mxs)!important;backdrop-filter:none!important}
+html[data-mx] .hdr h1,html[data-mx] .hdr-title,html[data-mx] .hdr-sub,html[data-mx] .hdr-info,html[data-mx] .hdr label,html[data-mx] .hdr .pill,html[data-mx] header.top .brand,html[data-mx] header.top .brand b,html[data-mx] header.top .muted,html[data-mx] header.top .mono{color:#fff!important}
+html[data-mx] .hdr h1::before,html[data-mx] .hdr-title::before{content:var(--mxi);margin-right:9px;background:rgba(255,255,255,.2);border-radius:10px;padding:3px 7px;font-size:.9em}
+html[data-mx] .hdr .back,html[data-mx] .hdr .back-btn,html[data-mx] .hdr .btn,html[data-mx] .hdr .btn-outline,html[data-mx] header.top .btn,html[data-mx] header.top button{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.38)!important;border-radius:10px!important}
+html[data-mx] .hdr .back:hover,html[data-mx] .hdr .btn:hover,html[data-mx] header.top .btn:hover{background:rgba(255,255,255,.3)!important}
+html[data-mx] .hdr .btn-primary,html[data-mx] .hdr .btn.pri{background:#fff!important;color:var(--mx1)!important;border-color:#fff!important}
+html[data-mx] .hdr select,html[data-mx] .hdr input{background:rgba(255,255,255,.96)!important;color:#1e1810!important;border-color:rgba(255,255,255,.5)!important;border-radius:9px}
+html[data-mx] header.top .brand .mk{background:#fff!important;color:var(--mx1)!important;box-shadow:none!important}
+
+/* Pestañas en píldoras */
+html[data-mx] .tabs{background:transparent!important;border:0!important;padding:14px 16px 4px!important;gap:6px!important;flex-wrap:wrap!important;overflow:visible!important}
+html[data-mx] .tab,html[data-mx] .tabs>button{background:rgba(127,127,127,.13)!important;color:inherit!important;border:1px solid rgba(127,127,127,.22)!important;border-bottom:1px solid rgba(127,127,127,.22)!important;border-radius:999px!important;padding:8px 16px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;transition:background-color .15s,color .15s,box-shadow .15s}
+html[data-mx] .tab:hover:not(.active),html[data-mx] .tabs>button:hover:not(.active){background:var(--mxr)!important}
+html[data-mx] .tab.active,html[data-mx] .tabs>button.active,html[data-mx] .tabs>button[aria-selected="true"]{background:var(--mxg)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 12px var(--mxs)!important}
+
+/* Tarjetas y cifras */
+html[data-mx] .card{border-radius:16px!important}
+html[data-mx] .kpi,html[data-mx] .tile,html[data-mx] .sumcard,html[data-mx] .total-kpis .k{position:relative;overflow:hidden;border-radius:14px!important;padding-left:20px!important}
+html[data-mx] .kpi::before,html[data-mx] .tile::before,html[data-mx] .sumcard::before,html[data-mx] .total-kpis .k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--mxg)}
+html[data-mx] .kpi b,html[data-mx] .tile-val,html[data-mx] .sumcard .val{font-weight:800}
+
+/* Botones principales, foco y tablas */
+html[data-mx] .btn.pri,html[data-mx] .btn-primary,html[data-mx] .btn.primary{background:var(--mxg)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 3px 12px var(--mxs)!important}
+html[data-mx] input:focus,html[data-mx] select:focus,html[data-mx] textarea:focus{border-color:var(--mx1)!important;box-shadow:0 0 0 4px var(--mxr)!important}
+html[data-mx] th{background:rgba(127,127,127,.13)!important;text-transform:uppercase;font-size:11px!important;letter-spacing:.05em}
+html[data-mx] tbody tr:hover>td{background:var(--mxr)!important}
+html[data-mx] tfoot td,html[data-mx] tr.total-row td,html[data-mx] tr.tot td{border-top:2px solid var(--mx1)!important}
+html[data-mx] .wrap,html[data-mx] .content,html[data-mx] main{padding-bottom:36px}
+@media(max-width:700px){html[data-mx] .tab,html[data-mx] .tabs>button{padding:8px 13px!important}}

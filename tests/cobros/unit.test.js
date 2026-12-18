@@ -271,7 +271,7 @@ test('cotizaciones y factura: líneas sin ITBIS, numeración, PDF válido y env�
 
 test('integración: pestaña Cotizaciones, botones de factura, rutas y migración (sin ITBIS)', () => {
   const ui = read('public/cobros/index.html');
-  assert.match(ui, /\['cotizaciones','Cotizaciones'\]/); assert.match(ui, /data-fact/); assert.match(ui, /data-qconv/); assert.match(ui, /data-fpdf/);
+  assert.match(ui, /\['cotizaciones','📝 Cotizaciones'\]/); assert.match(ui, /data-fact/); assert.match(ui, /data-qconv/); assert.match(ui, /data-fpdf/);
   assert.doesNotMatch(ui, /name="itbis"|ITBIS \(18/i);           // este sistema no maneja ITBIS
   const a = read('api/cobros.js');
   for (const r of ['quotes\\\\/', 'factura', 'pdf']) assert.ok(a.includes(r.replace(/\\\\/g, '\\')), r);

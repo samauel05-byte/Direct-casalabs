@@ -114,3 +114,18 @@ test('una respuesta pidiendo la baja se agrega a la lista de bajas y no se conte
   assert.equal(db.T.cobros_replies[0].status, 'dismissed');
   await assert.rejects(api.sendReply({ tenantId: 't1' }, db.T.cobros_replies[0].id, { subject: 's', body: 'b' }), /no recibir/);
 });
+
+test('respuestas reales: un correo suelto no es respuesta y los rebotes/automáticos se ignoran', () => {
+  assert.equal(I.isReply({ subject: 'Re: ToPo-CaSa: sistema de topografía' }), true);
+  assert.equal(I.isReply({ subject: 'RV: Nexo', inReplyTo: '' }), true);
+  assert.equal(I.isReply({ subject: 'Factura de diciembre', inReplyTo: '<abc@x>' }), true);
+  assert.equal(I.isReply({ subject: 'Nexo: ya pueden entrar de nuevo', inReplyTo: '' }), false);
+  for (const sub of ['Mail delivery failed: returning message', 'Delivery Status Notification (Failure)', 'Ausente hasta el lunes', 'Mensaje rechazado', 'Respuesta automática: vacaciones'])
+    assert.equal(I.classify('hola', sub, {}, 'persona@x.com'), 'auto', sub);
+  assert.equal(I.classify('Me interesa, ¿cuánto cuesta?', 'Re: Direct', {}, 'persona@x.com'), 'interest');
+});
+
+test('pantalla de Respuestas: filtros (por atender, interesados, atendidas, no interesados, bajas)', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8');
+  for (const t of ['Por atender', 'Interesados', 'Atendidas', 'No interesados', 'Bajas', 'id="rep-seg"', 'REPF']) assert.ok(ui.includes(t) || ui.includes(t.replace(/"/g, '\\"')), t);
+});

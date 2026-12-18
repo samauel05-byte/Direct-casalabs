@@ -605,18 +605,26 @@ async function vPromos(){
 
 const CLS={interest:['Interesado','okc'],declined:['No le interesa','mut'],optout:['Pidió la baja','bad'],other:['Otra respuesta','mut']};
 const STAT={new:'Nueva',answered:'Atendida',dismissed:'Descartada'};
+// Filtros de Respuestas: por defecto solo lo que hay que atender (nuevas, de personas interesadas u otras respuestas reales).
+let REPF='todo';
+const RFN={todo:['Por atender',r=>r.status==='new'&&(r.class==='interest'||r.class==='other')],interes:['Interesados',r=>r.class==='interest'&&r.status!=='dismissed'],atendidas:['Atendidas',r=>r.status==='answered'],noint:['No interesados',r=>r.class==='declined'],bajas:['Bajas',r=>r.class==='optout'],todas:['Todas',()=>true]};
+const RF=Object.entries(RFN).map(([k,v])=>[k,v[0]]);
 async function vRespuestas(){
   const d=await api('replies'); const tr=d.trial||{};
   const warn=d.configured?'':'<div class="msg warn">Falta el IMAP del buzón info@ en el servidor (INFO_IMAP_USER, INFO_IMAP_PASS y MAIL_IMAP_HOST): sin él no se pueden leer las respuestas.</div>';
-  const cards=d.replies.map(r=>{ const c=CLS[r.class]||CLS.other; return `<div class="card" data-rep="${r.id}">
+  const card=r=>{ const c=CLS[r.class]||CLS.other; return `<div class="card" data-rep="${r.id}">
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline"><b>${esc(r.from_name||r.from_email)}</b><span class="mut">${esc(r.from_email)}</span><span class="${c[1]}">${c[0]}</span><span class="mut">· ${STAT[r.status]}${r.trial_link?' · prueba enviada':''}</span><span class="mut" style="margin-left:auto">${dt(r.received_at)}</span></div>
     <p style="white-space:pre-wrap;margin:8px 0">${esc(r.body||'(sin texto)')}</p>
     <div class="rep-act" style="display:flex;gap:8px;flex-wrap:wrap">${r.class==='optout'?'':`<button class="btn pri" data-repdraft="${r.id}">Enviar prueba…</button>`}
     ${r.status!=='answered'?`<button class="btn" data-repst="answered" data-id="${r.id}">Marcar atendido</button>`:''}${r.status!=='dismissed'?`<button class="btn" data-repst="dismissed" data-id="${r.id}">Descartar</button>`:''}${r.status!=='new'?`<button class="btn" data-repst="new" data-id="${r.id}">Volver a pendiente</button>`:''}</div>
-    <div class="rep-form"></div></div>`; }).join('');
+    <div class="rep-form"></div></div>`; };
   $('view').innerHTML=warn+`<div class="card"><h2 style="margin:0 0 6px;font-size:15px">Enlace de prueba de ToPo-CaSa</h2><p class="mut" style="margin:0 0 8px">Cuando alguien responde una promoción (por ejemplo «me interesa») llega aquí. Este enlace se usa en el borrador que le enviamos.</p>
     <form id="f-trial" class="grid">${f('Enlace de prueba','<input name="link" type="url" placeholder="https://…" value="'+esc(tr.link||'')+'">')}${f('Teléfono para contactarnos (opcional)','<input name="phone" value="'+esc(tr.phone||'')+'">')}<div><button class="btn pri">Guardar</button> <button type="button" class="btn" id="rep-scan">Revisar buzón ahora</button></div></form></div>`+
-    (cards||'<p class="mut">Todavía no hay respuestas a las promociones. Se revisa el buzón cada 10 minutos.</p>');
+    `<div class="seg" id="rep-seg" style="flex-wrap:wrap">${RF.map(([k,l])=>`<label data-rf="${k}">${l} <b class="rf-n" data-n="${k}"></b></label>`).join('')}</div><div id="rep-list"></div>`;
+  const drawRep=()=>{ const keep=REPF; const list=d.replies.filter(RFN[keep][1]);
+    document.querySelectorAll('#rep-seg [data-rf]').forEach(l=>{ const k=l.dataset.rf; l.classList.toggle('on',k===keep); l.querySelector('.rf-n').textContent=d.replies.filter(RFN[k][1]).length; });
+    $('rep-list').innerHTML=list.map(card).join('')||`<div class="card"><p class="mut" style="margin:0">${keep==='todo'?'No hay respuestas por atender. 🎉 Aquí aparecen solo las personas que contestan tus promociones (sin rebotes ni respuestas automáticas). Se revisa el buzón cada 10 minutos.':'No hay respuestas en esta lista.'}</p></div>`; };
+  $('rep-seg').onclick=e=>{ const l=e.target.closest('[data-rf]'); if(l){ REPF=l.dataset.rf; drawRep(); } }; drawRep();
 }
 document.addEventListener('submit',async e=>{ if(e.target.id!=='f-trial') return; e.preventDefault(); const fd=new FormData(e.target);
   try{ await api('replies/trial',{method:'POST',body:{link:fd.get('link'),phone:fd.get('phone')}}); flash('Enlace de prueba guardado.'); }catch(er){ flash(er.message,'err'); } });

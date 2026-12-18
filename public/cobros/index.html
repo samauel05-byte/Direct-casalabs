@@ -80,6 +80,11 @@ td{padding:10px 12px;border-top:1px solid var(--bdr);vertical-align:top}tbody tr
 .tile{background:var(--surf2);border:1px solid transparent;border-radius:14px;padding:13px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s,transform .1s}
 .tile:hover{border-color:var(--acc);transform:translateY(-1px)}.tile b{display:block;font-size:22px;font-family:'Josefin Sans','Poppins',sans-serif}.tile span{font-size:12px;color:var(--fg2)}
 details.diag{margin-top:4px}details.diag>summary{cursor:pointer;font-weight:600;color:var(--fg2);padding:6px 2px}
+/* Clientes */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:2;min-width:240px}.toolbar select{flex:1;min-width:170px}
+.avatar{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,hsl(var(--h) 60% 45%),hsl(calc(var(--h) + 30) 65% 38%))}
+.tagchip{display:inline-block;background:var(--accl);color:var(--acc);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;margin:0 4px 4px 0}
+.btn.cons.on{background:rgba(21,146,74,.10);color:var(--ok);border-color:rgba(21,146,74,.3)}.btn.cons.on:hover{background:rgba(220,38,38,.10);color:var(--bad);border-color:rgba(220,38,38,.35)}
 /* Promociones */
 .pr-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 14px}.pr-hero h2{margin:0;font-size:24px}
 .pr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
@@ -186,15 +191,31 @@ document.addEventListener('click',async e=>{ if(!e.target.closest('#mb-go')) ret
   }catch(err){ out.textContent=err.message||'Error'; } });
 async function vClientes(){
   const {clients}=await api('clients');
-  $('view').innerHTML=`<form class="card" id="f-cli"><div class="grid">
+  const nMail=clients.filter(c=>c.opt_in_email&&c.email).length, nWa=clients.filter(c=>c.opt_in_whatsapp&&c.phone).length, nNone=clients.filter(c=>!c.opt_in_email&&!c.opt_in_whatsapp).length;
+  const allTags=[...new Set(clients.flatMap(c=>c.tags||[]))].sort();
+  const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w.charAt(0).toUpperCase()).join('')||'?';
+  const hue=n=>{ let h=0; for(const ch of String(n)) h=(h*31+ch.charCodeAt(0))%360; return h; };
+  $('view').innerHTML=`<div class="pr-hero"><div><h2>👥 Clientes</h2><div class="mut">Tus contactos, con el consentimiento de cada uno para correo y WhatsApp.</div></div><button class="btn pri" id="cli-toggle" type="button">+ Nuevo cliente</button></div>
+    <div class="pr-stats"><div class="pr-stat"><b>${clients.length}</b><span>Clientes</span></div><div class="pr-stat"><b class="okc">${nMail}</b><span>Aceptan correos</span></div><div class="pr-stat"><b class="okc">${nWa}</b><span>Aceptan WhatsApp</span></div><div class="pr-stat"><b class="${nNone?'bad':''}">${nNone}</b><span>Sin consentimiento</span></div><div class="pr-stat"><b>${allTags.length}</b><span>Etiquetas</span></div></div>
+    <form class="card" id="f-cli" ${clients.length?'hidden':''}><div class="step-h"><span class="num">+</span><div><h3>Nuevo cliente</h3><div class="mut">Solo el nombre es obligatorio. Marca los consentimientos que te haya dado.</div></div></div><div class="grid">
     ${f('Nombre *','<input name="name" required>')}${f('Correo','<input name="email" type="email">')}${f('WhatsApp (+1809…)','<input name="phone" placeholder="+18095551234">')}
     ${f('Empresa','<input name="company">')}${f('Etiquetas (separadas por coma)','<input name="tags" placeholder="web, mantenimiento">')}${f('Notas','<input name="notes">')}
     </div><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;align-items:center">
     <label class="chk"><input type="checkbox" name="opt_in_email" checked> Acepta correos</label><label class="chk"><input type="checkbox" name="opt_in_whatsapp"> Acepta WhatsApp</label>
-    <button class="btn pri" style="margin-left:auto">Agregar cliente</button></div></form>
-    <div class="tw"><table><thead><tr><th>Nombre</th><th>Contacto</th><th>Etiquetas</th><th>Consentimiento</th><th></th></tr></thead><tbody>${clients.map(c=>`<tr><td><b>${esc(c.name)}</b><div class="mut">${esc(c.company)}</div></td><td>${esc(c.email)}<div class="mut">${esc(c.phone)}</div></td><td>${esc((c.tags||[]).join(', '))}</td>
-    <td><div class="acts" style="justify-content:flex-start">${c.opt_in_email?`<button class="btn sm" data-optout="${c.id}" data-ch="email" title="Dar de baja del correo">Correo ✓ · baja</button>`:''}${c.opt_in_whatsapp?`<button class="btn sm" data-optout="${c.id}" data-ch="whatsapp" title="Dar de baja de WhatsApp">WhatsApp ✓ · baja</button>`:''}${!c.opt_in_email&&!c.opt_in_whatsapp?'<span class="mut">Sin consentimiento</span>':''}</div></td>
-    <td class="right"><button class="btn sm bad" data-delcli="${c.id}" data-name="${esc(c.name)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut">Aún no hay clientes.</td></tr>'}</tbody></table></div>`;
+    <button class="btn pri" style="margin-left:auto">Guardar cliente</button></div></form>
+    <div class="toolbar"><input id="cli-q" type="search" placeholder="🔎 Buscar por nombre, empresa, correo o teléfono" autocomplete="off"><select id="cli-tag"><option value="">Todas las etiquetas</option>${allTags.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select><select id="cli-cons"><option value="">Todo consentimiento</option><option value="mail">Aceptan correos</option><option value="wa">Aceptan WhatsApp</option><option value="none">Sin consentimiento</option></select></div>
+    <div class="tw"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Etiquetas</th><th>Consentimiento</th><th></th></tr></thead><tbody id="cli-body"></tbody></table></div><p class="mut" id="cli-count" style="margin-top:8px"></p>`;
+  const row=c=>`<tr><td><div style="display:flex;align-items:center;gap:10px"><span class="avatar" style="--h:${hue(c.name)}">${esc(ini(c.name))}</span><div><b>${esc(c.name)}</b><div class="mut">${esc(c.company)}</div></div></div></td>
+    <td>${c.email?`<div>✉️ ${esc(c.email)}</div>`:''}${c.phone?`<div class="mut">📱 ${esc(c.phone)}</div>`:''}${!c.email&&!c.phone?'<span class="mut">—</span>':''}</td>
+    <td>${(c.tags||[]).map(t=>`<span class="tagchip">${esc(t)}</span>`).join('')||'<span class="mut">—</span>'}</td>
+    <td><div class="acts" style="justify-content:flex-start">${c.opt_in_email?`<button class="btn sm cons on" data-optout="${c.id}" data-ch="email" title="Dar de baja del correo">✉️ Correo ✓ · baja</button>`:''}${c.opt_in_whatsapp?`<button class="btn sm cons on" data-optout="${c.id}" data-ch="whatsapp" title="Dar de baja de WhatsApp">📱 WhatsApp ✓ · baja</button>`:''}${!c.opt_in_email&&!c.opt_in_whatsapp?'<span class="pill r">Sin consentimiento</span>':''}</div></td>
+    <td class="right"><button class="btn sm bad" data-delcli="${c.id}" data-name="${esc(c.name)}">Eliminar</button></td></tr>`;
+  const draw=()=>{ const q=$('cli-q').value.trim().toLowerCase(), tg=$('cli-tag').value, cs=$('cli-cons').value;
+    const list=clients.filter(c=>(!q||[c.name,c.company,c.email,c.phone].some(x=>String(x||'').toLowerCase().includes(q)))&&(!tg||(c.tags||[]).includes(tg))&&(!cs||(cs==='mail'?c.opt_in_email:cs==='wa'?c.opt_in_whatsapp:(!c.opt_in_email&&!c.opt_in_whatsapp))));
+    $('cli-body').innerHTML=list.map(row).join('')||`<tr><td colspan="5" class="mut">${clients.length?'Ningún cliente coincide con la búsqueda.':'Aún no hay clientes. Pulsa «+ Nuevo cliente» para agregar el primero.'}</td></tr>`;
+    $('cli-count').textContent=clients.length?`Mostrando ${list.length} de ${clients.length} cliente${clients.length!==1?'s':''}.`:''; };
+  ['input','change'].forEach(ev=>['cli-q','cli-tag','cli-cons'].forEach(id=>$(id).addEventListener(ev,draw))); draw();
+  $('cli-toggle').onclick=()=>{ const fm=$('f-cli'); fm.hidden=!fm.hidden; if(!fm.hidden){ fm.scrollIntoView({behavior:'smooth',block:'center'}); fm.querySelector('[name=name]').focus(); } };
   $('f-cli').onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(e.target);
     try{ await api('clients',{method:'POST',body:{name:fd.get('name'),email:fd.get('email'),phone:fd.get('phone'),company:fd.get('company'),tags:fd.get('tags'),notes:fd.get('notes'),opt_in_email:fd.get('opt_in_email')==='on',opt_in_whatsapp:fd.get('opt_in_whatsapp')==='on'}}); await load(); flash('Cliente guardado.'); }
     catch(er){ flash(er.message,'err'); } };

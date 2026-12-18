@@ -37,3 +37,8 @@ test('Cobros: la pantalla muestra el resumen nuevo (tarjetas, gráfico, vencimie
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8');
   for (const t of ['Cobrado por mes', 'Vencen pronto', 'Promociones y respuestas', 'Diagnóstico de buzones', 'class="stats"']) assert.ok(ui.includes(t), t);
 });
+
+test('Cobros: pestaña Clientes con resumen, búsqueda y filtros', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/cobros/index.html'), 'utf8');
+  for (const t of ['id="cli-q"', 'id="cli-tag"', 'id="cli-cons"', 'Aceptan correos', 'Sin consentimiento', 'data-optout', 'data-delcli', '+ Nuevo cliente']) assert.ok(ui.includes(t), t);
+});

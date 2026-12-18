@@ -60,6 +60,26 @@ tfoot td{background:rgba(245,158,11,.18);border-top:2px solid #f59e0b}
 html .btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
 @media(max-width:760px){.mo-hero{grid-template-columns:1fr;gap:12px;padding:18px}.mo-hero>div:first-child b{font-size:28px}}
 @media print{.mo-hero{background:#fff!important;color:#000!important;box-shadow:none;border:1px solid #000}}
+
+/* Calendario fiscal */
+.mo-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.mo-tabs button{border:1px solid var(--bdr);background:var(--surf);color:var(--fg);border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}
+.mo-tabs button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,#92400e,#f59e0b);box-shadow:0 6px 16px rgba(180,83,9,.3)}
+.chk-row{display:flex;gap:14px;flex-wrap:wrap}
+.cf-mes{margin:0 0 10px;font-size:15px}
+.cf-row{display:flex;gap:14px;align-items:center;padding:10px 4px;border-top:1px solid var(--bdr)}
+.cf-row:first-of-type{border-top:0}
+.cf-date{flex:none;width:54px;text-align:center;border-radius:12px;padding:6px 0;background:var(--surf2)}
+.cf-date b{display:block;font-size:20px;line-height:1}.cf-date span{font-size:11px;color:var(--fg2);text-transform:uppercase}
+.cf-body{flex:1;min-width:0}.cf-body .note{margin-top:2px}
+.cf-days{font-size:12px;color:var(--fg2);white-space:nowrap}
+.cf-b{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.cf-hoy,.cf-pronto{background:rgba(220,38,38,.14);color:var(--bad)}.cf-semana{background:rgba(245,158,11,.18);color:var(--acc2)}.cf-vencido{background:var(--surf2);color:var(--fg2)}
+.cf-row.vencido{opacity:.55}
+.cf-hero{grid-template-columns:auto 1fr}
+.cf-past{margin-bottom:14px}.cf-past>summary{cursor:pointer;font-weight:700;color:var(--acc2);padding:8px 4px}
+@media(max-width:760px){.cf-hero{grid-template-columns:1fr}}
+@media print{.mo-tabs{display:none!important}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/img/favicon-mora.svg?v=2">
@@ -74,6 +94,21 @@ html .btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
 <div class="hdr"><button class="back" onclick="serpBack()">← Volver</button><h1>Intereses moratorios</h1></div>
 <div id="deny" class="wrap" style="display:none"><div class="card"><b>Sin acceso.</b><p class="note">Este módulo es solo para personas autorizadas. Ábrelo desde Direct con tu usuario, o pide acceso a un administrador.</p></div></div>
 <div class="wrap" id="app" style="display:none">
+  <div class="mo-tabs noprint" role="tablist"><button type="button" class="on" id="tab-calc" role="tab">🧮 Calculadora</button><button type="button" id="tab-cal" role="tab">📅 Calendario fiscal</button></div>
+  <div id="pane-cal" hidden>
+    <div class="card noprint">
+      <h2 class="mo-h" style="margin:0 0 4px;font-size:16px">Calendario fiscal</h2>
+      <div class="note" style="margin:0 0 12px">Vencimientos de la DGII por mes. Si una fecha cae en sábado o domingo pasa al lunes. <b>No incluye feriados</b> ni casos particulares de cada cliente: verifique en dgii.gov.do.</div>
+      <div class="grid">
+        <label class="f">Año<select id="cal-anio"></select></label>
+        <label class="f">Cierre fiscal de las sociedades (IR-2)<select id="cal-cierre"></select></label>
+      </div>
+      <div class="chk-row" id="cal-grupos" style="margin-top:10px"></div>
+      <div class="row"><button class="btn pri" id="cal-ics" type="button">Descargar calendario (.ics) con alarmas</button><span class="note" id="cal-ics-note">Se abre en Google Calendar, Outlook o el calendario del teléfono y avisa 3 días y 1 día antes.</span></div>
+    </div>
+    <div id="cal-out"></div>
+  </div>
+  <div id="pane-calc">
   <div class="card noprint">
     <h2 class="mo-h" style="margin:0 0 4px;font-size:16px">Calculadora de recargos e intereses</h2>
     <div class="note" style="margin:0 0 12px">Igual que la de la DGII (impuesto, mes, año, monto y fecha de pago previstos), y además puedes ver el detalle <b>mes por mes o año por año</b>.</div>
@@ -99,9 +134,11 @@ html .btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
     <div id="err" class="err"></div>
   </div>
   <div id="out"></div>
+  </div>
 </div>
 <script src="/serp-host.js"></script>
 <script src="/mora/js/engine.js"></script>
+<script src="/mora/js/calendario.js"></script>
 <script src="/cami/vendor/xlsx.full.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -184,6 +221,39 @@ function autoVenc(){ const t=$('vimp').value; $('lmes').style.display=(t==='IR1'
 $('hasta').value=today(); autoVenc();
 ['cap','tasa','tper','vista','desde','hasta','modo','fraccion','rec','rg0d','rg0p','rg0a','rg0t','rg1d','rg1p','rg1a','rg1t'].forEach(id=>$(id).addEventListener('input',render));
 render();
+
+// ── Calendario fiscal ──────────────────────────────────────────────────
+(function(){
+  const CF=window.CalendarioFiscal; if(!CF) return;
+  const tabC=$('tab-calc'), tabF=$('tab-cal'), paneC=$('pane-calc'), paneF=$('pane-cal');
+  const show=which=>{ const f=which==='cal'; paneF.hidden=!f; paneC.hidden=f; tabF.classList.toggle('on',f); tabC.classList.toggle('on',!f); if(f) draw(); try{location.hash=f?'#calendario':'';}catch(e){} };
+  tabC.onclick=()=>show('calc'); tabF.onclick=()=>show('cal');
+  const hoy=today(), y0=Number(hoy.slice(0,4));
+  $('cal-anio').innerHTML=[y0-1,y0,y0+1].map(y=>`<option value="${y}" ${y===y0?'selected':''}>${y}</option>`).join('');
+  $('cal-cierre').innerHTML=CF.MESES.map((m,i)=>`<option value="${i+1}" ${i===11?'selected':''}>${m[0].toUpperCase()+m.slice(1)}</option>`).join('');
+  const sel=new Set(Object.keys(CF.GRUPOS));
+  $('cal-grupos').innerHTML=Object.entries(CF.GRUPOS).map(([k,l])=>`<label class="chk"><input type="checkbox" data-g="${k}" checked> ${l}</label>`).join('');
+  $('cal-grupos').addEventListener('change',e=>{ const g=e.target.dataset.g; if(!g) return; e.target.checked?sel.add(g):sel.delete(g); draw(); });
+  $('cal-anio').onchange=draw; $('cal-cierre').onchange=draw;
+  const list=()=>CF.obligaciones($('cal-anio').value,{cierre:$('cal-cierre').value}).filter(o=>sel.has(o.grupo));
+  const dmy2=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+  const dia=s=>['dom','lun','mar','mié','jue','vie','sáb'][new Date(s+'T12:00:00Z').getUTCDay()];
+  function draw(){
+    const l=list(), out=$('cal-out');
+    if(!l.length){ out.innerHTML='<div class="card"><div class="note">Marque al menos un tipo de obligación.</div></div>'; return; }
+    const sig=CF.obligaciones(Number($('cal-anio').value)+1,{cierre:$('cal-cierre').value}).filter(o=>sel.has(o.grupo));
+    const prox=l.concat(sig).filter(o=>o.fecha>=hoy).slice(0,4);
+    const urg={vencido:'Vencido',hoy:'Hoy',pronto:'En 3 días o menos',semana:'Esta semana',futuro:''};
+    const badge=o=>{ const u=CF.urgencia(hoy,o.fecha), d=CF.dias(hoy,o.fecha); return u==='futuro'?`<span class="cf-days">en ${d} días</span>`:`<span class="cf-b cf-${u}">${u==='hoy'?'Hoy':u==='vencido'?'Vencido':'En '+d+' día'+(d===1?'':'s')}</span>`; };
+    const row=o=>`<div class="cf-row ${CF.urgencia(hoy,o.fecha)}"><div class="cf-date"><b>${o.fecha.slice(8)}</b><span>${dia(o.fecha)}</span></div><div class="cf-body"><b>${o.titulo}</b><div class="note">${o.periodo} · ${o.nota}</div></div>${badge(o)}</div>`;
+    const meses=[...new Set(l.map(o=>o.fecha.slice(0,7)))];
+    out.innerHTML=(prox.length?`<div class="mo-hero cf-hero"><div><small>Próximos vencimientos</small><b>${dmy2(prox[0].fecha)}</b></div><div class="mo-parts">${prox.map(o=>`<span>${dmy2(o.fecha).slice(0,5)} <b>${o.tipo==='F606'?'606/607':o.tipo==='IT1'?'IT-1':o.tipo==='ANT'?'Anticipo':o.tipo==='IR3'?'IR-3/17':o.tipo}</b></span>`).join('')}</div></div>`:'')
+      +(()=>{ const card=mk=>`<div class="card"><h2 class="cf-mes">${CF.MESES[Number(mk.slice(5))-1][0].toUpperCase()+CF.MESES[Number(mk.slice(5))-1].slice(1)} ${mk.slice(0,4)}</h2>${l.filter(o=>o.fecha.startsWith(mk)).map(row).join('')}</div>`; const act=hoy.slice(0,7); const pasados=meses.filter(m=>m<act), vig=meses.filter(m=>m>=act);
+        return (pasados.length?`<details class="cf-past"><summary>Meses anteriores (${pasados.length})</summary>${pasados.map(card).join('')}</details>`:'')+vig.map(card).join(''); })();
+  }
+  $('cal-ics').onclick=()=>{ const blob=new Blob([CF.toIcs(list(),'Calendario fiscal Direct')],{type:'text/calendar;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='calendario-fiscal-'+$('cal-anio').value+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); };
+  if(location.hash==='#calendario') show('cal');
+})();
 </script>
 <script src="/js/direct-tour.js"></script>
 <script>(function(){var h=document.querySelector('.hdr h1');if(h)h.after(DirectTour.button('mora'));DirectTour.auto('mora',{ready:'#cap'});})();</script>

@@ -6,7 +6,8 @@ const html = fs.readFileSync(path.join(__dirname, '../../public/cami/itbis-web.h
 
 test('CAMI IR-2: estimación fiscal del año (606/607 agrupados, comparación con la DGII y anticipos)', () => {
   for (const id of ['ef-card', 'fi-ef606', 'fi-ef607', 'fi-efgastos', 'fi-efterceros', 'btn-ef-nala', 'ef-anticipos', 'ef-resumen']) assert.ok(html.includes(`id="${id}"`), id);
-  for (const fn of ['efFrom606', 'efFrom607', 'efParseReport', 'efCompare', 'efAnticipos', 'efFromNala', 'efResumen']) assert.match(html, new RegExp(`function ${fn}\\(`), fn);
+  for (const id of ['fi-eftss', 'ef-meses', 'ef-tss', 'ef-capital', 'ef-inv-ini', 'ef-inv-fin', 'ef-ir2est', 'btn-ef-xls']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const fn of ['efMes', 'efMeses_', 'efParseTss', 'efTss', 'efIr2Estimado', 'efExport', 'efFrom606', 'efFrom607', 'efParseReport', 'efCompare', 'efAnticipos', 'efFromNala', 'efResumen']) assert.match(html, new RegExp(`function ${fn}\\(`), fn);
   assert.match(html, /ir2-anticipos/);
   assert.match(html, /periodo=\$\{anio\}/);
 });

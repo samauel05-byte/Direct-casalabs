@@ -101,7 +101,7 @@
 .kpi { position: relative; overflow: hidden; border-radius: 16px; }
 .btn { border-radius: 11px; padding: 8px 14px; transition: transform .12s, box-shadow .12s, border-color .12s; }
 .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
-.btn.primary { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); border-color: transparent; }
+html .btn.primary { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); border-color: transparent; }
 :root[data-theme="dark"] .btn.primary { color: #04201c; }
 .table-wrap { border: 1px solid var(--border); border-radius: 14px; }
 th { background: var(--surface-2); text-transform: uppercase; font-size: 11px; letter-spacing: .4px; padding: 10px 12px; }

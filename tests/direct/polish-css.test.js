@@ -68,7 +68,7 @@ test('Conciliación: rediseño interno; los botones primarios con degradado gana
 test('NALA: rediseño interno en nala-modern.css (solo NALA; Estados no lo carga) y botón principal con html .btn.primary', () => {
   const css = fs.readFileSync(path.join(root, 'nala/css/nala-modern.css'), 'utf8');
   for (const t of ['--nx1', '.nav button.active', 'html .btn.primary', '.hero-sum .hs-pct .hs-num', 'tr:not(.shaded)']) assert.ok(css.includes(t), t);
-  assert.match(fs.readFileSync(path.join(root, 'nala/index.html'), 'utf8'), /direct-polish\.css\?v=1">\s*<link rel="stylesheet" href="\/nala\/css\/nala-modern\.css\?v=3"/);
+  assert.match(fs.readFileSync(path.join(root, 'nala/index.html'), 'utf8'), /direct-polish\.css\?v=1">\s*<link rel="stylesheet" href="\/nala\/css\/nala-modern\.css\?v=4"/);
   assert.ok(!fs.readFileSync(path.join(root, 'estados/index.html'), 'utf8').includes('nala-modern.css'));
 });
 
@@ -82,4 +82,11 @@ test('NALA: la lista de lotes mantiene la fecha en una línea y los botones de a
   assert.ok(fs.readFileSync(path.join(root, 'nala/js/views-batches.js'), 'utf8').includes('<td class="nw">${NALA.dateTime(b.created_at)}</td>'));
   const css = fs.readFileSync(path.join(root, 'nala/css/nala-modern.css'), 'utf8');
   for (const t of ['td.nw { white-space: nowrap; }', 'td.chk { white-space: nowrap;']) assert.ok(css.includes(t), t);
+});
+
+test('NALA: auditoría sin textos partidos y Equipo con permisos como etiquetas y empresas plegables', () => {
+  const css = fs.readFileSync(path.join(root, 'nala/css/nala-modern.css'), 'utf8');
+  for (const t of ['td[data-c="date"], td[data-c="ncf"]', '.perm-chip {', 'details.emp-more summary']) assert.ok(css.includes(t), t);
+  const adm = fs.readFileSync(path.join(root, 'nala/js/views-admin.js'), 'utf8');
+  for (const t of ['class="perm-chips"', 'Todos los permisos', 'class="emp-more"']) assert.ok(adm.includes(t), t);
 });

@@ -32,6 +32,36 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}
 .empty{padding:22px;text-align:center;color:var(--muted)}.note{font-size:12px;color:var(--muted)}
 .pair td{border-bottom:none}.pair+.pair2 td{border-bottom:1px solid var(--line)}
+
+/* ── Rediseño interno de Conciliación bancaria ── */
+:root{--cx1:#0369a1;--cx2:#0ea5e9}
+header{padding:14px 22px;background:linear-gradient(90deg,var(--card),var(--card2));box-shadow:0 6px 20px rgba(3,105,161,.1)}
+header h1{font-size:19px;display:flex;align-items:center;gap:10px}
+main{max-width:1240px;padding:22px 24px}
+.card{border-radius:18px;padding:20px 22px;border-top:4px solid var(--cx2);box-shadow:0 1px 3px rgba(0,0,0,.05),0 12px 28px rgba(3,105,161,.09)}
+.card h2{font-size:15px;display:flex;align-items:center;gap:9px}
+.card h2::before{content:"";width:5px;height:17px;border-radius:3px;background:linear-gradient(180deg,var(--cx1),var(--cx2))}
+.drop{border-radius:18px;padding:30px 18px;border-width:2px;transition:transform .15s,border-color .15s,background .15s,box-shadow .15s}
+.drop:hover,.drop.on{transform:translateY(-2px);border-color:var(--cx2);box-shadow:0 12px 28px rgba(14,165,233,.22)}
+.drop b{font-size:16px}
+.drop.loaded{box-shadow:0 8px 22px rgba(21,146,74,.18)}
+.map{gap:10px}.map label{font-size:11px;text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+select,input[type=number]{border-radius:11px;padding:8px 10px;transition:border-color .15s,box-shadow .15s}
+select:focus,input[type=number]:focus{outline:0;border-color:var(--cx2);box-shadow:0 0 0 3px rgba(14,165,233,.22)}
+.btn{border-radius:11px;padding:8px 15px;transition:transform .12s,box-shadow .12s,border-color .12s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.13)}
+html .btn.primary{background:linear-gradient(135deg,var(--cx1),var(--cx2));color:#fff;box-shadow:0 8px 18px rgba(3,105,161,.3)}
+.k{position:relative;overflow:hidden;border-radius:16px;padding:14px 14px 14px 19px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 10px 22px rgba(3,105,161,.07)}
+.k::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--cx1),var(--cx2))}
+.k.ok::before{background:var(--ok)}.k.warn::before{background:var(--warn)}.k.bad::before{background:var(--bad)}
+.k .v{font-size:24px;font-variant-numeric:tabular-nums}
+.tabs{gap:8px}.tabs button{padding:8px 16px;transition:background .15s,transform .12s}
+.tabs button.on{background:linear-gradient(135deg,var(--cx1),var(--cx2));color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(3,105,161,.3)}
+.tw{border-radius:14px}th{text-transform:uppercase;font-size:11px;letter-spacing:.4px;padding:10px 11px}td{padding:8px 11px}
+tbody tr:nth-child(even) td{background:rgba(127,127,127,.045)}tbody tr:hover td{background:rgba(14,165,233,.1)}
+.pill{padding:2px 10px}
+@media(max-width:700px){main{padding:12px}header{padding:10px 14px}}
+@media print{.card{border-top:0;box-shadow:none}tbody tr:nth-child(even) td,tbody tr:hover td{background:none}}
 </style>
 <script src="/serp-host.js"></script>
 <link rel="icon" type="image/svg+xml" href="/img/favicon-conciliacion.svg?v=2">

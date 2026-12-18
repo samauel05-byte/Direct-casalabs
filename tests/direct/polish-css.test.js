@@ -57,3 +57,10 @@ test('Estados Financieros: rediseño interno (acento verde azulado, menú latera
   const css = fs.readFileSync(path.join(root, 'estados/estados.css'), 'utf8');
   for (const t of ['Rediseño interno de Estados Financieros', '.mod-card::before', '.nav button.active', '--accent: #0f766e', '@media print { .pkg-page']) assert.ok(css.includes(t), t);
 });
+
+test('Conciliación: rediseño interno; los botones primarios con degradado ganan a direct-polish (html .btn.primary / .pri)', () => {
+  const c = fs.readFileSync(path.join(root, 'conciliacion/index.html'), 'utf8');
+  for (const t of ['Rediseño interno de Conciliación bancaria', 'html .btn.primary{background:linear-gradient', '.drop:hover,.drop.on', '.k::before']) assert.ok(c.includes(t), t);
+  assert.ok(fs.readFileSync(path.join(root, 'mora/index.html'), 'utf8').includes('html .btn.pri{background:linear-gradient'));
+  assert.ok(fs.readFileSync(path.join(root, 'estados/estados.css'), 'utf8').includes('html .btn.primary { background: linear-gradient'));
+});

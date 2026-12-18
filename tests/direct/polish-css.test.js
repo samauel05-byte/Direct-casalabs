@@ -68,7 +68,7 @@ test('Conciliación: rediseño interno; los botones primarios con degradado gana
 test('NALA: rediseño interno en nala-modern.css (solo NALA; Estados no lo carga) y botón principal con html .btn.primary', () => {
   const css = fs.readFileSync(path.join(root, 'nala/css/nala-modern.css'), 'utf8');
   for (const t of ['--nx1', '.nav button.active', 'html .btn.primary', '.hero-sum .hs-pct .hs-num', 'tr:not(.shaded)']) assert.ok(css.includes(t), t);
-  assert.match(fs.readFileSync(path.join(root, 'nala/index.html'), 'utf8'), /direct-polish\.css\?v=1">\s*<link rel="stylesheet" href="\/nala\/css\/nala-modern\.css\?v=2"/);
+  assert.match(fs.readFileSync(path.join(root, 'nala/index.html'), 'utf8'), /direct-polish\.css\?v=1">\s*<link rel="stylesheet" href="\/nala\/css\/nala-modern\.css\?v=3"/);
   assert.ok(!fs.readFileSync(path.join(root, 'estados/index.html'), 'utf8').includes('nala-modern.css'));
 });
 
@@ -76,4 +76,10 @@ test('CAMI: rediseño interno en cami-modern.css enlazado en las dos pantallas, 
   const css = fs.readFileSync(path.join(root, 'cami/css/cami-modern.css'), 'utf8');
   for (const t of ['html .kpi::before', 'html .topbar::before', 'html .btn-primary', 'html thead th', 'html .dropzone']) assert.ok(css.includes(t), t);
   for (const f of ['cami/index.html', 'cami/itbis-web.html']) assert.match(fs.readFileSync(path.join(root, f), 'utf8'), /direct-polish\.css\?v=1">\s*<link rel="stylesheet" href="\/cami\/css\/cami-modern\.css\?v=1"/, f);
+});
+
+test('NALA: la lista de lotes mantiene la fecha en una línea y los botones de acción alineados', () => {
+  assert.ok(fs.readFileSync(path.join(root, 'nala/js/views-batches.js'), 'utf8').includes('<td class="nw">${NALA.dateTime(b.created_at)}</td>'));
+  const css = fs.readFileSync(path.join(root, 'nala/css/nala-modern.css'), 'utf8');
+  for (const t of ['td.nw { white-space: nowrap; }', 'td.chk { white-space: nowrap;']) assert.ok(css.includes(t), t);
 });

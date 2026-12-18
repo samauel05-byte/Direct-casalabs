@@ -34,6 +34,7 @@
 
 ## Estado y novedades recientes
 
+- **Lista de lotes de NALA más ordenada**: la fecha de creación ya no se parte en dos líneas y los botones de cada lote (↗ CAMI, ✏️, 🗑) quedan alineados en una sola fila, con filas un poco más altas.
 - **Panel de NALA con más aire**: la tarjeta «Avance de aprobación» del panel quedaba pegada a los bordes; ahora tiene margen interno amplio y los botones a la derecha.
 - **NALA valida e-CF en la DGII**: al auditar un comprobante electrónico (NCF que empieza por E y el tipo), el nuevo panel «Validar este e-CF en la DGII» recibe el enlace del código QR de la factura y muestra si la DGII lo tiene como aceptado, aceptado condicional, rechazado, anulado o no encontrado. Es una consulta pública: no pide claves ni certificados y no modifica el comprobante. Si el e-NCF del enlace no coincide con el de la factura, lo avisa.
 - **CAMI rediseñado por dentro**: menú lateral más suave con la opción activa en degradado, cabecera con franja de colores y título más grande, cifras (total facturado, ITBIS, errores, retenciones…) en tarjetas redondeadas con barra del color de su tipo, tablas con cabecera degradada y resaltado al pasar el cursor, botones con degradado y zona para soltar los archivos más amplia. No cambia ningún cálculo ni la lectura de archivos.

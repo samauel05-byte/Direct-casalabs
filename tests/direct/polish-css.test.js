@@ -42,3 +42,8 @@ test('IR-2: rediseño interno (pasos numerados, franja viva de ISR/saldo, tarjet
   const h = fs.readFileSync(path.join(root, 'ir2/index.html'), 'utf8');
   for (const t of ['Rediseño interno de IR-2', 'id="ir-ribbon"', "getElementById('ir-ribbon')", 'counter-increment:irs', '.res-line.total{']) assert.ok(h.includes(t), t);
 });
+
+test('Intereses moratorios: rediseño interno (banner con el total, desglose y cifras con barra)', () => {
+  const h = fs.readFileSync(path.join(root, 'mora/index.html'), 'utf8');
+  for (const t of ['Rediseño interno de Intereses moratorios', 'class="mo-hero"', 'Total a pagar', '.mo-parts', '@media print{.mo-hero']) assert.ok(h.includes(t), t);
+});

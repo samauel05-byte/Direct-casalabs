@@ -37,6 +37,29 @@ tfoot td{font-weight:700;background:var(--surf2)}
 .note{font-size:12px;color:var(--fg2);line-height:1.5}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media print{.hdr,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0;padding:0}}
+
+/* ── Rediseño interno de Intereses moratorios ── */
+.wrap{max-width:1000px}
+.card{border-radius:18px;border-top:4px solid #f59e0b;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 12px 30px rgba(180,83,9,.09)}
+.mo-h{display:flex;align-items:center;gap:10px}.mo-h::before{content:"🧮";display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#92400e,#f59e0b);font-size:17px}
+label.f{font-size:11px;letter-spacing:.3px;text-transform:uppercase}
+input,select{padding:11px 12px;border-radius:12px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:0;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+.mo-hero{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;margin-bottom:14px;padding:22px 26px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#92400e,#d97706 60%,#fbbf24);box-shadow:0 14px 34px rgba(180,83,9,.35)}
+.mo-hero small{display:block;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.9}
+.mo-hero>div:first-child b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.mo-parts{display:flex;flex-wrap:wrap;gap:8px}.mo-parts span{padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.2);font-size:12px;font-weight:600}.mo-parts b{margin-left:4px;font-variant-numeric:tabular-nums}
+.mo-meses{text-align:center;padding:10px 18px;border-radius:16px;background:rgba(0,0,0,.18)}.mo-meses b{display:block;font-size:30px;line-height:1}
+.kpi{position:relative;overflow:hidden;padding:14px 14px 14px 18px;border-radius:14px}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,#92400e,#f59e0b)}
+.kpi.tot::before{background:#fff}.kpi b{font-variant-numeric:tabular-nums}
+.tw{border-radius:14px}th{padding:11px 10px;text-transform:uppercase;font-size:11px;letter-spacing:.4px}
+tbody tr:nth-child(even) td{background:rgba(127,127,127,.05)}tbody tr:hover td{background:rgba(245,158,11,.12)}
+tfoot td{background:rgba(245,158,11,.18);border-top:2px solid #f59e0b}
+.btn{border-radius:12px;padding:10px 16px;transition:transform .12s,box-shadow .12s}.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
+@media(max-width:760px){.mo-hero{grid-template-columns:1fr;gap:12px;padding:18px}.mo-hero>div:first-child b{font-size:28px}}
+@media print{.mo-hero{background:#fff!important;color:#000!important;box-shadow:none;border:1px solid #000}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/img/favicon-mora.svg?v=2">
@@ -52,7 +75,7 @@ tfoot td{font-weight:700;background:var(--surf2)}
 <div id="deny" class="wrap" style="display:none"><div class="card"><b>Sin acceso.</b><p class="note">Este módulo es solo para personas autorizadas. Ábrelo desde Direct con tu usuario, o pide acceso a un administrador.</p></div></div>
 <div class="wrap" id="app" style="display:none">
   <div class="card noprint">
-    <h2 style="margin:0 0 4px;font-size:16px">Calculadora de recargos e intereses</h2>
+    <h2 class="mo-h" style="margin:0 0 4px;font-size:16px">Calculadora de recargos e intereses</h2>
     <div class="note" style="margin:0 0 12px">Igual que la de la DGII (impuesto, mes, año, monto y fecha de pago previstos), y además puedes ver el detalle <b>mes por mes o año por año</b>.</div>
     <div class="grid">
       <label class="f">Seleccionar el impuesto<select id="vimp"><option value="ITB">ITB — ITBIS</option><option value="IR1">IR1 — Impuesto a la renta pers. físicas</option><option value="IR2">IR2 — Impuesto a la renta sociedades</option><option value="OTRO">Otro — escribo la fecha de vencimiento</option></select></label>
@@ -104,7 +127,8 @@ function render(){
   $('err').textContent=''; const out=$('out');
   if(!LAST){ $('err').textContent=(r.errores||[]).join(' ').replace('La fecha de inicio no es válida.','Indica el año del impuesto (o escoge «Otro» y escribe la fecha de vencimiento).'); if(!$('cap').value){$('err').textContent='';} out.innerHTML=''; return; }
   const NOM={ITB:'ITB — ITBIS',IR1:'IR1 — Impuesto a la renta pers. físicas',IR2:'IR2 — Impuesto a la renta sociedades',OTRO:'Otro impuesto'}[$('vimp').value];
-  out.innerHTML=`<div class="card"><div class="kpis">
+  out.innerHTML=`<div class="mo-hero"><div><small>Total a pagar</small><b>RD$ ${money(r.total)}</b></div><div class="mo-parts"><span>Impuesto <b>${money(r.capital)}</b></span><span>+ Recargos <b>${money(r.recargo)}</b></span><span>+ Interés <b>${money(r.intereses)}</b></span></div><div class="mo-meses"><b>${r.meses}</b><small>${r.meses===1?'mes':'meses'} en mora</small></div></div>
+  <div class="card"><div class="kpis">
     <div class="kpi"><span>Nombre del impuesto</span><b style="font-size:15px">${NOM}</b></div>
     <div class="kpi"><span>Recargos${r.recargoPct?` (${r.recargoPct} %)`:''}</span><b>${money(r.recargo)}</b></div>
     <div class="kpi"><span>Interés${r.modo==='compuesto'?' (compuesto)':''}</span><b>${money(r.intereses)}</b></div>

@@ -111,6 +111,36 @@ select:focus,input:focus{border-color:var(--acc)}
 .loading{text-align:center;color:var(--fg2);padding:40px}
 .hidden{display:none}
 h2.t{font-size:17px;font-weight:800;margin-bottom:2px}
+
+/* ── Rediseño interno de Monitor DGII ── */
+.wrap{max-width:1120px}
+.desc{font-size:13.5px}
+h2.t{display:flex;align-items:center;gap:9px}h2.t::before{content:"";width:5px;height:20px;border-radius:3px;background:linear-gradient(180deg,#be123c,#f43f5e)}
+.toolbar{padding:10px 12px;border-radius:14px;background:var(--surf);border:1px solid var(--bdr);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+select,input{border-radius:11px;padding:8px 11px;transition:border-color .15s,box-shadow .15s}select:focus,input:focus{box-shadow:0 0 0 3px rgba(244,63,94,.2);border-color:#f43f5e}
+.tabs{gap:6px;padding:8px 12px}
+.tab{border:1px solid var(--bdr);border-radius:999px;padding:8px 16px;background:var(--surf);transition:background .15s,color .15s}
+.tab.active{color:#fff;border-color:transparent;background:linear-gradient(135deg,#be123c,#f43f5e);box-shadow:0 6px 16px rgba(190,18,60,.3)}
+.sumgrid{gap:12px}
+.sumcard{position:relative;overflow:hidden;border-radius:16px;padding:15px 16px 15px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 10px 24px rgba(190,18,60,.07)}
+.sumcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,#be123c,#f43f5e)}
+.sumcard:first-child{background:linear-gradient(135deg,#be123c,#f43f5e);color:#fff;border-color:transparent}
+.sumcard:first-child::before{background:rgba(255,255,255,.55)}.sumcard:first-child .lab,.sumcard:first-child .sub{color:rgba(255,255,255,.88)}
+.sumcard:first-child .val{color:#fff!important}
+.sumcard .val{font-size:21px;font-variant-numeric:tabular-nums}
+.card{border-radius:18px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 12px 28px rgba(60,44,24,.07)}
+.card.svc{border-left:6px solid var(--muted)}.card.svc.st-ok{border-left-color:var(--ok)}.card.svc.st-degraded{border-left-color:var(--warn)}.card.svc.st-down,.card.svc.st-invalid{border-left-color:var(--down)}
+.card.svc.st-down{background:linear-gradient(90deg,var(--down-bg),transparent 40%),var(--surf)}
+.status{padding:8px 15px;font-size:14px}
+.per{border-radius:12px;padding:11px 13px;border-top:3px solid var(--ok)}.per.nd{border-top-color:var(--muted)}.per .val{font-size:21px}
+.bars{height:52px;gap:3px}.bar{border-radius:4px;transition:transform .1s,opacity .1s}.bar:hover{transform:scaleY(1.12);opacity:.85}
+.inc{border-radius:12px;padding:12px 14px}
+.btn{border-radius:11px;padding:9px 16px;transition:transform .12s,box-shadow .12s}.btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.btn:not(.ghost){background:linear-gradient(135deg,#be123c,#f43f5e)}.btn.ghost{border-radius:11px}
+.tbl th{background:rgba(127,127,127,.1);padding:10px 10px}.tbl tbody tr:nth-child(even) td{background:rgba(127,127,127,.04)}.tbl tr.clk:hover td{background:rgba(244,63,94,.1)}
+.modal{border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.foot{border-radius:12px;border-left-color:#f43f5e}
+@media(max-width:560px){.tab{padding:7px 12px}.sumcard .val{font-size:18px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"><style>/* Tipografia de marca Direct: Josefin Sans en titulos, Poppins en el resto */:root{--font-body:'Poppins',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-head:'Josefin Sans','Poppins',system-ui,sans-serif}body,input,select,textarea,button,.btn{font-family:var(--font-body)}h1,h2,h3,h4,h5,.title,.ttl,.brand,.auth-ttl{font-family:var(--font-head)}</style><script src="/serp-host.js"></script>
 <link rel="icon" type="image/svg+xml" href="/img/favicon-monitor.svg?v=2">
@@ -250,7 +280,7 @@ function incRowHtml(inc){
 function svcCard(svc){
   const st=svc.presented,last=svc.last;
   const active=svc.incidents.filter(i=>i.status==='open'),recent=svc.incidents.filter(i=>i.status!=='open').slice(0,3);
-  return `<div class="card ${st==='paused'?'pausedc':''}">
+  return `<div class="card svc st-${st} ${st==='paused'?'pausedc':''}">
     <div class="svc-head"><div class="svc-title"><b>${esc(cleanName(svc.name))}</b><span class="amb">${ENVNAME[svc.environment]||svc.environment}</span><div class="d">${esc(svc.description)}</div></div>${statusHtml(st)}</div>
     <div class="meta"><span>Última comprobación: <b>${last?rd(last.ts):'—'}</b>${last?` (${ago(last.ts)})`:''}</span><span>Tiempo de respuesta: <b>${last&&last.response_ms!=null?last.response_ms+' ms':'—'}</b></span><span>Próxima: <b>${svc.next_eta?rd(svc.next_eta):'—'}</b></span>${last?`<span class="muted">Resultado: ${esc(last.ok?(last.degraded?'Respuesta válida pero lenta':'Respuesta válida'):(last.error_detail||LABEL[last.status]))}</span>`:''}</div>
     <div class="periods">${periodBox('24 horas',svc.periods.h24)}${periodBox('7 días',svc.periods.d7)}${periodBox('30 días',svc.periods.d30)}${periodBox('90 días',svc.periods.d90)}</div>

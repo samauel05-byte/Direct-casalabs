@@ -112,7 +112,7 @@ html .btn.pri{background:linear-gradient(135deg,#92400e,#f59e0b);border:0}
         <label class="chk"><input type="checkbox" id="cal-mail-on"> Quiero recibir los recordatorios</label>
         <div class="chk-row" id="cal-mail-days" style="margin:8px 0"></div>
         <label class="f" style="max-width:360px">Correo<input id="cal-mail-email" type="email" placeholder="tu@correo.com" autocomplete="email"></label>
-        <div class="row"><button class="btn" id="cal-mail-save" type="button">Guardar avisos</button><span class="note" id="cal-mail-msg"></span></div>
+        <div class="row"><button class="btn" id="cal-mail-save" type="button">Guardar avisos</button><button class="btn" id="cal-mail-test" type="button" title="Guarda tus avisos y te manda un correo de prueba a tu correo">✉️ Enviar correo de prueba</button><span class="note" id="cal-mail-msg"></span></div>
       </div>
       <div class="row"><button class="btn pri" id="cal-ics" type="button">Descargar calendario (.ics) con alarmas</button><span class="note" id="cal-ics-note">Se abre en Google Calendar, Outlook o el calendario del teléfono y avisa 3 días y 1 día antes.</span></div>
     </div>
@@ -289,6 +289,18 @@ render();
       const d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo guardar.');
       mmsg($('cal-mail-on').checked?'Listo: recibirás los avisos en ese correo.':'Avisos desactivados.');
     }catch(e){ mmsg(e.message||'No se pudo guardar.',true); }
+    btn.disabled=false;
+  };
+  $('cal-mail-test').onclick=async()=>{
+    const btn=$('cal-mail-test'), days=[...document.querySelectorAll('#cal-mail-days [data-d]')].filter(c=>c.checked).map(c=>Number(c.dataset.d));
+    btn.disabled=true; mmsg('Guardando y enviando la prueba…');
+    try{
+      let r=await fetch('/api/calendario/alerts',{method:'PUT',headers:authH(),body:JSON.stringify({enabled:$('cal-mail-on').checked,email:$('cal-mail-email').value.trim()||undefined,days,cierre:Number($('cal-cierre').value),grupos:[...sel]})});
+      let d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo guardar.');
+      r=await fetch('/api/calendario/alerts/test',{method:'POST',headers:authH(),body:'{}'});
+      d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo enviar la prueba.');
+      mmsg('Listo: te enviamos un correo de prueba a '+$('cal-mail-email').value.trim()+'. Revisa también la carpeta de correo no deseado.');
+    }catch(e){ mmsg(e.message||'No se pudo enviar la prueba.',true); }
     btn.disabled=false;
   };
   tabF.addEventListener('click',loadMail);

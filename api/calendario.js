@@ -4,6 +4,7 @@ const supabase = require('../lib/supabase');
 const { authenticate } = require('../lib/auth');
 const mail = require('../lib/mail');
 const alertas = require('../lib/calendario/alertas');
+const { allow } = require('../lib/rate-limit');
 
 function cronAuthorized(req) {
   const header = String(req.headers.authorization || '');
@@ -23,12 +24,25 @@ module.exports = async (req, res) => {
       if (!mail.configured()) return res.json({ ok: true, omitido: 'buzon_no_configurado' });
       return res.json({ ok: true, ...(await alertas.runDaily({ supabase, send: m => mail.send(m) })) });
     }
-    if (route !== 'alerts') return res.status(404).json({ error: 'Ruta no encontrada' });
+    if (route !== 'alerts' && route !== 'alerts/test') return res.status(404).json({ error: 'Ruta no encontrada' });
     const session = await authenticate(req);
     if (!session) return res.status(401).json({ error: 'No autorizado' });
     if (!(session.role === 'admin' || session.access_mora)) return res.status(403).json({ error: 'No tienes acceso a Intereses moratorios.' });
     if (!session.tenantId) return res.status(409).json({ error: 'Tu cuenta no tiene empresa asignada.' });
 
+    if (route === 'alerts/test') {
+      if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
+      if (!(await allow(req, 'calendario-test', 5, 15 * 60 * 1000, session.userId))) return res.status(429).json({ error: 'Ya enviaste varias pruebas. Espera unos minutos.' });
+      if (!mail.configured()) return res.status(409).json({ error: 'El correo de Direct aún no está configurado, por eso no se puede enviar la prueba.' });
+      // Solo al correo guardado del propio usuario: nunca a una dirección que llegue en la petición.
+      const { data: sub, error: se } = await supabase.from('calendar_alert_subs').select('*').eq('user_id', session.userId).maybeSingle();
+      if (se) throw se;
+      if (!sub || !sub.email) return res.status(400).json({ error: 'Guarda primero tus avisos con tu correo.' });
+      const d = alertas.buildTest(sub, alertas.hoyRD());
+      const r = await mail.send({ to: sub.email, subject: d.subject, text: d.text, html: d.html });
+      if (!r || !r.ok) return res.status(502).json({ error: 'No se pudo enviar el correo de prueba. Revisa el buzón de envío de Direct.' });
+      return res.json({ ok: true });
+    }
     if (req.method === 'GET') {
       const { data, error } = await supabase.from('calendar_alert_subs').select('enabled, email, days, cierre, grupos, last_sent').eq('user_id', session.userId).maybeSingle();
       if (error) throw error;

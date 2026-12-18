@@ -61,6 +61,10 @@ const ROUTES = [
   ['POST', /^campaigns\/send$/, (ctx, q, b) => api.sendCampaign(ctx, b)],
   ['POST', /^campaigns\/preview$/, (ctx, q, b) => api.previewCampaign(ctx, b)],
   ['POST', /^campaigns\/([^/]+)\/delete$/, (ctx, q, b, m) => api.deleteCampaign(ctx, m[1])],
+  ['GET', /^repeats$/, ctx => api.listRepeats(ctx)],
+  ['POST', /^repeats$/, (ctx, q, b) => api.createRepeat(ctx, b)],
+  ['POST', /^repeats\/([^/]+)\/stop$/, (ctx, q, b, m) => api.stopRepeat(ctx, m[1])],
+  ['POST', /^repeats\/([^/]+)\/delete$/, (ctx, q, b, m) => api.deleteRepeat(ctx, m[1])],
   ['GET', /^groups$/, ctx => api.listGroups(ctx)],
   ['POST', /^groups$/, (ctx, q, b) => api.saveGroup(ctx, b)],
   ['POST', /^groups\/from-campaign$/, (ctx, q, b) => api.groupFromCampaign(ctx, b)],
@@ -89,8 +93,9 @@ module.exports = async (req, res) => {
       const rawSlot = String((req.query && req.query.slot) || '');
       if (rawSlot === 'inbox') {
         // La misma pasada (cada ~10 min) manda los correos sueltos en cola y lee las respuestas; una cosa no frena a la otra.
+        const repeats = await api.runRepeats().catch(e => ({ error: String(e.message || e).slice(0, 160) }));
         const outbox = await api.runOutbox().catch(e => ({ error: String(e.message || e).slice(0, 160) }));
-        return res.json({ ...(await api.scanInbox()), outbox });
+        return res.json({ ...(await api.scanInbox()), outbox, repeats });
       }
       if (rawSlot === 'watch' || rawSlot === 'cutoff') return res.json({ ok: true, ...(await api.runPlansOnly()) });
       return res.json({ ok: true, ...(await api.runDaily({ slot: Math.min(3, Math.max(1, Number(req.query && req.query.slot) || 1)) })) });

@@ -52,3 +52,8 @@ test('Monitor DGII: rediseño interno (pestañas en píldora, cifras con barra, 
   const h = fs.readFileSync(path.join(root, 'monitor/index.html'), 'utf8');
   for (const t of ['Rediseño interno de Monitor DGII', 'class="card svc st-${st}', '.card.svc.st-down', '.sumcard:first-child{background:linear-gradient']) assert.ok(h.includes(t), t);
 });
+
+test('Estados Financieros: rediseño interno (acento verde azulado, menú lateral, tarjetas de modalidad y tablas)', () => {
+  const css = fs.readFileSync(path.join(root, 'estados/estados.css'), 'utf8');
+  for (const t of ['Rediseño interno de Estados Financieros', '.mod-card::before', '.nav button.active', '--accent: #0f766e', '@media print { .pkg-page']) assert.ok(css.includes(t), t);
+});

@@ -75,3 +75,44 @@
   .pkg-prelim .pkg-page::after { color: rgba(185, 28, 28, .14); }
 }
 [hidden] { display: none !important; }
+
+/* ── Rediseño interno de Estados Financieros ── */
+:root { --accent: #0f766e; --accent-dark: #115e59; --accent-light: rgba(15,118,110,.1); --series-1: #0f766e; }
+:root[data-theme="dark"] { --accent: #2dd4bf; --accent-dark: #14b8a6; --accent-light: rgba(45,212,191,.14); --series-1: #2dd4bf; }
+.side { background: linear-gradient(180deg, var(--surface), var(--surface-2)); box-shadow: 4px 0 24px rgba(15,118,110,.08); }
+.brand { padding: 18px 16px 14px; }
+.logo { width: 40px; height: 40px; border-radius: 13px; font-size: 14px; box-shadow: 0 8px 18px rgba(15,118,110,.35); }
+.nav button { padding: 10px 12px; border-radius: 12px; transition: background .15s, transform .12s; }
+.nav button:hover { transform: translateX(2px); }
+.nav button.active { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); color: #fff; box-shadow: 0 8px 18px rgba(15,118,110,.28); }
+:root[data-theme="dark"] .nav button.active { color: #04201c; }
+.topbar { padding: 14px 22px; background: linear-gradient(90deg, var(--surface), var(--surface-2)); box-shadow: 0 6px 20px rgba(15,118,110,.07); }
+.topbar h1 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+.topbar h1::before { content: ""; width: 6px; height: 22px; border-radius: 3px; background: linear-gradient(180deg, var(--accent-dark), var(--accent)); }
+.content { padding: 22px 24px; }
+.card { border-radius: 18px; padding: 18px 20px; border-top: 4px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 12px 28px rgba(15,118,110,.08); }
+.card h2 { font-size: 14px; letter-spacing: .3px; }
+.card h2::before { content: ""; width: 5px; height: 15px; border-radius: 3px; background: linear-gradient(180deg, var(--accent-dark), var(--accent)); }
+.mod-cards { gap: 18px; }
+.mod-card { position: relative; overflow: hidden; border-radius: 20px; padding: 22px 22px 20px; border: 1px solid var(--border); transition: transform .15s, box-shadow .15s, border-color .15s; display: flex; flex-direction: column; gap: 10px; }
+.mod-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: linear-gradient(90deg, var(--accent-dark), var(--accent), #5eead4); }
+.mod-card:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(15,118,110,.22); }
+.mod-card .n { font-size: 34px; font-weight: 800; color: var(--accent); line-height: 1; margin-right: 4px; }
+.kpi { position: relative; overflow: hidden; border-radius: 16px; }
+.btn { border-radius: 11px; padding: 8px 14px; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+.btn.primary { background: linear-gradient(135deg, var(--accent-dark), var(--accent)); border-color: transparent; }
+:root[data-theme="dark"] .btn.primary { color: #04201c; }
+.table-wrap { border: 1px solid var(--border); border-radius: 14px; }
+th { background: var(--surface-2); text-transform: uppercase; font-size: 11px; letter-spacing: .4px; padding: 10px 12px; }
+td { padding: 9px 12px; }
+tr:nth-child(even) td { background: rgba(127,127,127,.045); }
+tr:hover td { background: var(--accent-light); }
+.ef-grid tr.strong td { background: var(--accent-light); }
+.ef-grid tr.grand td { background: var(--accent-light); border-top: 2px solid var(--accent); }
+.banner { border-radius: 14px; padding: 12px 16px; }
+.rpt-head { padding: 4px 2px; }
+input, select, textarea { border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+@media (max-width: 720px) { .content { padding: 14px; } .topbar { padding: 10px 14px; } }
+@media print { .pkg-page, .pkg-page * { background-image: none; } .pkg-page tr:nth-child(even) td, .pkg-page tr:hover td { background: none; } .card { border-top: 0; } }

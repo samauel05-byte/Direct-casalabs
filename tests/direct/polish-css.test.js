@@ -37,3 +37,8 @@ test('Nómina: rediseño interno (empleados con avatar, cifras con icono, planil
   const nom = fs.readFileSync(path.join(root, 'nomina/index.html'), 'utf8');
   for (const t of ['🏢 Empresas activas', '💵 Neto de la quincena', 'Rediseño interno de Nómina', '#grid th:first-child', 'class="emp"><span class="av"']) assert.ok(nom.includes(t), t);
 });
+
+test('IR-2: rediseño interno (pasos numerados, franja viva de ISR/saldo, tarjetas y tablas)', () => {
+  const h = fs.readFileSync(path.join(root, 'ir2/index.html'), 'utf8');
+  for (const t of ['Rediseño interno de IR-2', 'id="ir-ribbon"', "getElementById('ir-ribbon')", 'counter-increment:irs', '.res-line.total{']) assert.ok(h.includes(t), t);
+});

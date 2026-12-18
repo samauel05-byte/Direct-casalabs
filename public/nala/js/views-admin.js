@@ -15,8 +15,8 @@
           <p class="muted" style="margin-top:8px">Los administradores de la empresa operadora tienen todos los permisos. Los usuarios se crean en SERP → Usuarios (casilla NALA); aquí se asignan rol y empresas. Los permisos se validan en el servidor.</p></div>
         <div class="card"><h2>Miembros</h2><div class="table-wrap"><table><tr><th>Usuario</th><th>Rol NALA</th><th>Empresas asignadas</th><th>Permisos efectivos</th><th></th></tr>
           ${t.members.map(m => `<tr><td><b>${esc(m.username)}</b>${m.app_role === 'admin' ? ' <span class="badge accent">Admin</span>' : ''}</td><td>${esc(m.role_label)}</td>
-            <td>${m.all_clients ? 'Todas' : (m.client_ids.length ? m.client_ids.map(id => esc(NALA.clientName(id))).join(', ') : '<span class="badge crit">Ninguna</span>')}</td>
-            <td class="muted" style="max-width:320px">${m.permissions.map(p => PERM_LABELS[p] || p).join(', ')}</td>
+            <td>${m.all_clients ? '<span class="badge accent">Todas</span>' : (m.client_ids.length ? (m.client_ids.length > 4 ? `<details class="emp-more"><summary>${m.client_ids.length} empresas</summary><div>${m.client_ids.map(id => esc(NALA.clientName(id))).join('<br>')}</div></details>` : m.client_ids.map(id => esc(NALA.clientName(id))).join('<br>')) : '<span class="badge crit">Ninguna</span>')}</td>
+            <td>${m.permissions.length >= Object.keys(PERM_LABELS).length - 1 ? '<span class="badge accent">Todos los permisos</span>' : `<div class="perm-chips">${m.permissions.map(p => `<span class="perm-chip">${esc(PERM_LABELS[p] || p)}</span>`).join('')}</div>`}</td>
             <td>${canManage && m.app_role !== 'admin' ? `<button class="btn sm" data-edit="${m.user_id}">Editar</button>` : ''}</td></tr>`).join('')}</table></div></div></div>`;
       root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', async () => {
         const m = t.members.find(x => x.user_id === b.dataset.edit);

@@ -41,6 +41,7 @@ const ROUTES = [
   ['POST', /^batches\/([^/]+)\/discard-duplicates$/, (ctx, q, b, m) => batches.discardDuplicates(ctx, m[1])],
   ['POST', /^jobs\/tick$/, ctx => batches.tick(ctx)],
   ['GET', /^invoices$/, (ctx, q) => invoices.list(ctx, q)],
+  ['POST', /^ecf\/validate$/, (ctx, q, b) => invoices.validateEcf(ctx, b)],
   ['GET', /^invoices\/([^/]+)$/, (ctx, q, b, m) => invoices.detail(ctx, m[1])],
   ['PATCH', /^invoices\/([^/]+)$/, (ctx, q, b, m) => invoices.save(ctx, m[1], b)],
   ['POST', /^invoices\/([^/]+)\/lock$/, (ctx, q, b, m) => invoices.lock(ctx, m[1], false)],

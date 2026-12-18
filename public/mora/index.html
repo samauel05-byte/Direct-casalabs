@@ -266,13 +266,20 @@ render();
   const DIAS=[[3,'3 días antes'],[2,'2 días antes'],[1,'1 día antes'],[0,'El mismo día'],[5,'5 días antes'],[7,'7 días antes']];
   $('cal-mail-days').innerHTML=DIAS.map(([d,l])=>`<label class="chk"><input type="checkbox" data-d="${d}" ${d<=3&&d!==2?'checked':''}> ${l}</label>`).join('');
   const authH=()=>{ const h={'Content-Type':'application/json'}; let t='',sid=''; try{ t=(serpHost()||window).sessionStorage.getItem('dtoken')||sessionStorage.getItem('dtoken')||''; }catch(e){} try{ sid=localStorage.getItem('direct_session_id')||''; }catch(e){} if(t)h.Authorization='Bearer '+t; if(sid)h['X-Direct-Session']=sid; return h; };
+  // Si el token venció, se le pide al shell de Direct que lo renueve y se reintenta una vez (igual que NALA).
+  const SESION='Tu sesión no se pudo verificar desde esta pestaña. Vuelve a Direct (recarga con Ctrl+F5) y abre Intereses moratorios desde ahí.';
+  const calFetch=async(url,o={})=>{
+    let r=await fetch(url,{...o,headers:authH()});
+    if(r.status===401){ try{ const h=serpHost(); const ok=h&&h.directRefresh?await h.directRefresh():null; if(ok) r=await fetch(url,{...o,headers:authH()}); }catch(e){ /* sin shell */ } }
+    return r;
+  };
   const mmsg=(t,bad)=>{ const m=$('cal-mail-msg'); m.textContent=t; m.style.color=bad?'var(--bad)':''; };
   let mailLoaded=false;
   async function loadMail(){
     if(mailLoaded) return; mailLoaded=true;
     try{
-      const r=await fetch('/api/calendario/alerts',{headers:authH()}); const d=await r.json();
-      if(!r.ok) throw new Error(d.error||'No se pudo leer tu configuración.');
+      const r=await calFetch('/api/calendario/alerts'); const d=await r.json();
+      if(!r.ok) throw new Error(r.status===401?SESION:d.error||'No se pudo leer tu configuración.');
       const sub=d.sub||{}; $('cal-mail-on').checked=!!sub.enabled; $('cal-mail-email').value=sub.email||'';
       document.querySelectorAll('#cal-mail-days [data-d]').forEach(c=>{ c.checked=(sub.days||[3,1,0]).includes(Number(c.dataset.d)); });
       if(sub.cierre) $('cal-cierre').value=String(sub.cierre);
@@ -285,8 +292,8 @@ render();
     const days=[...document.querySelectorAll('#cal-mail-days [data-d]')].filter(c=>c.checked).map(c=>Number(c.dataset.d));
     const btn=$('cal-mail-save'); btn.disabled=true; mmsg('Guardando…');
     try{
-      const r=await fetch('/api/calendario/alerts',{method:'PUT',headers:authH(),body:JSON.stringify({enabled:$('cal-mail-on').checked,email:$('cal-mail-email').value.trim()||undefined,days,cierre:Number($('cal-cierre').value),grupos:[...sel]})});
-      const d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo guardar.');
+      const r=await calFetch('/api/calendario/alerts',{method:'PUT',body:JSON.stringify({enabled:$('cal-mail-on').checked,email:$('cal-mail-email').value.trim()||undefined,days,cierre:Number($('cal-cierre').value),grupos:[...sel]})});
+      const d=await r.json(); if(!r.ok) throw new Error(r.status===401?SESION:d.error||'No se pudo guardar.');
       mmsg($('cal-mail-on').checked?'Listo: recibirás los avisos en ese correo.':'Avisos desactivados.');
     }catch(e){ mmsg(e.message||'No se pudo guardar.',true); }
     btn.disabled=false;
@@ -295,10 +302,10 @@ render();
     const btn=$('cal-mail-test'), days=[...document.querySelectorAll('#cal-mail-days [data-d]')].filter(c=>c.checked).map(c=>Number(c.dataset.d));
     btn.disabled=true; mmsg('Guardando y enviando la prueba…');
     try{
-      let r=await fetch('/api/calendario/alerts',{method:'PUT',headers:authH(),body:JSON.stringify({enabled:$('cal-mail-on').checked,email:$('cal-mail-email').value.trim()||undefined,days,cierre:Number($('cal-cierre').value),grupos:[...sel]})});
-      let d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo guardar.');
-      r=await fetch('/api/calendario/alerts/test',{method:'POST',headers:authH(),body:'{}'});
-      d=await r.json(); if(!r.ok) throw new Error(d.error||'No se pudo enviar la prueba.');
+      let r=await calFetch('/api/calendario/alerts',{method:'PUT',body:JSON.stringify({enabled:$('cal-mail-on').checked,email:$('cal-mail-email').value.trim()||undefined,days,cierre:Number($('cal-cierre').value),grupos:[...sel]})});
+      let d=await r.json(); if(!r.ok) throw new Error(r.status===401?SESION:d.error||'No se pudo guardar.');
+      r=await calFetch('/api/calendario/alerts/test',{method:'POST',body:'{}'});
+      d=await r.json(); if(!r.ok) throw new Error(r.status===401?SESION:d.error||'No se pudo enviar la prueba.');
       mmsg('Listo: te enviamos un correo de prueba a '+$('cal-mail-email').value.trim()+'. Revisa también la carpeta de correo no deseado.');
     }catch(e){ mmsg(e.message||'No se pudo enviar la prueba.',true); }
     btn.disabled=false;

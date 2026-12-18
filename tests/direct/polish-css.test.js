@@ -15,3 +15,14 @@ test('pulido visual: no fija colores de marca (solo refina) para respetar el mod
   const css = fs.readFileSync(path.join(root, 'css/direct-polish.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(css, /(^|[;{\s])(background|color)\s*:\s*#[0-9a-f]{3,8}/i);
 });
+
+test('diseño moderno por módulo: IR-2, Monitor DGII, Intereses moratorios y Nómina; Clientes con buscador', () => {
+  const css = fs.readFileSync(path.join(root, 'css/direct-modern.css'), 'utf8');
+  for (const m of ['ir2', 'monitor', 'mora', 'nomina']) {
+    assert.ok(css.includes(`html[data-mx="${m}"]`), m);
+    const pg = fs.readFileSync(path.join(root, m === 'ir2' ? 'ir2/index.html' : `${m}/index.html`), 'utf8');
+    assert.match(pg, new RegExp(`<html[^>]*data-mx="${m}"`)); assert.match(pg, /\/css\/direct-modern\.css\?v=1/);
+  }
+  const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  for (const t of ['id="clients-q"', 'function drawClients', 'client-avatar', 'client-chip']) assert.ok(idx.includes(t), t);
+});

@@ -86,3 +86,23 @@ test('la API, la migración, el cron y la pantalla existen y se conectan', () =>
   const html = read('public/mora/index.html');
   for (const t of ['id="cal-mail"', '/api/calendario/alerts', 'cal-mail-save']) assert.ok(html.includes(t), t);
 });
+
+test('buildTest muestra los próximos vencimientos sin filtrar por días y avisa si los avisos están desactivados', () => {
+  const sub = { enabled: false, days: [3, 1, 0], cierre: 12, grupos: ['itbis'] };
+  const t = A.buildTest(sub, '2026-12-18');
+  assert.equal(t.subject, 'Direct · Correo de prueba del calendario fiscal');
+  assert.ok(t.items.length >= 1 && t.items.every(i => i.tipo === 'IT1' && i.fecha >= '2026-12-18'));
+  assert.match(t.text, /desactivados/);
+  assert.match(t.text, /21\/12\/2026/);
+  assert.match(A.buildTest({ ...sub, enabled: true }, '2026-12-18').text, /activados/);
+  assert.match(A.buildTest({ ...sub, grupos: ['renta'], cierre: 12 }, '2026-12-18').text, /Próximos vencimientos/);
+});
+
+test('la prueba solo se envía al correo guardado del propio usuario, con límite de envíos y botón en la pantalla', () => {
+  const root = path.join(__dirname, '../..');
+  const api = fs.readFileSync(path.join(root, 'api/calendario.js'), 'utf8');
+  for (const t of ["route === 'alerts/test'", 'req.method !== \'POST\'', "allow(req, 'calendario-test'", 'sub.email', 'Guarda primero tus avisos']) assert.ok(api.includes(t), t);
+  assert.ok(!/req\.body[^;]*\.to\b/.test(api), 'no usa una dirección de la petición');
+  const html = fs.readFileSync(path.join(root, 'public/mora/index.html'), 'utf8');
+  for (const t of ['id="cal-mail-test"', '/api/calendario/alerts/test', 'Enviar correo de prueba']) assert.ok(html.includes(t), t);
+});

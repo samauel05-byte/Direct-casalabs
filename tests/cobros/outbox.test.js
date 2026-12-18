@@ -6,7 +6,7 @@ const db = { cobros_outbox: [
   { id: 'o1', tenant_id: 't1', to_email: 'Servicios@Cargotecvn.com', to_name: '', subject: 'Nexo', body: 'Hola', sender: 'ventas', campaign_id: 'c1', status: 'queued', created_at: '1' },
   { id: 'o2', tenant_id: 't1', to_email: 'baja@x.com', to_name: '', subject: 'Nexo', body: 'Hola', sender: 'ventas', campaign_id: 'c1', status: 'queued', created_at: '2' },
   { id: 'o3', tenant_id: 't1', to_email: 'ya@x.com', to_name: '', subject: 'Nexo', body: 'Hola', sender: 'ventas', campaign_id: null, status: 'sent', created_at: '0' } ],
-  cobros_optouts: [{ tenant_id: 't1', email: 'baja@x.com' }], cobros_campaigns: [{ id: 'c1', sent_count: 0, failed_count: 0, status: 'sending' }] };
+  cobros_optouts: [{ tenant_id: 't1', email: 'baja@x.com' }], cobros_clients: [], cobros_campaigns: [{ id: 'c1', sent_count: 0, failed_count: 0, status: 'sending' }] };
 function from(table) {
   const f = []; let mode = 'select', patch = null, lim = 99;
   const q = {

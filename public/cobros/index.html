@@ -396,6 +396,15 @@ async function vPromos(){
       <p class="mut" style="margin:8px 0 0">Se quitan los repetidos, los inválidos y los correos de la lista de bajas. Solo canal Correo, hasta 150 por envío: envía en tandas, porque muchos correos de golpe a personas que no te conocen pueden hacer que bloqueen el buzón corporativo. El nombre que pegues junto al correo se usa en el mensaje.</p>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="skip-recent" checked> Omitir a quien ya recibió una promoción en los últimos 7 días</label>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="manual-toggle"> Prefiero escribir yo mismo el asunto y el mensaje</label>
+      <div style="margin-top:10px;border:1px solid var(--bdr);border-radius:12px;padding:10px 12px">
+        <label class="chk"><input type="checkbox" id="rp-on"> 🔁 Repetir este envío automáticamente</label>
+        <div id="rp-box" hidden style="margin-top:8px;display:none;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <label class="f" style="min-width:140px">Repetir cada<select id="rp-every"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="5">5 días</option><option value="7" selected>7 días (semanal)</option><option value="14">14 días</option><option value="15">15 días</option><option value="30">30 días (mensual)</option></select></label>
+          <label class="f" style="min-width:90px">Durante<input id="rp-dur" type="number" min="1" max="365" value="1"></label>
+          <label class="f" style="min-width:110px">&nbsp;<select id="rp-unit"><option value="1">días</option><option value="7">semanas</option><option value="30" selected>meses</option></select></label>
+          <div class="mut" style="flex-basis:100%;line-height:1.5">Se manda a toda la lista cada vez que toque, hasta que pase el tiempo elegido. <b>Quien se dé de baja (enlace del correo o respondiendo BAJA) no vuelve a recibirlo</b>, aunque ya estuviera en cola. Los envíos salen poco a poco por el buzón de no-reply@.</div>
+        </div>
+      </div>
     </div>
     <div id="auto-box" hidden style="margin-top:12px;border:1px solid var(--bdr);border-radius:12px;padding:12px;background:var(--surf2)">
       <div style="font-weight:600;margin-bottom:4px">✨ El asunto y el mensaje se escriben solos</div>
@@ -419,13 +428,17 @@ async function vPromos(){
   aud.addEventListener('change',()=>{ if(aud.value.startsWith('__g:')) useGroup(aud.value.slice(4)); });
   $('grp-save').onclick=async()=>{ const rows=parseList(ta.value).rows, name=$('grp-name').value.trim(); if(!name){ flash('Ponle un nombre al grupo.','err'); $('grp-name').focus(); return; } if(!rows.length){ flash('Primero pega o sube los correos.','err'); return; }
     try{ const r=await api('groups',{method:'POST',body:{name,emails:rows}}); await load(); flash(r.message); }catch(er){ flash(er.message,'err'); } };
-  $('view').onclick=async e=>{ const b=e.target.closest('[data-grpuse],[data-grpdel],[data-grpcamp],[data-campdel]'); if(!b) return;
+  $('view').onclick=async e=>{ const b=e.target.closest('[data-grpuse],[data-grpdel],[data-grpcamp],[data-campdel],[data-rpstop],[data-rpdel]'); if(!b) return;
     try{ if(b.dataset.grpuse) return useGroup(b.dataset.grpuse);
+      if(b.dataset.rpstop){ if(!confirm('¿Detener el envío repetido «'+b.dataset.rpn+'»? Ya no se enviará más.')) return; const r=await api('repeats/'+b.dataset.rpstop+'/stop',{method:'POST',body:{}}); await load(); return flash(r.message); }
+      if(b.dataset.rpdel){ if(!confirm('¿Eliminar el envío repetido «'+b.dataset.rpn+'»?')) return; await api('repeats/'+b.dataset.rpdel+'/delete',{method:'POST',body:{}}); await load(); return flash('Envío repetido eliminado.'); }
       if(b.dataset.campdel){ if(!confirm('¿Eliminar la campaña «'+b.dataset.campn+'»? Se borran también sus envíos fallidos; los enviados quedan en el Historial.')) return; await api('campaigns/'+b.dataset.campdel+'/delete',{method:'POST',body:{}}); await load(); return flash('Campaña eliminada.'); }
       if(b.dataset.grpdel){ if(!confirm('¿Eliminar el grupo «'+b.dataset.grpn+'»? Los correos no se borran de ningún otro lado.')) return; await api('groups/'+b.dataset.grpdel+'/delete',{method:'POST',body:{}}); await load(); return flash('Grupo eliminado.'); }
       const nm=prompt('Nombre del grupo con los correos de esta campaña:',b.dataset.grpname); if(!nm) return; const r=await api('groups/from-campaign',{method:'POST',body:{campaign_id:b.dataset.grpcamp,name:nm}}); await load(); flash(r.message);
     }catch(er){ flash(er.message,'err'); } };
   aud.onchange=upd; ta.oninput=upd; manual.onchange=upd; $('offer').onchange=refreshPrev; upd();
+  const rpOn=$('rp-on'), rpTog=()=>{ $('rp-box').style.display=rpOn.checked?'flex':'none'; const b=document.querySelector('#f-camp button.pri'); if(b&&!b.disabled) b.textContent=rpOn.checked?'Programar envíos repetidos':'Enviar campaña'; };
+  rpOn.onchange=rpTog;
   // «Agregar un correo»: lo suma a la lista de la campaña y deja la audiencia en «lista de correos» (se puede repetir para varios).
   const addOne=()=>{ const inp=$('one-mail'), txt=inp.value.trim(); if(!txt) return;
     if(!parseList(txt).rows.length){ flash('Ese correo no parece válido: revisa que tenga @ y dominio.','err'); inp.focus(); return; }
@@ -442,6 +455,12 @@ async function vPromos(){
     const restore=rows=>{ const a2=$('aud'), t=$('list-text'); a2.value='__list'; a2.dispatchEvent(new Event('change')); t.value=rows.map(x=>x.email+(x.name?'\t'+x.name:'')).join('\n'); t.dispatchEvent(new Event('input'));
       document.querySelector('#f-camp [name=name]').value=keepName; $('offer').value=keepOffer; $('offer').dispatchEvent(new Event('change')); };
     try{
+      if(isList&&$('rp-on')&&$('rp-on').checked){
+        const rows=parseList(ta.value).rows; if(!rows.length) throw new Error('No encontré correos válidos en la lista.');
+        const dur=Math.max(1,+$('rp-dur').value||1)*(+$('rp-unit').value||1);
+        const r=await api('repeats',{method:'POST',body:{name:keepName,auto,offer:keepOffer,subject:fd.get('subject'),body:fd.get('body'),emails:rows,every_days:+$('rp-every').value,duration_days:dur,confirm:fd.get('confirm')==='on'}});
+        await load(); return flash(r.message);
+      }
       if(!isList){ bar(0,1,'Enviando a tus clientes…'); const r=await api('campaigns/send',{method:'POST',body:base}); await load(); return flash(r.message); }
       const all=parseList(ta.value).rows, run=all.slice(0,RUN_MAX), later=all.slice(RUN_MAX);
       if(!run.length) throw new Error('No encontré correos válidos en la lista.');
@@ -461,7 +480,10 @@ async function vPromos(){
       const rest=[...left,...later];
       if(rest.length) restore(rest);
       flash(`${err?'Se detuvo: '+err.message+'. ':''}Campaña procesada: ${sent} enviados, ${failed} fallidos${dropped.optout?`, ${dropped.optout} omitidos por bajas`:''}${dropped.recent?`, ${dropped.recent} omitidos por haber recibido una promoción hace poco`:''}.${rest.length?` Quedan ${rest.length} en la lista para enviar después.`:''}`,err?'err':undefined);
-    }catch(er){ btn.disabled=false; btn.textContent='Enviar campaña'; flash(er.message,'err'); } };
+    }catch(er){ btn.disabled=false; btn.textContent=$('rp-on')&&$('rp-on').checked?'Programar envíos repetidos':'Enviar campaña'; flash(er.message,'err'); } };
+  // Envíos repetidos
+  const RP=(await api('repeats').catch(()=>({repeats:[]}))).repeats, RPST={active:'Activo',finished:'Terminado',stopped:'Detenido'};
+  if(RP.length) $('view').insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px;font-size:15px">Envíos repetidos</h2><div class="tw"><table><thead><tr><th>Nombre</th><th>Correos</th><th>Se repite</th><th>Hasta</th><th>Próximo</th><th>Veces</th><th>Estado</th><th></th></tr></thead><tbody>${RP.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.count}</td><td>cada ${r.every_days} día${r.every_days!==1?'s':''}</td><td>${dt(r.ends_at)}</td><td>${r.status==='active'?dt(r.next_run_at):'—'}</td><td>${r.runs}</td><td>${RPST[r.status]||r.status}</td><td>${r.status==='active'?`<button class="btn sm" data-rpstop="${esc(r.id)}" data-rpn="${esc(r.name)}">Detener</button> `:''}<button class="btn sm" data-rpdel="${esc(r.id)}" data-rpn="${esc(r.name)}">Eliminar</button></td></tr>`).join('')}</tbody></table></div></div>`);
   // Bajas
   const ob=await api('optouts').catch(()=>({optouts:[]}));
   $('view').insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px;font-size:15px">Bajas (no volver a escribirles)</h2>

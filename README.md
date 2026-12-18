@@ -740,3 +740,5 @@ DIRECT_ADMIN_PASS='…' node upload-companies.mjs ruta/al/archivo.xlsx   # DIREC
 ```
 
 El script inicia sesión como admin, deriva el masterKey en local, cifra cada credencial con AES-256-GCM y hace PUT a la API. El servidor nunca ve las contraseñas en texto plano.
+
+**Cobros — envíos repetidos:** tabla `cobros_repeats` (migración `202612180001_cobros_repeticiones.sql`): mensaje + lista (`emails`), `every_days` (1–90), `ends_at` (hasta 365 días), `next_run_at`, `runs`, `status` (`active`/`finished`/`stopped`). `api.runRepeats()` corre en la pasada `slot=inbox` del cron (antes de `runOutbox`): reclama la serie moviendo `next_run_at`, quita bajas (`cobros_optouts`) y clientes con `opt_in_email=false`, genera el mensaje (`L.autoPromo` o plantilla) y encola en `cobros_outbox` (buzón `noreply`); al llegar a `ends_at` queda `finished`. `runOutbox` revisa otra vez bajas y `opt_in_email` al enviar. Rutas `GET/POST repeats`, `POST repeats/:id/stop|delete`. UI en `public/cobros/index.html` (casilla «Repetir este envío automáticamente» y tarjeta «Envíos repetidos»). Pruebas en `tests/cobros/repeats.test.js`.

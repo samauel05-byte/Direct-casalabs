@@ -2,6 +2,7 @@ const supabase = require('../../lib/supabase');
 const { parseContact } = require('../../lib/user-contact');
 const { authenticate } = require('../../lib/auth');
 const { requireTenant } = require('../../lib/tenant');
+const { isPlatformAdmin } = require('../../lib/licenses');
 
 
 // Nombres de usuario (email sin @direct.local) por id. Si la lista masiva falla o
@@ -52,16 +53,25 @@ module.exports = async (req, res) => {
     }
     if (!requireTenant(res, session.tenantId)) return;
     if (req.method === 'GET') {
-      const { data: profiles } = await supabase
+      // Administrador de plataforma: ?all=1 lista a TODOS los usuarios de todas las firmas (solo lectura), con el nombre de su firma.
+      const wantAll = req.query && req.query.all === '1' && await isPlatformAdmin(session.userId);
+      let pq = supabase
         .from('direct_profiles')
-        .select('id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, first_name, last_name, contact_email, phone, vault_pending, recov_pub, vault_transfer_ct, companies_direct, created_at')
-        .eq('tenant_id', session.tenantId)
+        .select('id, tenant_id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, first_name, last_name, contact_email, phone, vault_pending, recov_pub, vault_transfer_ct, companies_direct, created_at')
         .order('created_at');
+      if (!wantAll) pq = pq.eq('tenant_id', session.tenantId);
+      const { data: profiles } = await pq;
+      let tenantNames = {};
+      if (wantAll) {
+        const { data: tens } = await supabase.from('direct_tenants').select('id, name');
+        for (const t of tens || []) tenantNames[t.id] = t.name;
+      }
 
       const emailMap = await usernameMap((profiles || []).map(p => p.id));
 
       const users = (profiles || []).map(p => ({
         id: p.id,
+        ...(wantAll ? { tenant_id: p.tenant_id, tenant_name: tenantNames[p.tenant_id] || 'Sin firma', own_tenant: p.tenant_id === session.tenantId } : {}),
         username: emailMap[p.id] || '',
         role: p.role,
         access_direct: p.access_direct !== false,

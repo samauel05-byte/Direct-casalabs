@@ -15,6 +15,7 @@ const { allow } = require('../lib/rate-limit');
 const supabase = require('../lib/supabase');
 const store = require('../lib/monitor/store');
 const alerts = require('../lib/monitor/alerts');
+const { isPlatformAdmin } = require('../lib/licenses');
 
 function sendJson(res, code, obj) { res.status(code).json(obj); }
 
@@ -61,6 +62,10 @@ module.exports = async (req, res) => {
   const session = await authenticate(req);
   if (!session) return sendJson(res, 401, { error: 'No autorizado' });
   const isAdmin = session.role === 'admin';
+  // Los ajustes y las comprobaciones del monitor son globales (compartidos entre
+  // todas las firmas): solo los modifica un administrador de plataforma.
+  const isPlatform = isAdmin && await isPlatformAdmin(session.userId);
+  const GLOBAL_ROUTES = ['settings', 'alert-test', 'config', 'check'];
 
   try {
     // ── Lectura (cualquier usuario autorizado) ──────────────────────────────
@@ -73,7 +78,7 @@ module.exports = async (req, res) => {
           .eq('tenant_id', session.tenantId).in('status', ['pending', 'failed']);
         pendingAlerts = count || 0;
       }
-      return sendJson(res, 200, { ok: true, ...snapshot, isAdmin, alertsProvider: alerts.providerConfigured(), pendingAlerts });
+      return sendJson(res, 200, { ok: true, ...snapshot, isAdmin, isPlatform, alertsProvider: alerts.providerConfigured(), pendingAlerts });
     }
 
     if (req.method === 'GET' && route === 'day') {
@@ -117,6 +122,10 @@ module.exports = async (req, res) => {
       const { data: notifs } = await supabase.from(store.T.notif).select('*').eq('tenant_id', session.tenantId).order('created_at', { ascending: false }).limit(50);
       const audit = await store.listAudit(50);
       return sendJson(res, 200, { ok: true, checks, settings, subscriptions: subs || [], notifications: notifs || [], audit, alertsProvider: alerts.providerConfigured() });
+    }
+
+    if (req.method === 'POST' && GLOBAL_ROUTES.includes(route) && !isPlatform) {
+      return sendJson(res, 403, { error: 'Solo el administrador de la plataforma puede cambiar los ajustes globales del monitor.' });
     }
 
     const actor = { actorId: session.userId, actorName: session.username };

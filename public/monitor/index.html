@@ -424,7 +424,7 @@ function setTab(t){
 
 async function load(){
   try{ const d=await api('status'); SNAP=d; IS_ADMIN=!!d.isAdmin;
-    $('tab-config').classList.toggle('hidden',!IS_ADMIN); $('btn-verify').classList.toggle('hidden',!IS_ADMIN);
+    $('tab-config').classList.toggle('hidden',!IS_ADMIN); $('btn-verify').classList.toggle('hidden',!d.isPlatform);
     renderTop(); renderResumen();
   }catch(e){ $('list').innerHTML='<div class="loading">No se pudo cargar: '+esc(e.message)+'</div>'; }
 }

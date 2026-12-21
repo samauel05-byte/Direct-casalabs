@@ -3365,7 +3365,15 @@ async function handleFile(file, mod) {
     if (mod==='606'){STATE['606']=process606(rows);render606(STATE['606'],file.name);}
     else{STATE['607']=process607(rows);render607(STATE['607'],file.name);}
   } catch(e) {
-    showToast(e.message||'Error procesando el archivo.','err');
+    // Ventas (607): si el PDF no se pudo leer como texto (escaneo con texto ilegible, PDF de solo imagen o con capa de texto
+    // incompleta), se lee como escaneo con IA en vez de rechazarlo.
+    if (kind==='pdf'&&mod==='607'){
+      $('loader').hidden=true;
+      showToast('El PDF no trae texto legible: lo leo como escaneo con IA…');
+      return scanB02([file]);
+    }
+    const hint=(kind==='pdf'&&mod==='606')?' Las compras escaneadas se cargan en NALA (foto o PDF) y aquí las traes con «Traer de NALA».':'';
+    showToast((e.message||'Error procesando el archivo.')+hint,'err');
   } finally {
     $('loader').hidden=true;
   }

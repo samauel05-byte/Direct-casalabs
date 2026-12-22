@@ -28,3 +28,27 @@ test('el aviso de nueva versión está en todos los módulos propios y no actúa
   assert.match(js, /Aviso de nueva versión/); assert.match(js, /window\.top !== window\.self/); assert.match(js, /window\.location\.reload\(\)/); assert.match(js, /\/api\/version/);
   assert.match(js, /cambios sin guardar/);
 });
+
+// «Actualizar ahora»: las pantallas con guardado propio (Estimación Fiscal) guardan lo pendiente antes de recargar.
+function runApply({ saveResult, confirmAnswer = true, listener = true }) {
+  const vm = require('vm'); const calls = { reload: 0, confirm: 0 };
+  const listeners = {};
+  const win = { top: null, addEventListener: (t, f) => { listeners[t] = f; }, dispatchEvent: ev => { if (listeners[ev.type]) listeners[ev.type](ev); return true; },
+    confirm: () => { calls.confirm++; return confirmAnswer; }, location: { reload: () => { calls.reload++; } }, setInterval() {} };
+  win.top = win; win.self = win; win.window = win;
+  const ctx = vm.createContext({ window: win, document: { readyState: 'complete', addEventListener() {}, getElementById: () => null, hidden: false }, fetch: () => Promise.resolve({ ok: false }), CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } }, Promise, setTimeout, setInterval() {}, console });
+  vm.runInContext(read('public/js/update-notice.js'), ctx);
+  if (listener) win.addEventListener('direct:before-update', e => e.detail.wait(Promise.resolve(saveResult)));
+  win.__directUpdateNotice.apply();
+  return new Promise(r => setTimeout(() => r(calls), 30));
+}
+test('Actualizar ahora: guarda lo pendiente y recarga sin preguntar si se guardó', async () => {
+  const c = await runApply({ saveResult: true }); assert.equal(c.reload, 1); assert.equal(c.confirm, 0);
+});
+test('Actualizar ahora: si NO se pudo guardar, pregunta antes de recargar (y respeta el «no»)', async () => {
+  const si = await runApply({ saveResult: false, confirmAnswer: true }); assert.equal(si.confirm, 1); assert.equal(si.reload, 1);
+  const no = await runApply({ saveResult: false, confirmAnswer: false }); assert.equal(no.confirm, 1); assert.equal(no.reload, 0);
+});
+test('Actualizar ahora: sin pantallas que guarden, recarga directo (como antes)', async () => {
+  const c = await runApply({ listener: false }); assert.equal(c.reload, 1);
+});

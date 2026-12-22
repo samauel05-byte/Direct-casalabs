@@ -21,8 +21,54 @@ const ORIGEN=w=>(typeof nalaOrigenHtml==='function'?nalaOrigenHtml(w):'');
 let DET={c606:[],c607:[],loaded:false,busy:false,note:''};   // detalle NCF por NCF traído de NALA (solo en pantalla)
 let MSG='';
 
-/* ── Lectura de archivos (Excel/CSV): busca la fila de encabezados ── */
+/* ── Lectura de PDF con texto (no escaneado): se reconstruye la tabla por posiciones y se usa el mismo lector que el Excel ── */
+const isPdf=f=>/\.pdf$/i.test(f.name||'')||f.type==='application/pdf';
+async function loadPdfLib(){
+  if(window.pdfjsLib) return;
+  await new Promise((ok,bad)=>{ const el=document.createElement('script'); el.src='/cami/vendor/pdf.min.js'; el.onload=ok; el.onerror=()=>bad(new Error('No se pudo cargar el lector de PDF')); document.head.appendChild(el); });
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='/cami/vendor/pdf.worker.min.js';
+}
+// Devuelve una matriz de filas (arreglo de celdas de texto), con las celdas alineadas por columna según el encabezado.
+async function pdfToAoa(file,hints){
+  await loadPdfLib();
+  const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const lines=[]; let chars=0;
+  for(let pn=1;pn<=Math.min(pdf.numPages,60);pn++){
+    const page=await pdf.getPage(pn); const tc=await page.getTextContent(); const items=tc.items.filter(it=>String(it.str||'').trim());
+    chars+=items.reduce((n,it)=>n+String(it.str).trim().length,0);
+    const ys=[]; // agrupa por línea (misma y con tolerancia)
+    items.sort((a,b)=>b.transform[5]-a.transform[5]||a.transform[4]-b.transform[4]);
+    for(const it of items){ const y=it.transform[5]; let ln=ys.find(l=>Math.abs(l.y-y)<=2.5); if(!ln){ ln={y,items:[]}; ys.push(ln); } ln.items.push(it); }
+    ys.sort((a,b)=>b.y-a.y).forEach(l=>{
+      l.items.sort((a,b)=>a.transform[4]-b.transform[4]);
+      const cells=[]; // une trozos cercanos en una celda; una separación mayor abre otra celda
+      l.items.forEach(it=>{ const x=it.transform[4], w=it.width||0, t=String(it.str).trim(), last=cells[cells.length-1];
+        if(last&&x-last.x1<=Math.max(5,(it.height||9)*0.7)){ last.t+=' '+t; last.x1=x+w; } else cells.push({t,x0:x,x1:x+w}); });
+      lines.push(cells);
+    });
+  }
+  if(chars<30) throw new Error('El PDF no trae texto (parece escaneado). Súbelo en NALA o usa el Excel.');
+  // Encabezado: la primera línea con 3+ celdas donde alguna coincide con lo esperado; las demás líneas se alinean a sus columnas por centro.
+  let hi=-1; for(let i=0;i<Math.min(40,lines.length);i++){ const cs=lines[i].map(c=>norm(c.t)).filter(Boolean); if(cs.length>=3&&cs.some(c=>hints.test(c))){ hi=i; break; } }
+  if(hi<0) throw new Error('No encontré la fila de encabezados en el PDF.');
+  const head=lines[hi], ctr=c=>(c.x0+c.x1)/2, hc=head.map(ctr);
+  const aoa=[head.map(c=>c.t)];
+  for(let i=hi+1;i<lines.length;i++){
+    const row=Array(head.length).fill('');
+    lines[i].forEach(c=>{ let best=0,d=1e9; hc.forEach((x,ix)=>{ const dd=Math.min(Math.abs(x-ctr(c)),Math.abs(head[ix].x0-c.x0),Math.abs(head[ix].x1-c.x1)); if(dd<d){ d=dd; best=ix; } }); row[best]=row[best]?row[best]+' '+c.t:c.t; });
+    if(row.filter(Boolean).length>=2) aoa.push(row);
+  }
+  return aoa;
+}
+/* ── Lectura de archivos (Excel/CSV/PDF): busca la fila de encabezados ── */
 async function readSheet(file,hints){
+  if(isPdf(file)){
+    const aoa=await pdfToAoa(file,hints);
+    const head=aoa[0].map((h,ix)=>String(h||'').trim()||('col'+ix));
+    const rows=aoa.slice(1).filter(r=>r.some(c=>String(c).trim()!=='')).map(r=>{ const o={}; head.forEach((h,ix)=>{o[h]=r[ix]==null?'':r[ix];}); return o; });
+    if(!rows.length) throw new Error('El PDF no tiene filas debajo del encabezado.');
+    return {head,rows};
+  }
   await loadXlsxLib();
   const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:'array',raw:false});
   let best=null;
@@ -129,7 +175,7 @@ function vCompras(){
   }
   const tipos=Object.keys(F.byCode).sort().map(k=>[esc2(tlabel(k)),M(F.byCode[k])]);
   $('sx1').innerHTML=`<div class="ex-wrap">${ORIGEN('606')}<div class="ex-card"><h3>Compras del año por tipo de gasto</h3><p class="ex-note">Sale de la pestaña «Gastos NCF» (que se llena sola con lo aprobado en NALA).</p>${tipos.length?table(['Tipo de gasto','Monto'],[...tipos,['<b>Total</b>',`<b>${M(F.compras)}</b>`]],[1]):'<p class="ex-note">Aún no hay gastos cargados.</p>'}</div>
-   <div class="ex-card"><h3>Compáralo con el reporte «Gastos NCF» de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir reporte de la DGII<input type="file" id="ex-gd" accept=".xlsx,.xls,.xlsm,.csv" hidden></label><button class="ex-btn" id="ex-det" type="button">☁️ Traer el detalle NCF de NALA</button>${gd?`<span class="ex-chip">✓ ${esc2(gd.name)} · ${gd.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-gd-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg1">${esc2(MSG)}</div>${cmp}</div></div>`;
+   <div class="ex-card"><h3>Compáralo con el reporte «Gastos NCF» de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir reporte de la DGII (Excel o PDF)<input type="file" id="ex-gd" accept=".xlsx,.xls,.xlsm,.csv,.pdf" hidden></label><button class="ex-btn" id="ex-det" type="button">☁️ Traer el detalle NCF de NALA</button>${gd?`<span class="ex-chip">✓ ${esc2(gd.name)} · ${gd.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-gd-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg1">${esc2(MSG)}</div>${cmp}</div></div>`;
 }
 function vVentas(){
   const e=EF(),F=figures(); let cmp='';
@@ -142,14 +188,14 @@ function vVentas(){
   }
   const rows=[];for(let m=1;m<=12;m++){ const b=F.mo.v[m]; if(b.n) rows.push([NL(MS[m],'607',m),NL(String(b.n),'607',m),NL(M(b.m),'607',m),NL(M(b.i),'607',m)]); }
   $('sx2').innerHTML=`<div class="ex-wrap">${ORIGEN('607')}<div class="ex-card"><h3>Ventas del año por mes (607 aprobado en NALA)</h3>${rows.length?table(['Mes','Facturas','Monto','ITBIS'],[...rows,['<b>Total</b>','',`<b>${M(F.ventas)}</b>`,'']],[1,2,3]):'<p class="ex-note">Todavía no hay 607 aprobados de este año.</p>'}</div>
-   <div class="ex-card"><h3>Compáralo con los datos de terceros de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir datos de terceros<input type="file" id="ex-tr" accept=".xlsx,.xls,.xlsm,.csv" hidden></label><button class="ex-btn" id="ex-det2" type="button">☁️ Traer el detalle NCF de NALA</button>${tr?`<span class="ex-chip">✓ ${esc2(tr.name)} · ${tr.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-tr-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg2">${esc2(MSG)}</div>${cmp}</div></div>`;
+   <div class="ex-card"><h3>Compáralo con los datos de terceros de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir datos de terceros (Excel o PDF)<input type="file" id="ex-tr" accept=".xlsx,.xls,.xlsm,.csv,.pdf" hidden></label><button class="ex-btn" id="ex-det2" type="button">☁️ Traer el detalle NCF de NALA</button>${tr?`<span class="ex-chip">✓ ${esc2(tr.name)} · ${tr.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-tr-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg2">${esc2(MSG)}</div>${cmp}</div></div>`;
 }
 function tssAgg(){ return EF().tss; }
 function vTss(){
   const e=EF(),list=tssAgg().map(x=>({...x,total:r2(x.salario+x.otras+x.retrib)}));
   const tot=r2(list.reduce((n,x)=>n+x.total,0)),isr=r2(list.reduce((n,x)=>n+x.isr,0));
   $('sx3').innerHTML=`<div class="ex-wrap"><div class="ex-card"><h3>Nómina del año (TSS)</h3><p class="ex-note">Sube los Excel de la TSS (uno por mes o varios a la vez). Se suman por empleado: salario, otras remuneraciones, retribuciones y el ISR retenido.</p>
-   <div class="ex-acts"><label class="ex-btn">📂 Subir Excel de la TSS<input type="file" id="ex-tss" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden></label>${list.length?`<span class="ex-chip">✓ ${e.tssFiles.length} archivo${e.tssFiles.length!==1?'s':''} · ${list.length} empleados</span><button class="ex-btn ghost" id="ex-tss-x" type="button">Limpiar nómina</button>`:''}</div><div class="ex-note" id="ex-msg3">${esc2(MSG)}</div>
+   <div class="ex-acts"><label class="ex-btn">📂 Subir Excel o PDF de la TSS<input type="file" id="ex-tss" accept=".xlsx,.xls,.xlsm,.csv,.pdf" multiple hidden></label>${list.length?`<span class="ex-chip">✓ ${e.tssFiles.length} archivo${e.tssFiles.length!==1?'s':''} · ${list.length} empleados</span><button class="ex-btn ghost" id="ex-tss-x" type="button">Limpiar nómina</button>`:''}</div><div class="ex-note" id="ex-msg3">${esc2(MSG)}</div>
    ${list.length?table(['Empleado','Cédula','Meses','Salario','Otras remuneraciones','Retribuciones','Total pagado','ISR retenido'],[...list.map(x=>[esc2(x.nombre||'—'),esc2(x.doc),String(x.meses),M(x.salario),M(x.otras),M(x.retrib),`<b>${M(x.total)}</b>`,M(x.isr)]),['<b>Total</b>','',`<b>${list.length}</b>`,M(list.reduce((n,x)=>n+x.salario,0)),M(list.reduce((n,x)=>n+x.otras,0)),M(list.reduce((n,x)=>n+x.retrib,0)),`<b>${M(tot)}</b>`,`<b>${M(isr)}</b>`]],[2,3,4,5,6,7]):''}</div></div>`;
 }
 function vAnticipos(){
@@ -222,6 +268,7 @@ function wire(){
   on('ex-tss-x',()=>{ if(confirm('¿Quitar toda la nómina cargada?')){ const e=EF(); e.tss=[]; e.tssFiles=[]; markDirty(); renderAllEx(); } });
 }
 /* ── Enlaza con la página ── */
+window.EstimacionPdf={readSheet,parseComprobantes,isPdf,codeOf,num};
 const _ra=window.renderAll, _rn=window.renderNala;
 window.renderAll=function(){ _ra(); const r=restoreDet(); DET=r?r.det:{c606:[],c607:[],loaded:false,busy:false}; if(r) msg(r.nota); renderAllEx(); };
 window.renderNala=function(){ _rn(); renderAllEx(); };

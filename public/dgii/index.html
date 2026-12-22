@@ -37,6 +37,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 .hdr-sel:focus,.hdr-inp:focus{border-color:var(--acc2)}
 .hdr-sel option{background:var(--surf2)}
 .hdr-inp::placeholder{color:var(--fg3)}
+.co-chip{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap}
 
 /* CELULAR: la cabecera pasa a varias líneas (antes los botones Exportar/Guardar quedaban fuera de la pantalla) */
 @media (max-width:700px){
@@ -171,10 +172,10 @@ body{font-size:13px}
   </div>
   <div class="hdr-r">
     <span class="save-badge" id="sbadge">✓ Guardado</span>
-    <select id="co-select" class="hdr-sel" onchange="changeCompany(this.value)">
-      <option value="">— Empresa —</option>
-    </select>
-    <input id="rnc-inp" class="hdr-inp" type="text" placeholder="RNC" style="width:100px" oninput="RNC=this.value.trim()" onchange="rncTyped(this.value)">
+    <input id="co-input" class="hdr-inp" type="text" list="co-list" placeholder="🔎 Empresa: escribe el nombre o el RNC" autocomplete="off" style="width:280px;font-size:12px;padding:5px 9px" onchange="companyTyped(this.value)" onfocus="this.select()" aria-label="Empresa">
+    <datalist id="co-list"></datalist>
+    <span id="co-rnc" class="co-chip" hidden></span>
+    <input id="rnc-inp" type="hidden">
     <select id="anio-sel" class="hdr-sel" onchange="changeAnio(this.value)" style="width:68px"></select>
     <button class="btn" onclick="exportEstimacion()" title="Descarga todas las pestañas en un Excel (una hoja por pestaña)">Exportar Excel</button>
     <button class="btn btn-save" onclick="saveAll()">Guardar</button>
@@ -210,8 +211,8 @@ body{font-size:13px}
     <span class="sec-lbl">Gastos NCF — Resumen por tipo de gasto</span>
     <div style="display:flex;gap:8px">
       <button class="btn-add" onclick="addRow('gastos')">+ Agregar tipo de gasto</button>
-      <button class="btn-add" onclick="document.getElementById('ir2-file').click()" title="Sube el Excel del IR-2 (.xlsx/.xlsm): suma su hoja 606 por tipo de gasto y llena esta tabla">Importar IR-2 (Excel)</button>
-      <input type="file" id="ir2-file" accept=".xlsx,.xlsm,.xls" hidden onchange="importIr2File(this)">
+      <button class="btn-add" onclick="document.getElementById('ir2-file').click()" title="Sube el Excel del IR-2 (.xlsx/.xlsm) o el reporte 606 en PDF con texto: suma por tipo de gasto y llena esta tabla">Importar IR-2 (Excel o PDF)</button>
+      <input type="file" id="ir2-file" accept=".xlsx,.xlsm,.xls,.pdf" hidden onchange="importIr2File(this)">
       <button class="btn-add" onclick="goAnexoJ()" title="Opcional: pasa estos gastos al Anexo J del IR-2 (abre otra pestaña)">Anexo J del IR-2 ↗</button>
     </div>
   </div>
@@ -667,12 +668,14 @@ function delRow(mod,i){
 /* ── Guardado automático ──
    Cada cambio se guarda solo a los ~1.5 s. LOADED evita guardar encima del registro real
    cuando la carga falló (sesión vencida, sin red): en ese caso se avisa y no se pisa nada. */
-let LOADED=false,DIRTY=false,_saveT=null;
+let LOADED=false,DIRTY=false,_saveT=null,DRAFT=false,KEEP_DRAFT=false;
 function setStatus(kind,txt){
   const b=document.getElementById('sbadge'); if(!b) return;
   b.className='save-badge'+(kind?' '+kind:''); b.textContent=txt;
 }
 function markDirty(){
+  // Sin empresa elegida no hay dónde guardar: se avisa y lo escrito queda como borrador para la empresa que elijas.
+  if(!RNC){ DRAFT=true; setStatus('err','⚠ Elige una empresa arriba: lo que escribas se guardará en ella'); return; }
   if(!LOADED){ setStatus('err','⚠ No se cargó el registro: no se guarda (recarga)'); return; }
   DIRTY=true; setStatus('dirty','● Cambios sin guardar');
   clearTimeout(_saveT); _saveT=setTimeout(()=>saveQuiet(),1500);
@@ -777,8 +780,11 @@ async function load(){
     if(rnc!==RNC||anio!==ANIO) return; // cambió de empresa/año mientras llegaba
     if(r.ok){
       const j=await r.json();
-      if(j.record?.data){Object.assign(DATA,j.record.data);normalizeGastos();}
-      LOADED=true;
+      const keep=KEEP_DRAFT; KEEP_DRAFT=false;
+      if(keep&&j.record?.data&&!confirm('Esta empresa ya tiene información guardada. ¿Reemplazarla con lo que acabas de escribir?\n\nAceptar = usar lo que escribiste · Cancelar = mantener lo guardado')){
+        resetData(); Object.assign(DATA,j.record.data); normalizeGastos(); LOADED=true; DRAFT=false;
+      } else if(keep){ LOADED=true; DRAFT=false; normalizeGastos(); DIRTY=true; setTimeout(()=>saveQuiet(),50); }
+      else { if(j.record?.data){Object.assign(DATA,j.record.data);normalizeGastos();} LOADED=true; }
     } else setStatus('err','⚠ No se pudo cargar ('+r.status+'). Recarga la página.');
   }catch{ setStatus('err','⚠ Sin conexión: no se pudo cargar'); }
   renderAll();
@@ -788,8 +794,8 @@ async function load(){
 async function saveAll(){
   if(!token()){alert('No hay sesión activa');return;}
   const ri=document.getElementById('rnc-inp');
-  if(ri) RNC=ri.value.trim();
-  if(!RNC){alert('Ingresa un RNC primero');return;}
+  if(ri&&ri.value.trim()) RNC=ri.value.trim();
+  if(!RNC){alert('Elige una empresa primero (arriba, en el buscador «Empresa»).');return;}
   if(!LOADED && !confirm('No se pudo cargar lo que ya tenías guardado de esta empresa. Si guardas ahora puedes pisarlo con una pantalla vacía. ¿Guardar de todos modos?')) return;
   const body=JSON.stringify({rnc:RNC,anio:ANIO,nombre:NOMBRE,tipo:'dgii-modulos',data:DATA});
   const send=()=>{
@@ -914,6 +920,7 @@ async function importIr2File(inp){
   const file=inp.files&&inp.files[0]; inp.value='';
   if(!file) return;
   try{
+    if(/\.pdf$/i.test(file.name)||file.type==='application/pdf') return await importGastosPdf(file);
     await loadXlsxLib();
     const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
     const nm=wb.SheetNames.find(x=>x.trim()==='606');
@@ -952,6 +959,24 @@ async function importIr2File(inp){
     renderMod('gastos'); renderNala(); markDirty(); saveQuiet();
   }catch(e){ alert('No se pudo importar: '+(e.message||e)); }
 }
+/* Importar el 606 en PDF (con texto): suma «monto» por tipo de gasto, igual que el Excel del IR-2. Pide confirmar antes de reemplazar. */
+async function importGastosPdf(file){
+  const X=window.EstimacionPdf; if(!X) throw new Error('El lector de PDF todavía no cargó; intenta de nuevo.');
+  const sh=await X.readSheet(file,/ncf|comprobante/);
+  const p=X.parseComprobantes(sh.rows,sh.head);
+  if(!p.hasTipo) throw new Error('El PDF no trae la columna «Tipo de gasto / Tipo Bienes y Servicios». Usa el Excel del IR-2 o súbelo como reporte de la DGII en «Compras vs DGII».');
+  const agg=new Map(); let lineas=0;
+  p.rows.forEach(r=>{ const code=r[4]; if(!code||!TIPOS_GASTO[code]) return; const a=agg.get(code)||{monto:0,cant:0}; a.monto+=r[2]; a.cant++; agg.set(code,a); lineas++; });
+  if(!lineas) throw new Error('El PDF no tiene comprobantes con tipo de gasto reconocible.');
+  const filas=[...agg.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([code,a])=>({tipo_gasto:`${code} - ${TIPOS_GASTO[code]}`,monto:Math.round(a.monto*100)/100,cantidad_ncf:a.cant,origen:'',ajuste_de:`${code} - ${TIPOS_GASTO[code]}`}));
+  const total=filas.reduce((t,r)=>t+r.monto,0);
+  const msg=`PDF leído: ${lineas} comprobantes en ${filas.length} tipos de gasto por RD$ ${f(total)}.\nRevisa que coincida con tu reporte antes de continuar.\nReemplazan las filas de esos mismos tipos (de NALA o escritas a mano); las demás no se tocan. ¿Continuar?`;
+  if(!confirm(msg)) return;
+  const codes=new Set(filas.map(r=>r.tipo_gasto.slice(0,2)));
+  const resto=(DATA.gastos||[]).filter(r=>!codes.has(String(r.tipo_gasto||'').trim().slice(0,2)));
+  DATA.gastos=[...filas,...resto];
+  renderMod('gastos'); renderNala(); markDirty(); saveQuiet();
+}
 /* ── Exportar a Excel: una hoja por pestaña, con sus columnas y una fila de totales ── */
 const EXPORT_COLS={
   gastos:[['tipo_gasto','Tipo de gasto'],['monto','Monto'],['cantidad_ncf','Cantidad NCF']],
@@ -989,7 +1014,7 @@ function replaceGastosNala(){
 // Guardado silencioso (sin alertas): mantiene el registro al día para Anexo J / IR-2.
 async function saveQuiet(){
   try{
-    const ri=document.getElementById('rnc-inp'); if(ri) RNC=ri.value.trim();
+    const ri=document.getElementById('rnc-inp'); if(ri&&ri.value.trim()) RNC=ri.value.trim();
     if(!token()||!RNC||!LOADED) return true;
     const body=JSON.stringify({rnc:RNC,anio:ANIO,nombre:NOMBRE,tipo:'dgii-modulos',data:DATA});
     const send=()=>{ const h={Authorization:'Bearer '+token(),'Content-Type':'application/json'}; if(sessionId()) h['X-Direct-Session']=sessionId(); return fetch(API,{method:'POST',headers:h,body}); };
@@ -1058,13 +1083,35 @@ function renderNala(){
 }
 
 /* ── Company / year selectors ── */
-function renderCoSel(){
-  const sel=document.getElementById('co-select');
-  if(!sel) return;
-  sel.innerHTML='<option value="">— Empresa —</option>'+
-    _companies.map(c=>`<option value="${c.rnc||''}">${c.nombre||(c.rnc||'Sin nombre')}</option>`).join('');
-  if(RNC) sel.value=RNC;
+const digitsOf=v=>String(v||'').replace(/\D/g,'');
+const plainName=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+// Une empresas de varias fuentes sin duplicar (por RNC): primero las del anfitrión (conservan su forma de RNC, así no se parte el registro guardado), después los clientes de la firma.
+function mergeCompanies(list){
+  const have=new Set(_companies.map(c=>digitsOf(c.rnc)).filter(Boolean));
+  (list||[]).forEach(c=>{ const d=digitsOf(c&&c.rnc); if(!c||!c.nombre||!d||have.has(d)) return; have.add(d); _companies.push({rnc:String(c.rnc),nombre:String(c.nombre)}); });
+  _companies.sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));
+  renderCoSel();
 }
+function renderCoSel(force){
+  const inp=document.getElementById('co-input'), dl=document.getElementById('co-list'), chip=document.getElementById('co-rnc');
+  if(dl) dl.innerHTML=_companies.map(c=>`<option value="${escH(c.nombre)}" label="RNC ${escH(c.rnc)}"></option>`).join('');
+  const cur=_companies.find(c=>digitsOf(c.rnc)&&digitsOf(c.rnc)===digitsOf(RNC));
+  if(cur&&!NOMBRE) NOMBRE=cur.nombre;
+  if(inp&&(force||document.activeElement!==inp)) inp.value=NOMBRE||(cur?cur.nombre:'');
+  if(chip){ chip.hidden=!RNC; chip.textContent=RNC?'RNC '+RNC:''; }
+}
+// Elegir/escribir una empresa: por nombre (como en la lista) o por RNC.
+function companyTyped(v){
+  const t=String(v||'').trim(); const inp=document.getElementById('co-input');
+  if(!t){ if(RNC){ RNC=''; NOMBRE=''; resetData(); const ri=document.getElementById('rnc-inp'); if(ri) ri.value=''; persistSel(); renderCoSel(); renderAll(); renderNala(); } return; }
+  const d=digitsOf(t), pn=plainName(t);
+  const co=_companies.find(c=>plainName(c.nombre)===pn)||(d.length>=9?_companies.find(c=>digitsOf(c.rnc)===d):null)||_companies.find(c=>plainName(c.nombre).startsWith(pn)&&pn.length>=3);
+  if(co){ if(digitsOf(co.rnc)!==digitsOf(RNC)||co.rnc!==RNC) changeCompany(co.rnc); else renderCoSel(); return; }
+  if(d.length>=9){ NOMBRE=''; RNC=t; const ri=document.getElementById('rnc-inp'); if(ri) ri.value=t; resetData(); NALA_SRC=null; NALA_ERR=''; load(); return; }   // RNC que no está en la lista: se trabaja igual
+  setStatus('err','⚠ No encontré esa empresa en tu lista de clientes');
+  if(inp) inp.value=NOMBRE||'';
+}
+function resetData(){ DATA={}; MODKEYS.forEach(k=>DATA[k]=[]); }
 function renderAnioSel(){
   const sel=document.getElementById('anio-sel');
   if(!sel) return;
@@ -1073,25 +1120,21 @@ function renderAnioSel(){
   for(let i=y+1;i>=y-6;i--) s+=`<option value="${i}"${i===ANIO?' selected':''}>${i}</option>`;
   sel.innerHTML=s;
 }
-function rncTyped(v){
-  const d=String(v||'').replace(/\D/g,''); if(!d) return;
-  const co=_companies.find(c=>String(c.rnc||'').replace(/\D/g,'')===d);
-  const sel=document.getElementById('co-select');
-  if(co){ if(sel) sel.value=co.rnc; changeCompany(co.rnc); }
-  else { NOMBRE=''; MODKEYS.forEach(k=>DATA[k]=[]); NALA_SRC=null; NALA_ERR=''; RNC=String(v).trim(); load(); }
-}
+function rncTyped(v){ companyTyped(v); }
 function changeCompany(rnc){
   const co=_companies.find(c=>c.rnc===rnc)||{rnc:'',nombre:''};
+  // Si venías escribiendo SIN empresa, lo escrito se conserva para esta empresa (se pregunta si ya tiene algo guardado).
+  KEEP_DRAFT=!RNC&&DRAFT;
   RNC=co.rnc; NOMBRE=co.nombre;
-  const ri=document.getElementById('rnc-inp');
-  if(ri) ri.value=RNC;
-  MODKEYS.forEach(k=>DATA[k]=[]);
+  const ri=document.getElementById('rnc-inp'); if(ri) ri.value=RNC;
+  if(!KEEP_DRAFT) resetData();
   NALA_SRC=null; NALA_ERR='';
+  renderCoSel(true);
   load();
 }
 function changeAnio(y){
   ANIO=parseInt(y)||new Date().getFullYear();
-  MODKEYS.forEach(k=>DATA[k]=[]);
+  resetData();   // también vacía lo del año anterior (nómina, anticipos…): no se mezcla ni se guarda en otro año
   NALA_SRC=null; NALA_ERR='';
   load();
 }
@@ -1155,6 +1198,7 @@ function receiveCapturedEnvios(text){
   if(!RNC&&saved&&saved.rnc){ RNC=saved.rnc; NOMBRE=saved.nombre||''; if(!p.get('anio')&&saved.anio) ANIO=parseInt(saved.anio)||ANIO; }
   const ri=document.getElementById('rnc-inp');
   if(ri) ri.value=RNC;
+  renderCoSel();
   renderAnioSel();
   renderAll();
   { const t=parseInt(p.get('tab')!=null?p.get('tab'):(saved&&saved.tab)); if(Number.isInteger(t)&&t>0&&document.querySelectorAll('.tab')[t]) sw(t); }
@@ -1168,6 +1212,7 @@ function receiveCapturedEnvios(text){
 (function(){
   if(!window.SERP_EMPRESAS) return;
   SERP_EMPRESAS.load().then(function(list){
+    try{ mergeCompanies(list.map(function(e){return {rnc:e.rnc||e.cedula,nombre:e.nombre};})); }catch(x){}
     var withRnc=list.filter(function(e){return e.rnc;});
     var dl=document.getElementById('serp-rnc-dl');
     if(!dl){ dl=document.createElement('datalist'); dl.id='serp-rnc-dl'; document.body.appendChild(dl); }
@@ -1190,6 +1235,6 @@ function receiveCapturedEnvios(text){
 <script>(function(){var l=document.querySelector('.hdr-l');if(l)l.append(DirectTour.button('dgii'));DirectTour.auto('dgii',{ready:'.tabs .tab'});})();</script>
 <script src="/js/update-notice.js" defer></script>
 <script src="/dgii/meses.js?v=1"></script>
-<script src="/dgii/estimacion.js?v=4"></script>
+<script src="/dgii/estimacion.js?v=6"></script>
 </body>
 </html>

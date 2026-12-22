@@ -1001,6 +1001,14 @@ function nalaOrigenHtml(which){
   const aviso=falta.length?`<div style="margin:6px 0 2px;padding:6px 8px;border-radius:6px;background:rgba(245,158,11,.12);color:var(--warn)"><b>⚠ Meses faltantes — el estimado del año puede estar incompleto.</b><br>${falta.join('<br>')}<br><span style="color:var(--fg3)">Carga y aprueba esos meses en NALA o sube el reporte de la DGII. Si en algún mes no hubo movimiento, ignora el aviso de ese mes.</span></div>`:'';
   return `<div class="nala-box" style="margin:0 0 10px;border-left:3px solid var(--acc3)"><b>Qué está leyendo de NALA:</b> solo lo <b>APROBADO</b>, de esta empresa, <b>de enero a diciembre de ${NALA_SRC.anio}</b>.<br>${lines.join('<br>')}<br><span style="color:var(--fg3)">Lo de la DGII no se jala solo: se compara contra el reporte que subes.</span>${aviso}</div>`;
 }
+/* Abre en NALA las facturas de un mes: «606|202611», «607|202611» o «|202611» (ambos formatos). */
+function abrirEnNala(fmt,periodo){
+  if(!NALA_SRC||!NALA_SRC.client||!NALA_SRC.client.id) return;
+  const q=new URLSearchParams({client:NALA_SRC.client.id,period:periodo,format:fmt||''});
+  window.open('/nala/index.html#/auditoria?'+q.toString(),'serp-nala');
+}
+document.addEventListener('click',e=>{ const el=e.target.closest&&e.target.closest('[data-nala]'); if(!el) return; if(e.target.closest('button,input,select,textarea,label')) return; const [f,p]=String(el.dataset.nala).split('|'); abrirEnNala(f,p); });
+(function(){ const st=document.createElement('style'); st.textContent='[data-nala]{cursor:pointer}tr[data-nala]:hover td,td [data-nala]:hover,a.nl:hover{background:rgba(61,139,255,.10)}a.nl{text-decoration:underline dotted;text-underline-offset:3px}'; document.head.appendChild(st); })();
 function renderNala(){
   const g=document.getElementById('nala-gastos'), e=document.getElementById('nala-envios');
   if(!g||!e) return;
@@ -1023,7 +1031,7 @@ function renderNala(){
   const fila=m=>{ const x=m.export;
     const aud=m.auditoria==='completa'?'<span class="ok">✓ Completa</span>':m.auditoria==='en_proceso'?'<span class="warn">En proceso</span>':'—';
     const arch=x?`${EST[x.estado]||escH(x.estado)}${x.fecha_envio?' · '+fdate(x.fecha_envio):''}${x.referencia?' · ref '+escH(x.referencia):''}`:'<span style="color:var(--fg3)">sin archivo</span>';
-    return `<tr><td>${perTxt(m.period)}</td><td>${m.format}</td><td class="r">${m.aprobados}</td><td class="r">${m.pendientes||''}</td><td class="r">${f(m.total_monto)}</td><td class="r">${f(m.itbis)}</td><td class="r">${f(n(m.itbis_retenido)+n(m.isr_retenido))}</td><td>${aud}</td><td>${arch}</td></tr>`; };
+    return `<tr data-nala="${m.format}|${m.period}" title="Clic para ver estas facturas en NALA"><td>${perTxt(m.period)}</td><td>${m.format}</td><td class="r">${m.aprobados}</td><td class="r">${m.pendientes||''}</td><td class="r">${f(m.total_monto)}</td><td class="r">${f(m.itbis)}</td><td class="r">${f(n(m.itbis_retenido)+n(m.isr_retenido))}</td><td>${aud}</td><td>${arch}</td></tr>`; };
   const tot=(fmt,r)=>r.aprobados||r.pendientes?`<tr class="tot"><td colspan="2">Total ${fmt}</td><td class="r">${r.aprobados}</td><td class="r">${r.pendientes||''}</td><td class="r">${f(r.total_monto)}</td><td class="r">${f(r.itbis)}</td><td colspan="3"></td></tr>`:'';
   const rows=NALA_SRC.meses;
   e.innerHTML=box(head+origen+`Lo que NALA tiene <b>aprobado</b> de 606 y 607 en ${NALA_SRC.anio}, mes a mes (se actualiza solo). Los montos son la base sin impuestos, en pesos.`+

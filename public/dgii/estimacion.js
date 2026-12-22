@@ -15,6 +15,8 @@ const tlabel=k=>k==='sin'?'Sin tipo':(k+(typeof TIPOS_GASTO!=='undefined'&&TIPOS
 const codeOf=s=>{ const m=String(s==null?'':s).trim().match(/^0?(\d{1,2})\b/); return m?String(+m[1]).padStart(2,'0'):''; };
 const EF=()=>{ const e=(DATA.ef=DATA.ef||{}); e.ant=Array.isArray(e.ant)&&e.ant.length===12?e.ant:Array(12).fill(0); e.cap=e.cap||0; e.invI=e.invI||0; e.invF=e.invF||0; e.adj=e.adj||{}; e.tss=e.tss||[]; e.tssFiles=e.tssFiles||[]; return e; };
 // Cuadro «Qué está leyendo de NALA» (lo define la página); si no está disponible, no se muestra nada.
+// Enlace a NALA (facturas de ese mes y formato); sin NALA/empresa, queda el texto solo.
+const NL=(label,fmt,m)=>(typeof NALA_SRC!=='undefined'&&NALA_SRC&&NALA_SRC.client&&NALA_SRC.client.id?`<a class="nl" data-nala="${fmt}|${NALA_SRC.anio}${String(m).padStart(2,'0')}" title="Abrir en NALA las facturas de este mes">${label}</a>`:label);
 const ORIGEN=w=>(typeof nalaOrigenHtml==='function'?nalaOrigenHtml(w):'');
 let DET={c606:[],c607:[],loaded:false,busy:false,note:''};   // detalle NCF por NCF traído de NALA (solo en pantalla)
 let MSG='';
@@ -99,7 +101,7 @@ function steps(F){
 function vResumen(){
   const F=figures(),mx=Math.max(1,...F.mo.c.map(x=>x.m),...F.mo.v.map(x=>x.m));
   const bars=[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>`<div class="ex-bar" title="${MS[m]}: ventas ${M(F.mo.v[m].m)} · compras ${M(F.mo.c[m].m)}"><div class="ex-bb"><i class="v" style="height:${Math.round(F.mo.v[m].m/mx*100)}%"></i><i class="c" style="height:${Math.round(F.mo.c[m].m/mx*100)}%"></i></div><small>${MS[m]}</small></div>`).join('');
-  const rows=[];for(let m=1;m<=12;m++){ const a=F.mo.c[m],b=F.mo.v[m]; if(a.n||b.n) rows.push([MS[m],String(a.n),M(a.m),M(a.i),String(b.n),M(b.m),M(b.i)]); }
+  const rows=[];for(let m=1;m<=12;m++){ const a=F.mo.c[m],b=F.mo.v[m]; if(a.n||b.n) rows.push([NL(MS[m],'',m),NL(String(a.n),'606',m),NL(M(a.m),'606',m),NL(M(a.i),'606',m),NL(String(b.n),'607',m),NL(M(b.m),'607',m),NL(M(b.i),'607',m)]); }
   const T=(l,k)=>r2(l.reduce((n,x)=>n+x[k],0));
   if(rows.length) rows.push(['<b>Total</b>',`<b>${T(F.mo.c,'n')}</b>`,`<b>${M(T(F.mo.c,'m'))}</b>`,`<b>${M(T(F.mo.c,'i'))}</b>`,`<b>${T(F.mo.v,'n')}</b>`,`<b>${M(T(F.mo.v,'m'))}</b>`,`<b>${M(T(F.mo.v,'i'))}</b>`]);
   const res=F.resultado,pay=res>0;
@@ -138,7 +140,7 @@ function vVentas(){
     if(DET.c607.length) cmp+=`<h3 class="ex-h2">NCF por NCF (detalle de NALA vs. datos de terceros)</h3>`+cmpHtml(compare(DET.c607,tr.rows),'Mi 607','Terceros');
     else cmp+=`<p class="ex-note">Para ver los NCF que faltan o difieren, pulsa «Traer el detalle NCF de NALA».</p>`;
   }
-  const rows=[];for(let m=1;m<=12;m++){ const b=F.mo.v[m]; if(b.n) rows.push([MS[m],String(b.n),M(b.m),M(b.i)]); }
+  const rows=[];for(let m=1;m<=12;m++){ const b=F.mo.v[m]; if(b.n) rows.push([NL(MS[m],'607',m),NL(String(b.n),'607',m),NL(M(b.m),'607',m),NL(M(b.i),'607',m)]); }
   $('sx2').innerHTML=`<div class="ex-wrap">${ORIGEN('607')}<div class="ex-card"><h3>Ventas del año por mes (607 aprobado en NALA)</h3>${rows.length?table(['Mes','Facturas','Monto','ITBIS'],[...rows,['<b>Total</b>','',`<b>${M(F.ventas)}</b>`,'']],[1,2,3]):'<p class="ex-note">Todavía no hay 607 aprobados de este año.</p>'}</div>
    <div class="ex-card"><h3>Compáralo con los datos de terceros de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir datos de terceros<input type="file" id="ex-tr" accept=".xlsx,.xls,.xlsm,.csv" hidden></label><button class="ex-btn" id="ex-det2" type="button">☁️ Traer el detalle NCF de NALA</button>${tr?`<span class="ex-chip">✓ ${esc2(tr.name)} · ${tr.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-tr-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg2">${esc2(MSG)}</div>${cmp}</div></div>`;
 }

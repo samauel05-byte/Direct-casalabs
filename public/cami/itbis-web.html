@@ -3294,12 +3294,19 @@ document.addEventListener('DOMContentLoaded',()=>{
 // Funciona en cualquier tabla de CAMI cuyo NCF venga de NALA (sin tocar cada pantalla).
 (function(){
   const st=document.createElement('style');
-  st.textContent='td.nala-ncf{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}td.nala-ncf:hover{color:#4f46e5;text-decoration:underline}';
+  st.textContent='td.nala-ncf{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}td.nala-ncf:hover{color:#4f46e5;text-decoration:underline}tr.nala-row{cursor:pointer}tr.nala-row:hover td{background:rgba(99,102,241,.10)}';
   document.head.appendChild(st);
   const keyOf=td=>String(td.textContent||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   const find=t=>{ const td=t&&t.closest?t.closest('td'):null; if(!td||td.children.length>1) return null; const k=keyOf(td); return k&&NALA_LINKS[k]?{td,id:NALA_LINKS[k]}:null; };
-  document.addEventListener('mouseover',e=>{ const f=find(e.target); if(f&&!f.td.classList.contains('nala-ncf')){ f.td.classList.add('nala-ncf'); f.td.title='Abrir este comprobante en NALA para validarlo'; } });
-  document.addEventListener('click',e=>{ const f=find(e.target); if(!f) return; e.preventDefault(); window.open('/nala/index.html#/auditoria/'+f.id,'serp-nala'); });
+  // Clic en CUALQUIER parte de la fila (fecha, RNC, monto…) abre el comprobante en NALA, salvo en campos editables, botones y enlaces.
+  const findRow=t=>{
+    if(!t||!t.closest||t.closest('input,select,textarea,button,a,label,summary')) return null;
+    const tr=t.closest('tr'); if(!tr||tr.closest('thead')) return null;
+    for(const td of tr.children){ if(td.tagName!=='TD'||td.children.length>1) continue; const k=keyOf(td); if(k&&NALA_LINKS[k]) return {tr,td,id:NALA_LINKS[k]}; }
+    return null;
+  };
+  document.addEventListener('mouseover',e=>{ const f=find(e.target)||findRow(e.target); if(!f) return; if(!f.td.classList.contains('nala-ncf')){ f.td.classList.add('nala-ncf'); f.td.title='Abrir este comprobante en NALA para validarlo'; } if(f.tr&&!f.tr.classList.contains('nala-row')){ f.tr.classList.add('nala-row'); f.tr.title='Clic para abrir este comprobante en NALA'; } });
+  document.addEventListener('click',e=>{ const f=find(e.target)||findRow(e.target); if(!f) return; e.preventDefault(); window.open('/nala/index.html#/auditoria/'+f.id,'serp-nala'); });
 })();
 
 // ── Traer de NALA desde las pantallas 606 y 607 ────────────────────────────────

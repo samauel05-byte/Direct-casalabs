@@ -228,6 +228,12 @@
   }
   async function route() {
     const { view, id, params } = NALA.parseHash();
+    // Enlace profundo a la lista de Auditoría (p. ej. desde Estimación Fiscal): la barra superior refleja empresa, período y formato del enlace.
+    if (view === 'auditoria' && !id && !params.batch) {
+      const patch = {};
+      for (const k of ['client', 'period', 'format']) if (k in params && params[k] !== NALA.state[k]) patch[k] = params[k];
+      if (Object.keys(patch).length) { Object.assign(NALA.state, patch); savePrefs(); renderScope(); }
+    }
     // Vistas de administración: si el usuario no tiene el permiso, lo mandamos al panel.
     const needed = NALA.navPerm(view);
     if (needed && !NALA.can(needed)) { NALA.go('#/panel'); return; }

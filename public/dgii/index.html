@@ -983,6 +983,16 @@ async function saveQuiet(){
     if(r.ok) showBadge(); else setStatus('err','⚠ No se pudo guardar ('+r.status+'). Pulsa Guardar.');
   }catch{ setStatus('err','⚠ Sin conexión: pulsa Guardar cuando vuelva'); }
 }
+/* Cuadro «Qué está leyendo»: de dónde y desde cuándo sale lo que viene de NALA (año, rango de fechas, meses, último cambio).
+   which: '606' | '607' | 'both'. Vacío si NALA todavía no respondió o la empresa no está en NALA. */
+function nalaOrigenHtml(which){
+  if(!NALA_SRC||!NALA_SRC.client||!NALA_SRC.resumen) return '';
+  const r6=NALA_SRC.resumen['606']||{}, r7=NALA_SRC.resumen['607']||{};
+  const fd=x=>{ if(!x) return ''; const [y,m,d]=String(x).slice(0,10).split('-'); return `${d}/${m}/${y}`; };
+  const rango=(lbl,r)=>r.aprobados?`<b>${lbl}</b>: comprobantes del <b>${fd(r.fecha_desde)}</b> al <b>${fd(r.fecha_hasta)}</b> (meses ${perTxt(r.periodo_desde)} a ${perTxt(r.periodo_hasta)})${r.actualizado?` · último cambio en NALA: ${fdate(r.actualizado)}`:''}`:`<b>${lbl}</b>: nada aprobado todavía`;
+  const lines=[]; if(which!=='607') lines.push(rango('Compras (606)',r6)); if(which!=='606') lines.push(rango('Ventas (607)',r7));
+  return `<div class="nala-box" style="margin:0 0 10px;border-left:3px solid var(--acc3)"><b>Qué está leyendo de NALA:</b> solo lo <b>APROBADO</b>, de esta empresa, <b>de enero a diciembre de ${NALA_SRC.anio}</b>.<br>${lines.join('<br>')}<br><span style="color:var(--fg3)">Lo de la DGII no se jala solo: se compara contra el reporte que subes.</span></div>`;
+}
 function renderNala(){
   const g=document.getElementById('nala-gastos'), e=document.getElementById('nala-envios');
   if(!g||!e) return;
@@ -998,10 +1008,7 @@ function renderNala(){
   const sync = NALA_SYNC==='auto' ? '<span class="ok">✓ Gastos NCF se llenó solo con esto</span>'
     : NALA_SYNC==='merge' ? '<span class="ok">✓ El 606 de NALA se agregó a Gastos NCF</span> (tus filas escritas a mano se conservan y se suman).'+(NALA_DUP?` <span class="warn">Ojo: ${NALA_DUP} fila(s) tuyas tienen el mismo tipo de gasto que NALA; si es lo mismo, bórralas para no duplicar.</span>`:'')+' <button class="btn-add" onclick="replaceGastosNala()" title="Borra tus filas a mano y deja solo lo de NALA">Dejar solo NALA</button>' : '';
   const head=`<h4>Desde NALA · ${escH(NALA_SRC.client.nombre)} · ${NALA_SRC.anio}</h4>`;
-  // De dónde y desde cuándo se está leyendo: qué año/meses consulta, qué fechas cubren los comprobantes aprobados y cuándo cambió por última vez.
-  const fd=x=>{ if(!x) return ''; const [y,m,d]=String(x).slice(0,10).split('-'); return `${d}/${m}/${y}`; };
-  const rango=(lbl,r)=>r.aprobados?`<b>${lbl}</b>: comprobantes del <b>${fd(r.fecha_desde)}</b> al <b>${fd(r.fecha_hasta)}</b> (meses ${perTxt(r.periodo_desde)} a ${perTxt(r.periodo_hasta)})${r.actualizado?` · último cambio en NALA: ${fdate(r.actualizado)}`:''}`:`<b>${lbl}</b>: nada aprobado todavía`;
-  const origen=`<div style="margin:4px 0 6px;padding:6px 8px;border-left:3px solid var(--acc3);background:rgba(61,139,255,.05)"><b>Qué está leyendo:</b> solo lo <b>APROBADO</b> en NALA, de esta empresa, <b>de enero a diciembre de ${NALA_SRC.anio}</b>.<br>${rango('Compras (606)',r6)}<br>${rango('Ventas (607)',r7)}<br><span style="color:var(--fg3)">Lo de la DGII no se jala solo: se compara contra el reporte que subes (Gastos NCF / datos de terceros).</span></div>`;
+  const origen=nalaOrigenHtml('both');
   if(!r6.aprobados) g.innerHTML=box(head+origen+`NALA todavía no tiene compras (606) aprobadas de ${NALA_SRC.anio}. En cuanto las auditen, aparecen aquí solas.<br>${aud(r6)}`);
   else g.innerHTML=box(head+origen+`606 aprobado: <b>${r6.aprobados}</b> comprobantes · base RD$ <b>${f(r6.total_monto)}</b> · ITBIS RD$ ${f(r6.itbis)}<br>${aud(r6)}<br>${sync} <button class="btn-add" onclick="loadNala()" title="Volver a consultar NALA">Actualizar</button>`);
   // Pestaña Envíos: tabla mes a mes

@@ -357,6 +357,7 @@
         ${NALA.can('reprocess') && (st.documents_failed || st.jobs_failed) ? '<button class="btn sm" id="reproc">Reprocesar fallidos</button>' : ''}
         ${NALA.can('reprocess') ? '<button class="btn sm" id="reproc-all" title="Vuelve a LEER todas las facturas con la IA. Conserva las correcciones hechas a mano y no toca las aprobadas ni las excluidas.">Reprocesar</button>' : ''}
         ${NALA.can('reprocess') ? '<button class="btn sm" id="reval" title="Vuelve a validar los comprobantes con las reglas y la configuración actuales (sin re-escanear)">Revalidar</button>' : ''}
+        ${NALA.can('reprocess') && window.QrScan ? '<button class="btn sm" id="qr-fill" title="Lee el código QR de las facturas electrónicas ya subidas y rellena NCF, fecha, total y RNC con los datos de la DGII (sin volver a usar la IA)">🔳 Rellenar con el QR</button>' : ''}
         ${NALA.can('reprocess') ? '<button class="btn sm danger" id="del-batch">Eliminar</button>' : ''}</h2>
         <div class="muted">${esc(b.client_name)} · ${b.format} · ${period(b.period)} · creado ${NALA.dateTime(b.created_at)}</div>
         <div style="margin-top:10px" class="progress"><div style="width:${pct}%"></div></div>
@@ -415,6 +416,26 @@
     root.querySelector('#b11')?.addEventListener('click', async () => { if (await NALA.openB11(`batches/${b.id}/b11`)) NALA.route(); });
     root.querySelector('#reval')?.addEventListener('click', async () => {
       try { await NALA.api('POST', `batches/${b.id}/revalidate`); NALA.toast('Revalidando el lote…', 'ok'); NALA.pump(); NALA.route(); } catch (e) { NALA.fail(e); }
+    });
+    root.querySelector('#qr-fill')?.addEventListener('click', async ev => {
+      const btn = ev.currentTarget; const old = btn.textContent; btn.disabled = true;
+      const docs = d.documents.filter(x => !x.parent_id && x.kind !== 'zip' && ['processed', 'queued', 'processing'].includes(x.status));
+      let withQr = 0, none = 0, i = 0;
+      try {
+        for (const doc of docs) {
+          btn.textContent = `Leyendo QR… ${++i}/${docs.length}`;
+          try {
+            const info = await NALA.api('GET', `documents/${doc.id}/url`);
+            const blob = await (await fetch(info.url)).blob();
+            const file = new File([blob], doc.original_name, { type: doc.mime_type || blob.type });
+            const qr = await window.QrScan.scan(file);
+            if (!qr.length) { none++; continue; }
+            await NALA.api('POST', `documents/${doc.id}/qr`, { qr }); withQr++;
+          } catch (e) { none++; }
+        }
+        if (withQr) { NALA.toast(`QR leído en ${withQr} documento(s)${none ? ` · ${none} sin QR` : ''}. Rellenando las facturas…`, 'ok'); NALA.pump(); NALA.route(); }
+        else NALA.toast('No encontré códigos QR de la DGII en los documentos de este lote (solo los e-CF lo traen).', 'warn');
+      } finally { btn.disabled = false; btn.textContent = old; }
     });
     root.querySelector('#del-batch')?.addEventListener('click', async () => {
       const ok = await NALA.modal({ title: 'Eliminar lote', okText: 'Eliminar definitivamente', okClass: 'danger',

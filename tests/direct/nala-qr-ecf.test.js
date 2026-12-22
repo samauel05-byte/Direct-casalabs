@@ -49,3 +49,33 @@ test('apply (607): el RNC del comprador va en receptor_id; sin comprador no se i
   assert.ok(!r.applied.includes('total') && !r.applied.includes('receptor_id'));
   assert.equal(f.ncf, 'E310000000123'); assert.equal(r.conflicts.length, 0);
 });
+
+// «Rellenar con el QR» en un documento ya subido (POST documents/:id/qr).
+test('documentQr: sin QR válido → 400; con QR lo guarda en el documento y encola la revalidación del lote', async () => {
+  const calls = { updates: [], jobs: [], events: [] };
+  const supabase = {
+    from(table) {
+      const st = { eq: [] };
+      const api = { select() { return api; }, eq(k, v) { st.eq.push([k, v]); return api; },
+        maybeSingle() { return Promise.resolve({ data: table === 'nala_documents' ? { id: DOC, batch_id: BATCH, original_name: 'f.pdf' } : null, error: null }); },
+        update(p) { calls.updates.push({ table, p }); return api; }, then(res, rej) { return Promise.resolve({ error: null }).then(res, rej); } };
+      return api;
+    },
+    rpc: async () => ({ data: null, error: null }),
+  };
+  const DOC = '11111111-1111-4111-8111-111111111111', BATCH = '22222222-2222-4222-8222-222222222222';
+  const stub = (m, exports) => { const f = require.resolve(m); require.cache[f] = { id: f, filename: f, loaded: true, exports }; };
+  stub('../../lib/supabase', supabase);
+  stub('../../lib/nala/storage', {});
+  stub('../../lib/nala/settings', {});
+  stub('../../lib/nala/store', { logEvent: async (c, e) => calls.events.push(e), getClient: async () => ({}), getBatch: async () => ({ id: BATCH, client_id: 'c1' }), refreshPeers: async () => {} });
+  stub('../../lib/nala/pipeline', { enqueue: async j => calls.jobs.push(j), docPath: () => 'x' });
+  const f = require.resolve('../../lib/nala/api/batches.js'); delete require.cache[f];
+  const batches = require(f);
+  const ctx = { tenantId: 't1', userId: 'u1', require() {} };
+  await assert.rejects(() => batches.documentQr(ctx, DOC, { qr: [{ page: 1, text: 'hola' }] }), e => e.status === 400 || /QR/.test(e.message));
+  const r = await batches.documentQr(ctx, DOC, { qr: [{ page: 1, text: url() }] });
+  assert.equal(r.queued, true); assert.equal(r.qr, 1);
+  assert.equal(calls.updates[0].table, 'nala_documents'); assert.equal(calls.updates[0].p.qr[0].params.encf, 'E310000000123');
+  assert.equal(calls.jobs[0].kind, 'revalidate'); assert.equal(calls.events[0].action, 'qr_applied');
+});

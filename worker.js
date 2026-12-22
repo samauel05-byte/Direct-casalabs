@@ -135,6 +135,21 @@ const SUBMIT_HTML = `<!doctype html>
 </body>
 </html>`;
 
+// ── Bloqueo intermitente del cortafuegos de la DGII (página «Acceso Denegado - Error 403») ──────────────────
+function isDgiiWafBlock(target, res) {
+  return res.status === 403 && target.hostname.endsWith('dgii.gov.do') && /text\/html/i.test(res.headers.get('content-type') || '');
+}
+function wafBlockPage(retryUrl) {
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La DGII no respondió</title>
+<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f4f6fa;color:#1b2433;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:16px}
+.c{background:#fff;border:1px solid #dfe5ef;border-radius:16px;max-width:460px;padding:28px;box-shadow:0 8px 30px rgba(20,40,80,.08);text-align:center}
+h1{font-size:20px;margin:0 0 10px}p{font-size:14px;line-height:1.5;color:#4a5568;margin:8px 0}a{display:inline-block;margin-top:14px;background:#0b4fc4;color:#fff;text-decoration:none;font-weight:600;padding:10px 20px;border-radius:10px}</style></head>
+<body><div class="c"><h1>La DGII bloqueó el acceso por un momento</h1>
+<p>El cortafuegos de la DGII rechazó la conexión (Error 403). Suele ser temporal: cierra otras pestañas de la DGII, espera un minuto y reintenta.</p>
+<a href="${esc(retryUrl)}">Reintentar</a></div></body></html>`;
+}
+
 export default {
   // Monitor DGII — scheduler de 1 minuto. Cloudflare Workers admite cron con
   // granularidad de 1 minuto (ver wrangler.toml [triggers] crons = ["* * * * *"]).
@@ -313,12 +328,23 @@ export default {
           // DGII redirects its WebForms POST. Buffer the body once so the
           // runtime can safely retransmit it after that redirect.
           const postBody = request.method === 'POST' ? await request.arrayBuffer() : undefined;
-          const portalRes = await fetch(targetUrl, {
+          const portalInit = {
             method: request.method === 'POST' ? 'POST' : 'GET',
             headers: forwardHeaders,
             body: postBody,
             redirect: 'manual',
-          });
+          };
+          let portalRes = await fetch(targetUrl, portalInit);
+          // El cortafuegos de la DGII a veces rechaza de forma intermitente la petición del relay con su página
+          // «Acceso denegado – Error 403». Esa petición no llegó a la aplicación, así que se reintenta una vez; si
+          // sigue bloqueada, se muestra un aviso claro con botón para reintentar en vez de la página de error cruda.
+          if (isDgiiWafBlock(target, portalRes)) {
+            await new Promise(r => setTimeout(r, 900));
+            portalRes = await fetch(targetUrl, portalInit);
+            if (isDgiiWafBlock(target, portalRes)) {
+              return new Response(wafBlockPage(request.method === 'GET' ? targetUrl : target.origin + '/'), { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '60' } });
+            }
+          }
           try {
             relaySetCookies = typeof portalRes.headers.getSetCookie === 'function'
               ? portalRes.headers.getSetCookie()

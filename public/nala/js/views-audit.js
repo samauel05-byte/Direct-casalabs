@@ -747,9 +747,12 @@
           <div class="editor-body" id="ebody">
             <div data-pane="data"><div class="stack" style="gap:6px">${issueHtml}</div>
               <div class="recon" id="recon">${recon()}</div>
-              ${/^E\d{2}/i.test(String(inv.ncf || '')) ? `<details class="ecfv" id="ecf-box" style="margin:0 0 8px"><summary style="cursor:pointer;font-weight:700">🔎 Validar este e-CF en la DGII</summary>
+              ${(() => { const q = inv.extraction_meta && inv.extraction_meta.qr; if (!q) return ''; const lab = { ncf: 'NCF', fecha_comprobante: 'fecha', total: 'total', emisor_id: 'RNC del emisor', receptor_id: 'RNC del comprador' };
+                const ap = (q.applied || []).map(k => lab[k] || k).join(', '); const cf = (q.conflicts || []).map(c => `${lab[c.field] || c.field}: la IA leyó «${esc(c.ia)}» y el QR dice «${esc(c.qr)}»`).join('; ');
+                return `<div class="note ok" style="margin:0 0 8px;padding:8px 10px;border:1px solid var(--ok,#15924a);border-radius:8px">✓ <b>Leído del código QR de la DGII</b> (página ${Number(q.page) || 1}): ${esc(ap)}.${cf ? `<div class="muted" style="margin-top:4px">⚠ Se usó el valor del QR. Diferencias con la lectura de la IA — ${cf}.</div>` : ''}</div>`; })()}
+              ${/^E\d{2}/i.test(String(inv.ncf || '')) ? `<details class="ecfv" id="ecf-box" style="margin:0 0 8px"${inv.extraction_meta && inv.extraction_meta.qr ? ' open' : ''}><summary style="cursor:pointer;font-weight:700">🔎 Validar este e-CF en la DGII</summary>
                 <p class="muted" style="margin:6px 0">Pega el enlace del código QR de la factura (empieza con ecf.dgii.gov.do/ecf/consultatimbre…). La consulta es pública y no usa claves.</p>
-                <div class="row"><input id="ecf-qr" placeholder="https://ecf.dgii.gov.do/ecf/consultatimbre?rncemisor=…" style="flex:1;min-width:200px"><button class="btn sm primary" id="ecf-go" type="button">Validar</button></div>
+                <div class="row"><input id="ecf-qr" value="${esc((inv.extraction_meta && inv.extraction_meta.qr && inv.extraction_meta.qr.url) || '')}" placeholder="https://ecf.dgii.gov.do/ecf/consultatimbre?rncemisor=…" style="flex:1;min-width:200px"><button class="btn sm primary" id="ecf-go" type="button">Validar</button></div>
                 <div id="ecf-res" style="margin-top:6px"></div>
                 <div id="ecf-cert" style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px"><b>Con mi certificado digital (más detalle)</b>
                   <p class="muted" style="margin:6px 0">Usa el certificado .p12 del emisor o del comprador de este e-CF (con delegación en la DGII). El archivo y la contraseña se quedan en este navegador: Direct no los recibe.</p>

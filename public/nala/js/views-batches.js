@@ -135,8 +135,15 @@
   // Uploads files into a batch: hash → register → signed PUT → complete.
   async function uploadFiles(batchId, files, report) {
     const prepared = [];
-    for (const file of files) { report(file.name, 'Calculando huella…'); prepared.push({ file, sha256: await sha256(file) }); }
-    const reg = await NALA.api('POST', `batches/${batchId}/files`, { files: prepared.map(p => ({ name: p.file.name, size: p.file.size, sha256: p.sha256 })) });
+    for (const file of files) {
+      report(file.name, 'Calculando huella…');
+      const sha = await sha256(file);
+      // QR de los e-CF (NCF, fecha, total y RNC salen de la DGII); si no hay QR o no se lee, se sigue solo con IA.
+      let qr = [];
+      if (window.QrScan) { report(file.name, 'Buscando código QR…'); qr = await window.QrScan.scan(file); }
+      prepared.push({ file, sha256: sha, qr });
+    }
+    const reg = await NALA.api('POST', `batches/${batchId}/files`, { files: prepared.map(p => ({ name: p.file.name, size: p.file.size, sha256: p.sha256, ...(p.qr && p.qr.length ? { qr: p.qr } : {}) })) });
     let okCount = 0; let repeated = 0;
     for (const r of reg.files) {
       const p = prepared.find(x => x.file.name === r.name);

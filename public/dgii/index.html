@@ -829,10 +829,13 @@ const perTxt=p=>(MES[parseInt(String(p).slice(4),10)]||'')+' '+String(p).slice(0
 const EST={generated:'Generado',submitted:'Enviado',accepted:'Aceptado',rejected:'Rechazado'};
 const fdate=d=>{ if(!d) return ''; const t=new Date(d); return isNaN(t)?'':t.toLocaleDateString('es-DO'); };
 const escH=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function loadNala(){
+async function loadNala(refresh){
   const tk=token(); const rnc=RNC, anio=ANIO;
   if(!tk||!rnc){ renderNala(); return; }
-  NALA_SRC=null; NALA_ERR=''; renderNala();
+  // «Actualizar»/«Reintentar» (refresh): se conserva lo que ya se está mostrando hasta que llegue lo nuevo; si la consulta falla no se pierde nada.
+  // Al cambiar de empresa o año sí se vacía (no se deben mezclar datos de otra empresa).
+  if(!refresh){ NALA_SRC=null; }
+  NALA_ERR=''; renderNala();
   try{
     const r=await fetch(`${API}?rnc=${encodeURIComponent(rnc)}&anio=${anio}&tipo=dgii-modulos&fuente=nala`,{headers:authH(tk)});
     if(rnc!==RNC||anio!==ANIO) return; // cambió de empresa/año mientras llegaba
@@ -974,15 +977,17 @@ function replaceGastosNala(){
 async function saveQuiet(){
   try{
     const ri=document.getElementById('rnc-inp'); if(ri) RNC=ri.value.trim();
-    if(!token()||!RNC||!LOADED) return;
+    if(!token()||!RNC||!LOADED) return true;
     const body=JSON.stringify({rnc:RNC,anio:ANIO,nombre:NOMBRE,tipo:'dgii-modulos',data:DATA});
     const send=()=>{ const h={Authorization:'Bearer '+token(),'Content-Type':'application/json'}; if(sessionId()) h['X-Direct-Session']=sessionId(); return fetch(API,{method:'POST',headers:h,body}); };
     setStatus('dirty','Guardando…');
     let r=await send();
     if(r.status===401 && await requestRefresh()) r=await send();
-    if(r.ok) showBadge(); else setStatus('err','⚠ No se pudo guardar ('+r.status+'). Pulsa Guardar.');
-  }catch{ setStatus('err','⚠ Sin conexión: pulsa Guardar cuando vuelva'); }
+    if(r.ok){ showBadge(); return true; } setStatus('err','⚠ No se pudo guardar ('+r.status+'). Pulsa Guardar.'); return false;
+  }catch{ setStatus('err','⚠ Sin conexión: pulsa Guardar cuando vuelva'); return false; }
 }
+// Al pulsar «Actualizar ahora» en el aviso de nueva versión: primero se guarda lo pendiente (sin esperar el guardado automático de 1,5 s).
+window.addEventListener('direct:before-update',e=>{ if(e.detail&&e.detail.wait&&DIRTY){ clearTimeout(_saveT); e.detail.wait(saveQuiet()); } });
 /* Cuadro «Qué está leyendo»: de dónde y desde cuándo sale lo que viene de NALA (año, rango de fechas, meses, último cambio).
    which: '606' | '607' | 'both'. Vacío si NALA todavía no respondió o la empresa no está en NALA. */
 function nalaOrigenHtml(which){
@@ -1015,7 +1020,7 @@ function renderNala(){
   const box=(html)=>`<div class="nala-box">${html}</div>`;
   let msg='';
   if(!RNC) msg=box('<h4>NALA</h4>Elige una empresa para traer su 606/607 aprobado.');
-  else if(NALA_ERR) msg=box(`<h4>NALA</h4><span class="warn">${escH(NALA_ERR)}</span> <button class="btn-add" onclick="loadNala()">Reintentar</button>`);
+  else if(NALA_ERR&&!NALA_SRC) msg=box(`<h4>NALA</h4><span class="warn">${escH(NALA_ERR)}</span> <button class="btn-add" onclick="loadNala(true)">Reintentar</button>`);
   else if(!NALA_SRC) msg=box('<h4>NALA</h4>Consultando el 606/607 aprobado…');
   else if(!NALA_SRC.client) msg=box(`<h4>NALA</h4>Esta empresa (RNC ${escH(RNC)}) no está registrada en NALA, así que no hay 606/607 que traer. Regístrala en NALA → Empresas clientes y cárgale sus facturas.`);
   if(msg){ g.innerHTML=msg; e.innerHTML=msg; return; }
@@ -1024,9 +1029,9 @@ function renderNala(){
   const sync = NALA_SYNC==='auto' ? '<span class="ok">✓ Gastos NCF se llenó solo con esto</span>'
     : NALA_SYNC==='merge' ? '<span class="ok">✓ El 606 de NALA se agregó a Gastos NCF</span> (tus filas escritas a mano se conservan y se suman).'+(NALA_DUP?` <span class="warn">Ojo: ${NALA_DUP} fila(s) tuyas tienen el mismo tipo de gasto que NALA; si es lo mismo, bórralas para no duplicar.</span>`:'')+' <button class="btn-add" onclick="replaceGastosNala()" title="Borra tus filas a mano y deja solo lo de NALA">Dejar solo NALA</button>' : '';
   const head=`<h4>Desde NALA · ${escH(NALA_SRC.client.nombre)} · ${NALA_SRC.anio}</h4>`;
-  const origen=nalaOrigenHtml('both');
+  const origen=nalaOrigenHtml('both')+(NALA_ERR?`<div class="warn" style="margin:0 0 8px">⚠ ${escH(NALA_ERR)} Se sigue mostrando lo último que se había traído; no se perdió nada.</div>`:'');
   if(!r6.aprobados) g.innerHTML=box(head+origen+`NALA todavía no tiene compras (606) aprobadas de ${NALA_SRC.anio}. En cuanto las auditen, aparecen aquí solas.<br>${aud(r6)}`);
-  else g.innerHTML=box(head+origen+`606 aprobado: <b>${r6.aprobados}</b> comprobantes · base RD$ <b>${f(r6.total_monto)}</b> · ITBIS RD$ ${f(r6.itbis)}<br>${aud(r6)}<br>${sync} <button class="btn-add" onclick="loadNala()" title="Volver a consultar NALA">Actualizar</button>`);
+  else g.innerHTML=box(head+origen+`606 aprobado: <b>${r6.aprobados}</b> comprobantes · base RD$ <b>${f(r6.total_monto)}</b> · ITBIS RD$ ${f(r6.itbis)}<br>${aud(r6)}<br>${sync} <button class="btn-add" onclick="loadNala(true)" title="Volver a consultar NALA">Actualizar</button>`);
   // Pestaña Envíos: tabla mes a mes
   const fila=m=>{ const x=m.export;
     const aud=m.auditoria==='completa'?'<span class="ok">✓ Completa</span>':m.auditoria==='en_proceso'?'<span class="warn">En proceso</span>':'—';
@@ -1036,7 +1041,7 @@ function renderNala(){
   const rows=NALA_SRC.meses;
   e.innerHTML=box(head+origen+`Lo que NALA tiene <b>aprobado</b> de 606 y 607 en ${NALA_SRC.anio}, mes a mes (se actualiza solo). Los montos son la base sin impuestos, en pesos.`+
     (rows.length?`<div style="overflow:auto"><table class="nala-tbl"><thead><tr><th>Período</th><th>Formato</th><th class="r">Aprobados</th><th class="r">Sin aprobar</th><th class="r">Total monto</th><th class="r">ITBIS</th><th class="r">Retenido</th><th>Auditoría</th><th>Archivo en NALA</th></tr></thead><tbody>${rows.map(fila).join('')}${tot('606',r6)}${tot('607',r7)}</tbody></table></div>`:`<br>NALA aún no tiene comprobantes de ${NALA_SRC.anio} para esta empresa.`)+
-    ` <button class="btn-add" onclick="loadNala()">Actualizar</button>`);
+    ` <button class="btn-add" onclick="loadNala(true)">Actualizar</button>`);
 }
 
 /* ── Company / year selectors ── */

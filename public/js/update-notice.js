@@ -38,10 +38,19 @@
     return false;
   }
 
+  // Antes de recargar, las pantallas con guardado propio (p. ej. Estimación Fiscal) pueden guardar lo pendiente:
+  // escuchan «direct:before-update» y llaman detail.wait(promesa); la promesa resuelve false si NO se pudo guardar.
+  // Se espera hasta 6 s; si algo no se guardó se pregunta antes de recargar.
   function apply() {
     if (unsavedWarning() && !window.confirm('Tienes cambios sin guardar en esta pantalla. Si actualizas ahora se pierden. ¿Actualizar de todos modos?')) return;
-    try { window.dispatchEvent(new CustomEvent('direct:before-update')); } catch (_) { /* ignorar */ }
-    window.location.reload();
+    var tasks = [];
+    try { window.dispatchEvent(new CustomEvent('direct:before-update', { detail: { wait: function (p) { tasks.push(Promise.resolve(p).catch(function () { return false; })); } } })); } catch (_) { /* ignorar */ }
+    if (!tasks.length) { window.location.reload(); return; }
+    var timeout = new Promise(function (ok) { setTimeout(function () { ok([false]); }, 6000); });
+    Promise.race([Promise.all(tasks), timeout]).then(function (res) {
+      if (res.some(function (r) { return r === false; }) && !window.confirm('No se pudieron guardar tus últimos cambios. Si actualizas ahora se pierden. ¿Actualizar de todos modos?')) return;
+      window.location.reload();
+    });
   }
 
   function show(version) {

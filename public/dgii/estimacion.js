@@ -101,7 +101,7 @@ function vResumen(){
   const T=(l,k)=>r2(l.reduce((n,x)=>n+x[k],0));
   if(rows.length) rows.push(['<b>Total</b>',`<b>${T(F.mo.c,'n')}</b>`,`<b>${M(T(F.mo.c,'m'))}</b>`,`<b>${M(T(F.mo.c,'i'))}</b>`,`<b>${T(F.mo.v,'n')}</b>`,`<b>${M(T(F.mo.v,'m'))}</b>`,`<b>${M(T(F.mo.v,'i'))}</b>`]);
   const res=F.resultado,pay=res>0;
-  $('sx0').innerHTML=`<div class="ex-wrap">${steps(F)}
+  $('sx0').innerHTML=`<div class="ex-wrap">${nalaOrigenHtml('both')}${steps(F)}
    <div class="ex-ks4">${kpi('var(--green)','💳','Ventas del año (607)',M(F.ventas),'base sin impuestos')+kpi('var(--purple)','🧾','Compras del año (606)',M(F.compras),'por tipo de gasto')+kpi('var(--warn)','👥','Nómina (TSS)',M(F.nomina),F.usaTss?`${EF().tss.length} empleados`:'tipo 01 del 606')+kpi('var(--acc)','📈','Utilidad estimada',M(F.utilidad),'antes de ajustes')}</div>
    <div class="ex-res ${pay?'pay':'fav'}"><div><small>IR-2 estimado · ${pay?'ISR a pagar':res<0?'Saldo a favor':'Cuadre exacto'}</small><strong>${M(Math.abs(res))}</strong></div><span>Renta neta imponible ${M(F.renta)} · ISR 27 % ${M(F.isr)} · créditos ${M(F.cred)} (anticipos ${M(F.ant)})</span></div>
    <div class="ex-two"><div class="ex-card"><h3>Mes a mes</h3><div class="ex-leg"><span><i class="v"></i>Ventas</span><span><i class="c"></i>Compras</span></div><div class="ex-bars">${bars}</div></div>
@@ -124,7 +124,7 @@ function vCompras(){
     else cmp+=`<p class="ex-note">Para ver los NCF que faltan o difieren, pulsa «Traer el detalle NCF de NALA».</p>`;
   }
   const tipos=Object.keys(F.byCode).sort().map(k=>[esc2(tlabel(k)),M(F.byCode[k])]);
-  $('sx1').innerHTML=`<div class="ex-wrap"><div class="ex-card"><h3>Compras del año por tipo de gasto</h3><p class="ex-note">Sale de la pestaña «Gastos NCF» (que se llena sola con lo aprobado en NALA).</p>${tipos.length?table(['Tipo de gasto','Monto'],[...tipos,['<b>Total</b>',`<b>${M(F.compras)}</b>`]],[1]):'<p class="ex-note">Aún no hay gastos cargados.</p>'}</div>
+  $('sx1').innerHTML=`<div class="ex-wrap">${nalaOrigenHtml('606')}<div class="ex-card"><h3>Compras del año por tipo de gasto</h3><p class="ex-note">Sale de la pestaña «Gastos NCF» (que se llena sola con lo aprobado en NALA).</p>${tipos.length?table(['Tipo de gasto','Monto'],[...tipos,['<b>Total</b>',`<b>${M(F.compras)}</b>`]],[1]):'<p class="ex-note">Aún no hay gastos cargados.</p>'}</div>
    <div class="ex-card"><h3>Compáralo con el reporte «Gastos NCF» de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir reporte de la DGII<input type="file" id="ex-gd" accept=".xlsx,.xls,.xlsm,.csv" hidden></label><button class="ex-btn" id="ex-det" type="button">☁️ Traer el detalle NCF de NALA</button>${gd?`<span class="ex-chip">✓ ${esc2(gd.name)} · ${gd.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-gd-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg1">${esc2(MSG)}</div>${cmp}</div></div>`;
 }
 function vVentas(){
@@ -137,7 +137,7 @@ function vVentas(){
     else cmp+=`<p class="ex-note">Para ver los NCF que faltan o difieren, pulsa «Traer el detalle NCF de NALA».</p>`;
   }
   const rows=[];for(let m=1;m<=12;m++){ const b=F.mo.v[m]; if(b.n) rows.push([MS[m],String(b.n),M(b.m),M(b.i)]); }
-  $('sx2').innerHTML=`<div class="ex-wrap"><div class="ex-card"><h3>Ventas del año por mes (607 aprobado en NALA)</h3>${rows.length?table(['Mes','Facturas','Monto','ITBIS'],[...rows,['<b>Total</b>','',`<b>${M(F.ventas)}</b>`,'']],[1,2,3]):'<p class="ex-note">Todavía no hay 607 aprobados de este año.</p>'}</div>
+  $('sx2').innerHTML=`<div class="ex-wrap">${nalaOrigenHtml('607')}<div class="ex-card"><h3>Ventas del año por mes (607 aprobado en NALA)</h3>${rows.length?table(['Mes','Facturas','Monto','ITBIS'],[...rows,['<b>Total</b>','',`<b>${M(F.ventas)}</b>`,'']],[1,2,3]):'<p class="ex-note">Todavía no hay 607 aprobados de este año.</p>'}</div>
    <div class="ex-card"><h3>Compáralo con los datos de terceros de la DGII</h3><div class="ex-acts"><label class="ex-btn">📂 Subir datos de terceros<input type="file" id="ex-tr" accept=".xlsx,.xls,.xlsm,.csv" hidden></label><button class="ex-btn" id="ex-det2" type="button">☁️ Traer el detalle NCF de NALA</button>${tr?`<span class="ex-chip">✓ ${esc2(tr.name)} · ${tr.rows.length} comprobantes</span><button class="ex-btn ghost" id="ex-tr-x" type="button">Quitar</button>`:''}</div><div class="ex-note" id="ex-msg2">${esc2(MSG)}</div>${cmp}</div></div>`;
 }
 function tssAgg(){ return EF().tss; }

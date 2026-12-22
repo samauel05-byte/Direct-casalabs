@@ -2067,6 +2067,27 @@ function renderReview606(){
   $('rv-prev').disabled=RV.page===0; $('rv-next').disabled=RV.page>=pages-1;
 }
 
+
+// ── Menú de la izquierda: se puede ocultar (más espacio para las tablas) y CAMI recuerda tu elección ──
+(function(){
+  const KEY='cami_sidebar_hidden';
+  const st=document.createElement('style');
+  st.textContent='.shell{transition:grid-template-columns .22s ease}.shell.sb-off{grid-template-columns:1fr}.shell.sb-off>.sidebar{display:none!important}'
+    +'#sb-toggle{position:fixed;top:12px;left:12px;z-index:8500;display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:#10213D;color:#fff;font:600 .8rem var(--f-body,system-ui);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}'
+    +'.shell.sb-off ~ #sb-toggle,body.sb-off #sb-toggle{display:inline-flex}'
+    +'#sb-hide{margin-left:auto;flex:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfe0f5;border-radius:8px;padding:5px 9px;font-size:.78rem;cursor:pointer}#sb-hide:hover{background:rgba(255,255,255,.14)}';
+  document.head.appendChild(st);
+  const shell=document.querySelector('.shell'); const logo=document.querySelector('.sidebar .sid-logo');
+  if(!shell||!logo) return;
+  const hide=document.createElement('button'); hide.id='sb-hide'; hide.type='button'; hide.title='Ocultar el menú (se recuerda)'; hide.setAttribute('aria-label','Ocultar el menú'); hide.textContent='« Ocultar';
+  logo.appendChild(hide);
+  const show=document.createElement('button'); show.id='sb-toggle'; show.type='button'; show.title='Mostrar el menú'; show.setAttribute('aria-label','Mostrar el menú'); show.textContent='☰ Menú';
+  document.body.appendChild(show);
+  const apply=off=>{ shell.classList.toggle('sb-off',off); document.body.classList.toggle('sb-off',off); try{ localStorage.setItem(KEY,off?'1':''); }catch(_){} };
+  hide.addEventListener('click',()=>apply(true)); show.addEventListener('click',()=>apply(false));
+  let saved=false; try{ saved=localStorage.getItem(KEY)==='1'; }catch(_){}
+  if(saved){ shell.classList.add('sb-off'); document.body.classList.add('sb-off'); }
+})();
 // ── Detalle de una factura del 606 (clic en la fila): se ve en grande, con ‹ › para recorrer la lista y acceso a NALA ──
 (function(){
   const st=document.createElement('style');

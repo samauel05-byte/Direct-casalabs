@@ -80,3 +80,18 @@ test('«Ventas adicionales» de CAMI arranca en blanco y se vacía al cambiar de
   assert.match(html, /function syncAnalysisKey\(\)/);
   assert.match(html, /addEventListener\('change',\(\)=>\{ syncAnalysisKey\(\); scheduleNala\(\); \}\)/);
 });
+
+test('CAMI respeta el orden de carga de NALA (documento subido primero va primero), no el id del documento', async () => {
+  const base = { client_id: 'c1', format: '606', period: '202610', status: 'approved', corrected_fields: [], batch_id: 'b1' };
+  DATA.direct_clients = [{ id: 'c1', legal_name: 'EMPRESA PRUEBA SRL', rnc: '131557122', cedula: null, status: 'active' }];
+  DATA.nala_members = []; DATA.nala_member_clients = [];
+  DATA.nala_batches = [{ id: 'b1', created_at: '2026-10-01T00:00:00Z' }];
+  DATA.nala_documents = [{ id: 'zzz-primero', created_at: '2026-10-01T10:00:00Z' }, { id: 'aaa-segundo', created_at: '2026-10-01T11:00:00Z' }];
+  DATA.nala_invoices.push(
+    { ...base, id: 'i4', document_id: 'aaa-segundo', page_from: 1, page_to: 1, extraction_key: 'aaa-segundo:1:0', fields: { ncf: 'B0100000044', fecha_comprobante: '2026-10-05', rnc_cedula: '101010101', total: '20.00' } },
+    { ...base, id: 'i3', document_id: 'zzz-primero', page_from: 1, page_to: 1, extraction_key: 'zzz-primero:1:0', fields: { ncf: 'B0100000033', fecha_comprobante: '2026-10-09', rnc_cedula: '101010101', total: '10.00' } },
+  );
+  const r = await run(sess, { rnc: '131557122', periodo: '202610' });
+  assert.strictEqual(r.code, 200);
+  assert.deepStrictEqual(r.body.formatos['606'].rows.map(x => x['NCF']), ['B0100000033', 'B0100000044']);
+});

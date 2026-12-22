@@ -3354,7 +3354,9 @@ async function handleFile(file, mod) {
     const sample=await pdfTextSample(file);
     const scanned=sample!==null&&sample.replace(/\s/g,'').length<40;
     const sales=looksLikeSalesReport(sample);
-    if ((mod==='607'&&(scanned||sales))||(mod==='606'&&sales)){
+    // Un PDF escaneado subido en el 606: no se sabe si es de compras o de ventas; se pregunta (las ventas escaneadas se leen con IA).
+    const askSales=mod==='606'&&scanned&&!sales&&confirm('Este PDF es una imagen escaneada. ¿Es un reporte de VENTAS (B02)?\n\nAceptar: lo leo con IA y lo cargo como 607 (ventas).\nCancelar: se queda en 606 (las compras escaneadas se cargan en NALA).');
+    if ((mod==='607'&&(scanned||sales))||(mod==='606'&&(sales||askSales))){
       if(mod==='606'){ showToast('Ese PDF es un reporte de ventas: se carga como 607 (ventas).'); document.querySelector('.nav-item[data-nav="607"]')?.click(); }
       return scanB02([file]);
     }

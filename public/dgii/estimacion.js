@@ -189,6 +189,14 @@ async function onTss(inp){
   }
   renderAllEx();
 }
+// El detalle NCF por NCF traído de NALA se recuerda en esta pestaña (sessionStorage) para que al recargar la página no se pierda.
+const detKey=()=>'dgii_det_'+String(RNC||'').replace(/\D/g,'')+'_'+ANIO;
+function saveDet(){ try{ sessionStorage.setItem(detKey(),JSON.stringify({at:Date.now(),c606:DET.c606,c607:DET.c607})); }catch(e){ /* sin espacio: queda solo en pantalla */ } }
+function restoreDet(){
+  try{ const j=JSON.parse(sessionStorage.getItem(detKey())||'null'); if(!j||!Array.isArray(j.c606)||!Array.isArray(j.c607)) return null;
+    const d=new Date(j.at); const f=d.toLocaleDateString('es-DO')+' '+d.toLocaleTimeString('es-DO',{hour:'2-digit',minute:'2-digit'});
+    return {det:{c606:j.c606,c607:j.c607,loaded:true,busy:false},nota:`Detalle de NALA recuperado (traído el ${f}). Pulsa «Traer el detalle NCF de NALA» para actualizarlo.`}; }catch(e){ return null; }
+}
 async function loadDetail(){
   if(DET.busy) return; if(!RNC){ msg('Elige una empresa primero.'); return; }
   DET.busy=true; msg('Trayendo el detalle de NALA mes a mes…'); const out={c606:[],c607:[]}; let fail=0;
@@ -204,7 +212,7 @@ async function loadDetail(){
         try{ out['c'+fmt].push(...parseComprobantes(rows,x.headers||[]).rows); }catch(e){ fail++; } }
     }catch(er){ fail++; }
   }
-  DET={c606:out.c606,c607:out.c607,loaded:true,busy:false}; msg(`Detalle de NALA: ${out.c606.length} del 606 y ${out.c607.length} del 607${fail?` (${fail} mes(es) con error)`:''}.`); renderAllEx();
+  DET={c606:out.c606,c607:out.c607,loaded:true,busy:false}; saveDet(); msg(`Detalle de NALA: ${out.c606.length} del 606 y ${out.c607.length} del 607${fail?` (${fail} mes(es) con error)`:''}.`); renderAllEx();
 }
 function wire(){
   const on=(id,fn,ev)=>{ const el=$(id); if(el) el.addEventListener(ev||'click',fn); };
@@ -215,7 +223,7 @@ function wire(){
 }
 /* ── Enlaza con la página ── */
 const _ra=window.renderAll, _rn=window.renderNala;
-window.renderAll=function(){ _ra(); DET={c606:[],c607:[],loaded:false,busy:false}; renderAllEx(); };
+window.renderAll=function(){ _ra(); const r=restoreDet(); DET=r?r.det:{c606:[],c607:[],loaded:false,busy:false}; if(r) msg(r.nota); renderAllEx(); };
 window.renderNala=function(){ _rn(); renderAllEx(); };
 // Excel: agrega las hojas de la estimación a «Exportar Excel»
 const _ex=window.exportEstimacion;

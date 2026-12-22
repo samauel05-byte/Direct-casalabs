@@ -602,7 +602,19 @@ const MODMAP=MODKEYS; // index → mod key
 function sw(i){
   document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('active',j===i));
   document.querySelectorAll('.section').forEach((s,j)=>s.classList.toggle('active',j===i));
-  cur=i;
+  cur=i; persistSel();
+}
+/* Recordar empresa, año y pestaña de esta ventana: al recargar la página (F5 o «Actualizar») se vuelve exactamente a donde estabas.
+   Se guarda en sessionStorage y en la URL (rnc, anio, nombre, tab); la URL manda si trae empresa. */
+function persistSel(){
+  try{
+    sessionStorage.setItem('dgii_sel',JSON.stringify({rnc:RNC,nombre:NOMBRE,anio:ANIO,tab:cur}));
+    const u=new URL(location.href);
+    if(RNC) u.searchParams.set('rnc',RNC); else u.searchParams.delete('rnc');
+    if(NOMBRE) u.searchParams.set('nombre',NOMBRE); else u.searchParams.delete('nombre');
+    u.searchParams.set('anio',String(ANIO)); u.searchParams.set('tab',String(cur));
+    history.replaceState(null,'',u.pathname+u.search+u.hash);
+  }catch(_){ /* opcional */ }
 }
 
 /* ── Render ── */
@@ -754,6 +766,7 @@ function applyEnviosImport(){
 /* ── API ── */
 async function load(){
   const tk=token();
+  persistSel();
   LOADED=false; DIRTY=false; clearTimeout(_saveT); setStatus('','');
   if(!tk||!RNC){renderAll();renderNala();return;}
   const rnc=RNC, anio=ANIO;
@@ -1134,13 +1147,17 @@ function receiveCapturedEnvios(text){
 /* ── Init ── */
 (function init(){
   const p=new URLSearchParams(location.search);
+  let saved=null; try{ saved=JSON.parse(sessionStorage.getItem('dgii_sel')||'null'); }catch(_){}
   RNC=p.get('rnc')||'';
   ANIO=parseInt(p.get('anio'))||new Date().getFullYear();
   NOMBRE=p.get('nombre')||'';
+  // Recarga sin empresa en la URL (p. ej. ya la habías cambiado en la lista): se vuelve a la última empresa/año de esta ventana.
+  if(!RNC&&saved&&saved.rnc){ RNC=saved.rnc; NOMBRE=saved.nombre||''; if(!p.get('anio')&&saved.anio) ANIO=parseInt(saved.anio)||ANIO; }
   const ri=document.getElementById('rnc-inp');
   if(ri) ri.value=RNC;
   renderAnioSel();
   renderAll();
+  { const t=parseInt(p.get('tab')!=null?p.get('tab'):(saved&&saved.tab)); if(Number.isInteger(t)&&t>0&&document.querySelectorAll('.tab')[t]) sw(t); }
   { const h=serpHost(); if(h) h.postMessage({action:'dgii-ready'},location.origin); }
   setTimeout(()=>{ if(!_token) load(); },800);
 })();
@@ -1173,6 +1190,6 @@ function receiveCapturedEnvios(text){
 <script>(function(){var l=document.querySelector('.hdr-l');if(l)l.append(DirectTour.button('dgii'));DirectTour.auto('dgii',{ready:'.tabs .tab'});})();</script>
 <script src="/js/update-notice.js" defer></script>
 <script src="/dgii/meses.js?v=1"></script>
-<script src="/dgii/estimacion.js?v=3"></script>
+<script src="/dgii/estimacion.js?v=4"></script>
 </body>
 </html>

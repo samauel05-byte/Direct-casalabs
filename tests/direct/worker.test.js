@@ -227,3 +227,25 @@ test('descargas que el portal marca como text/html (Excel de DGII) llegan intact
   const body = await res.text();
   assert.equal(body, '<html><body><table><tr><td>NCF</td></tr></table></body></html>', 'sin <base> ni scripts inyectados');
 });
+
+// Bloqueo intermitente del cortafuegos de la DGII («Acceso Denegado - Error 403»): se reintenta una vez.
+test('403 del cortafuegos de la DGII: se reintenta y, si el segundo intento pasa, se sirve la página', async () => {
+  const real = globalThis.fetch; let calls = 0;
+  globalThis.fetch = async (url, init) => { calls++; return calls === 1 ? new Response('<title>Acceso Denegado - Error 403</title>', { status: 403, headers: { 'content-type': 'text/html' } }) : real(url, init); };
+  try {
+    const res = await proxied('https://www.dgii.gov.do/ofv/login.aspx');
+    assert.equal(res.status, 200); assert.equal(calls, 2);
+    assert.match(await res.text(), /Simuladores/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('403 del cortafuegos de la DGII persistente: aviso claro con botón de reintento (503)', async () => {
+  const real = globalThis.fetch; let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response('<title>Acceso Denegado - Error 403</title>', { status: 403, headers: { 'content-type': 'text/html' } }); };
+  try {
+    const res = await proxied('https://www.dgii.gov.do/ofv/login.aspx');
+    assert.equal(res.status, 503); assert.equal(calls, 2);
+    const html = await res.text();
+    assert.match(html, /La DGII bloque/); assert.match(html, /Reintentar/);
+  } finally { globalThis.fetch = real; }
+});

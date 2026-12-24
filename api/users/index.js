@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
       const wantAll = req.query && req.query.all === '1' && await isPlatformAdmin(session.userId);
       let pq = supabase
         .from('direct_profiles')
-        .select('id, tenant_id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_clientes, portals_direct, first_name, last_name, contact_email, phone, vault_pending, recov_pub, vault_transfer_ct, companies_direct, created_at')
+        .select('id, tenant_id, role, access_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_condominio, access_clientes, portals_direct, first_name, last_name, contact_email, phone, vault_pending, recov_pub, vault_transfer_ct, companies_direct, created_at')
         .order('created_at');
       if (!wantAll) pq = pq.eq('tenant_id', session.tenantId);
       const { data: profiles } = await pq;
@@ -83,6 +83,7 @@ module.exports = async (req, res) => {
         access_estados: p.access_estados === true,
         access_mora: p.access_mora === true,
         access_cobros: p.access_cobros === true,
+        access_condominio: p.access_condominio === true,
         access_clientes: p.access_clientes !== false,
         portals_direct: p.portals_direct,
         companies_direct: Array.isArray(p.companies_direct) ? p.companies_direct : null,
@@ -96,7 +97,7 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === 'POST') {
-      const { username, password, role, access_direct, portals_direct, companies_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, userSalt, vaultKeyIv, vaultKeyCt } = req.body || {};
+      const { username, password, role, access_direct, portals_direct, companies_direct, access_cami, access_nala, access_nomina, access_ir2, access_estimacion, access_estados, access_mora, access_cobros, access_condominio, userSalt, vaultKeyIv, vaultKeyCt } = req.body || {};
       if (!username || !password) return res.status(400).json({ error: 'Usuario y contraseña requeridos' });
       const email = username.toLowerCase().trim() + '@direct.local';
       let contact; try { contact = parseContact(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
@@ -129,6 +130,7 @@ module.exports = async (req, res) => {
         access_estados: access_estados === true,
         access_mora: access_mora === true,
         access_cobros: access_cobros === true,
+        access_condominio: access_condominio === true,
         // Client records are isolated by the tenant, not by a module checkbox.
         access_clientes: true,
         portals_direct: portals_direct || ['dgii', 'tss', 'trabajo', 'sirla', 'carnet', 'azul'],

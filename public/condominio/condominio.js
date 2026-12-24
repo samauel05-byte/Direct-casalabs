@@ -88,11 +88,27 @@
   }
   const views = {};
 
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  function barChart(m) {
+    const W = 560; const H = 190; const pl = 8; const pb = 22; const pt = 8; const max = Math.max(1, ...m.flatMap(x => [x.billed, x.collected, x.expenses]));
+    const gw = (W - pl) / m.length; const bw = Math.min(22, gw / 4); const ih = H - pb - pt;
+    const col = ['#0ea5b7', '#15924a', '#f59e0b'];
+    const bars = m.map((x, i) => [x.billed, x.collected, x.expenses].map((v, j) => { const h = Math.max(v > 0 ? 2 : 0, v / max * ih); return `<rect x="${(pl + i * gw + gw / 2 + (j - 1.5) * (bw + 3)).toFixed(1)}" y="${(pt + ih - h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" fill="${col[j]}"><title>${['Facturado', 'Cobrado', 'Gastos'][j]}: ${money(v)}</title></rect>`; }).join('') + `<text x="${(pl + i * gw + gw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${MES[Number(x.month.slice(5)) - 1]}</text>`).join('');
+    return `<div class="legend"><span><i style="background:${col[0]}"></i>Facturado</span><span><i style="background:${col[1]}"></i>Cobrado</span><span><i style="background:${col[2]}"></i>Gastos</span></div><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Facturado, cobrado y gastos de los últimos 6 meses"><line x1="${pl}" x2="${W}" y1="${pt + ih}" y2="${pt + ih}" stroke="currentColor" opacity=".15"/>${bars}</svg>`;
+  }
+  const ring = pct => { const r = 44; const c = 2 * Math.PI * r; const v = pct === null ? 0 : pct; return `<div class="ring"><svg width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="9"/><circle cx="52" cy="52" r="${r}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}"/></svg><b>${pct === null ? '—' : pct + '%'}<small>cobrado</small></b></div>`; };
   views.resumen = async c => {
     const d = await api('GET', `condos/${cid()}/dashboard`);
-    const k = (l, v, bad) => `<div class="kpi${bad ? ' bad' : ''}"><span>${l}</span><b>${v}</b></div>`;
-    c.innerHTML = `<div class="kpis">${k('Unidades activas', d.units)}${k('Facturado este mes', money(d.billed_month))}${k('Cobrado este mes', money(d.collected_month))}${k('Por cobrar', money(d.receivable))}${k('Vencido', money(d.overdue), d.overdue > 0)}${k('Propietarios morosos', d.morosos, d.morosos > 0)}${k('Gastos del mes', money(d.expenses_month))}${k('Solicitudes abiertas', d.open_requests)}</div>
-      <div class="card"><h3>${esc(st.condo.name)}</h3><p class="note">${esc([st.condo.rnc && 'RNC ' + st.condo.rnc, st.condo.address, st.condo.contact].filter(Boolean).join(' · ') || 'Sin datos de contacto')}<br>Cuota base ${money(st.condo.default_fee)} · vence el día ${st.condo.due_day} de cada mes · moneda ${esc(st.condo.currency)}</p></div>`;
+    const k = (ic, l, v, color, bad) => `<div class="kpi${bad ? ' bad' : ''}" style="--c:${color}"><span class="ic">${ic}</span><span>${l}</span><b>${v}</b></div>`;
+    const maxCat = Math.max(1, ...d.expense_by_category.map(x => x.amount)); const maxDebt = Math.max(1, ...d.top_debtors.map(x => x.overdue_amount));
+    const cs = st.condo;
+    c.innerHTML = `<div class="hero">${ring(d.collection_rate)}<div><h2>${esc(cs.name)}</h2><p>${esc([cs.rnc && 'RNC ' + cs.rnc, cs.address, cs.contact].filter(Boolean).join(' · ') || 'Completa los datos con «Editar»')}</p><div class="chips"><span class="chip">${d.units} unidades</span><span class="chip">Cuota base ${money(cs.default_fee)}</span><span class="chip">Vence el día ${cs.due_day}</span><span class="chip">${esc(cs.currency)}</span></div></div></div>
+      <div class="kpis">${k('🧾', 'Facturado este mes', money(d.billed_month), '#0ea5b7')}${k('💵', 'Cobrado este mes', money(d.collected_month), '#15924a')}${k('📥', 'Por cobrar', money(d.receivable), '#6366f1')}${k('⚠️', 'Vencido', money(d.overdue), '#dc2626', d.overdue > 0)}${k('👥', 'Propietarios morosos', d.morosos, '#f97316', d.morosos > 0)}${k('🧰', 'Gastos del mes', money(d.expenses_month), '#f59e0b')}${k('🛠️', 'Solicitudes abiertas', d.open_requests, '#8b5cf6')}</div>
+      <div class="cols"><div class="card"><h3>Últimos 6 meses</h3>${barChart(d.monthly)}</div>
+      <div class="card"><h3>Mayores deudas vencidas</h3>${d.top_debtors.map(x => `<div class="rowbar bad"><div class="t"><span><b>${esc(x.code)}</b> ${esc(x.owner_name || '')}</span><b>${money(x.overdue_amount)}</b></div><div class="b"><i style="width:${(x.overdue_amount / maxDebt * 100).toFixed(0)}%"></i></div></div>`).join('') || '<p class="note">Nadie tiene deuda vencida. 🎉</p>'}</div></div>
+      <div class="cols"><div class="card"><h3>Gastos del año por categoría</h3>${d.expense_by_category.map(x => `<div class="rowbar"><div class="t"><span>${esc(x.category)}</span><b>${money(x.amount)}</b></div><div class="b"><i style="width:${(x.amount / maxCat * 100).toFixed(0)}%"></i></div></div>`).join('') || '<p class="note">Aún no hay gastos este año.</p>'}</div>
+      <div class="card"><h3>Próximas reservas</h3><ul class="list">${d.upcoming_bookings.map(r => `<li><span>${esc(r.day)} · ${esc(r.start_time)}–${esc(r.end_time)}</span><b>${esc(r.area)}${r.unit ? ' · ' + esc(r.unit) : ''}</b></li>`).join('') || '<li class="note">Sin reservas próximas.</li>'}</ul>
+      <h3 style="margin-top:14px">Solicitudes abiertas</h3><ul class="list">${d.recent_requests.map(r => `<li><span>${esc(r.title)}${r.unit ? ' · ' + esc(r.unit) : ''}</span><span class="tag ${r.priority === 'alta' ? 'bad' : ''}">${esc(r.state.replace('_', ' '))}</span></li>`).join('') || '<li class="note">Ninguna pendiente.</li>'}</ul></div></div>`;
   };
 
   // ── Unidades ────────────────────────────────────────────────────────────

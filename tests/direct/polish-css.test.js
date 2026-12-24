@@ -100,7 +100,7 @@ test('Clientes: tiene un botón claro «← Volver a portales» (antes solo hab�
 
 test('Accesos: hoja direct-home.css enlazada, grupos con color (data-g) y columnas parejas sin tarjeta huérfana', () => {
   const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.ok(idx.includes('<link rel="stylesheet" href="/css/direct-home.css?v=1">'));
+  assert.ok(idx.includes('<link rel="stylesheet" href="/css/direct-home.css?v=3">'));
   for (const t of ["sec.dataset.g=", "grid.style.setProperty('--cols'", 'Math.ceil(groupKeys.length/2)']) assert.ok(idx.includes(t), t);
   const css = fs.readFileSync(path.join(root, 'css/direct-home.css'), 'utf8');
   for (const t of ['.home-group[data-g="gob"]', '.home-group[data-g="tools"]', 'repeat(var(--cols, 8)', '#portals-main .p-card:hover', '.dx-alert']) assert.ok(css.includes(t), t);

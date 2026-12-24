@@ -80,3 +80,9 @@ test('validaciones se rechazan antes de tocar la base', async () => {
   const r2 = await call(h, { method: 'POST', route: 'condos', body: { name: 'Torre Azul', due_day: 40 } });
   assert.equal(r2.code, 400);
 });
+
+test('monthKeys y series: últimos meses y totales por mes', () => {
+  assert.deepEqual(calc.monthKeys(3, new Date('2026-01-15T00:00:00Z')), ['2025-11', '2025-12', '2026-01']);
+  const s = calc.series(['2026-01', '2026-02'], [{ period: '202601', amount: 100 }, { period: '202602', amount: 50 }], [{ paid_at: '2026-01-10', amount: 30 }, { paid_at: '2026-02-03', amount: 20 }], [{ spent_at: '2026-02-20', amount: 7 }]);
+  assert.deepEqual(s, [{ month: '2026-01', billed: 100, collected: 30, expenses: 0 }, { month: '2026-02', billed: 50, collected: 20, expenses: 7 }]);
+});

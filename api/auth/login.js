@@ -22,6 +22,7 @@ function profileResponse(profile, defaultPortals, extra = {}) {
     access_estados: profile.access_estados === true,
     access_mora: profile.access_mora === true,
     access_cobros: profile.access_cobros === true,
+    access_condominio: profile.access_condominio === true,
     access_clientes: profile.access_clientes !== false,
     portals: profile.portals_direct || defaultPortals,
     userSalt: profile.user_key_salt,

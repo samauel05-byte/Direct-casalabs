@@ -14,6 +14,7 @@
     "test:estados": "node --test tests/estados/unit.test.js tests/estados/statements.test.js tests/estados/flow.test.js",
     "test:licenses": "node --test --test-concurrency=1 tests/licenses/flow.test.js tests/licenses/paypal.test.js",
     "test:cobros": "node --test tests/cobros/unit.test.js tests/cobros/plans.test.js tests/cobros/inbox.test.js tests/cobros/groups.test.js tests/cobros/outbox.test.js tests/cobros/repeats.test.js tests/cobros/dashboard.test.js tests/licenses/bypass.test.js",
+    "test:condominio": "node --test tests/condominio/unit.test.js",
     "test:mora": "node --test tests/mora/engine.test.js tests/mora/plantilla.test.js"
   },
   "dependencies": {

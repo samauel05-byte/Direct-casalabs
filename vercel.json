@@ -10,6 +10,7 @@
     { "source": "/api/nomina/:path*", "destination": "/api/nomina?route=:path*" },
     { "source": "/api/cobros/:path*", "destination": "/api/cobros?route=:path*" },
     { "source": "/api/calendario/:path*", "destination": "/api/calendario?route=:path*" },
+    { "source": "/api/condominio/:path*", "destination": "/api/condominio?route=:path*" },
     { "source": "/api/estados/:path*", "destination": "/api/estados?route=:path*" },
     { "source": "/api/monitor/:path*", "destination": "/api/monitor?route=:path*" },
     { "source": "/api/ai/:path*", "destination": "/api/ai?route=:path*" },

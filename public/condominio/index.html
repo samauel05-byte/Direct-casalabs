@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>(function(){var p='light';try{p=localStorage.getItem('direct_theme')||'light'}catch(e){}var t=p==='light'||p==='dark'?p:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t);})();</script>
+<link rel="stylesheet" href="/css/mobile-base.css">
+<title>Condominios</title>
+<link rel="stylesheet" href="/condominio/condominio.css">
+<link rel="icon" href="/favicon.ico">
+</head>
+<body>
+<header class="hdr">
+  <button class="btn" onclick="CD.goBack()" title="Volver a Accesos">‹ Accesos</button>
+  <h1>Condominios</h1>
+  <select id="condo-sel" aria-label="Condominio"></select>
+  <button class="btn" id="condo-new">+ Condominio</button>
+  <button class="btn" id="condo-edit" hidden>Editar</button>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<main class="wrap" id="content"><div class="empty">Cargando…</div></main>
+<div id="toasts" aria-live="polite"></div>
+<script src="/condominio/condominio.js"></script>
+<script src="/js/update-notice.js" defer></script>
+</body>
+</html>

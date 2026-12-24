@@ -637,6 +637,16 @@ Módulo de Direct para gestionar clientes, cobros, recordatorios de pago y promo
 - **Limitaciones:** WhatsApp fuera de la ventana de 24 h exige plantillas aprobadas por Meta (no incluidas); el cobro ocurre en el enlace de pago externo (Azul, CardNET, Fygaro, PayPal): el sistema registra y recuerda, **no procesa pagos**; los envíos masivos van sin cola (lotes de 5, máximo 150 destinatarios por campaña); la baja es manual (cuando el cliente responde BAJA se pulsa «baja»), un enlace de baja automático requeriría una ruta pública.
 - **Pruebas:** `npm run test:cobros`.
 
+## Condominios (administración de varios condominios · «Otros accesos»)
+
+Módulo de Direct para administrar condominios de clientes. Aparece como la tarjeta **Condominios** en «Otros accesos»; entra el administrador o quien tenga la casilla «Condominios» en *Usuarios* (`direct_profiles.access_condominio`, migración `202612240001_condominio.sql`, que también crea las tablas `cd_*`). Solo administración: los propietarios no tienen acceso (portal de propietarios, pagos en línea y cobro de mora automático quedan para una próxima versión).
+
+- **Pantalla:** `public/condominio/index.html` + `condominio.js` + `condominio.css` (pestaña propia, mismo token de Direct que Estados/Nómina). Selector de condominio arriba (**+ Condominio**, **Editar**: RNC, dirección, moneda DOP/US$, día de vencimiento 1–28, cuota base y áreas reservables). Pestañas: **Resumen** (unidades, facturado y cobrado del mes, por cobrar, vencido, morosos, gastos del mes, solicitudes abiertas), **Propietarios y unidades** (alta, edición e **importación pegando desde Excel**: código; propietario; correo; teléfono; cuota), **Cuotas y cobros** (generar las cuotas del mes de todas las unidades —no duplica—, registrar pagos con recibo numerado, cargos extra/recargos/créditos, estado de cuenta imprimible por unidad, antigüedad del saldo y CSV), **Gastos** (por categoría, proveedor, RNC y NCF; CSV), **Presupuesto** (anual por categoría contra el gasto real), **Avisos y actas** (imprimibles), **Solicitudes** (mantenimiento con prioridad y estado) y **Reservas** (áreas comunes; rechaza horarios que se cruzan).
+- **API:** `api/condominio.js` (una sola función; `vercel.json` reescribe `/api/condominio/<ruta>`), lógica en `lib/condominio/api.js`, contexto/permisos en `context.js` y cálculos puros en `lib/condominio/calc.js` (pagos aplicados a la deuda más antigua primero, antigüedad 0–30/31–60/61–90/+90, presupuesto vs real). Todo se filtra por firma (`tenant_id`); nada se borra (los registros se **anulan**) y las tablas tienen RLS cerrada (solo el servidor con service role).
+- **Pruebas:** `npm run test:condominio` (cálculos, permisos 401/403, rutas y validaciones).
+
+---
+
 ## Estructura del proyecto
 
 ```
@@ -648,6 +658,7 @@ SERP/
 │   ├── index.html         — App Direct (HTML + CSS + JS)
 │   ├── js/                — direct-extras (inicio, historial, tarjetas, permisos)
 │   ├── cobros/            — Cobros (clientes, recordatorios y promociones; restringido)
+│   ├── condominio/        — Condominios (cuotas, gastos, unidades, avisos, reservas)
 │   ├── nala/              — App NALA (módulos + asistente)
 │   └── nomina/            — App Nómina (empleados, columnas, períodos)
 ├── worker.js              — Relay Cloudflare Worker de los portales
@@ -691,6 +702,7 @@ Cada cliente que compra Direct es una **firma (tenant)** propia, aislada de las 
 npm run test:direct   # app Direct + relay (worker.js)
 npm run test:nala     # flujo fiscal NALA (unit + UI)
 npm run test:licenses # licencias y alta de firmas (stack local)
+npm run test:condominio # módulo Condominios
 ```
 
 ---

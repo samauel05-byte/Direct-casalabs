@@ -637,6 +637,8 @@ Módulo de Direct para gestionar clientes, cobros, recordatorios de pago y promo
 - **Limitaciones:** WhatsApp fuera de la ventana de 24 h exige plantillas aprobadas por Meta (no incluidas); el cobro ocurre en el enlace de pago externo (Azul, CardNET, Fygaro, PayPal): el sistema registra y recuerda, **no procesa pagos**; los envíos masivos van sin cola (lotes de 5, máximo 150 destinatarios por campaña); la baja es manual (cuando el cliente responde BAJA se pulsa «baja»), un enlace de baja automático requeriría una ruta pública.
 - **Pruebas:** `npm run test:cobros`.
 
+**Accesos en una sola pantalla (escritorio):** `public/css/direct-home.css` (bloques `@media (min-width:1000px)` y, para alturas ≤ 780 px, una versión más compacta) reparte los grupos en una cuadrícula de 12 columnas: gubernamentales a todo el ancho, bancarios (3) + otros accesos (9) lado a lado y herramientas contables en una fila (`--cols` = nº de tarjetas hasta 10 en `public/index.html`). En móvil/tablet no cambia.
+
 ## Condominios (administración de varios condominios · «Otros accesos»)
 
 Módulo de Direct para administrar condominios de clientes. Aparece como la tarjeta **Condominios** en «Otros accesos»; entra el administrador o quien tenga la casilla «Condominios» en *Usuarios* (`direct_profiles.access_condominio`, migración `202612240001_condominio.sql`, que también crea las tablas `cd_*`). Solo administración: los propietarios no tienen acceso (portal de propietarios, pagos en línea y cobro de mora automático quedan para una próxima versión).

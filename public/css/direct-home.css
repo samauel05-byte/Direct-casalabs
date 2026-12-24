@@ -45,3 +45,43 @@
   #portals-main .p-logo { width: 46px; height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { #portals-main .p-card { transition: none; } #portals-main .p-card:hover { transform: none; } }
+
+/* Escritorio: todo Accesos cabe en una sola pantalla (sin desplazarse). Gubernamentales a todo el ancho,
+   bancarios y otros accesos lado a lado, y las herramientas contables en una sola fila. */
+@media (min-width: 1000px) {
+  #portals-main { max-width: 1520px; padding: 14px 24px 18px; }
+  #portals-main .page-head { padding: 12px 22px; border-radius: 18px; margin-bottom: 10px; }
+  #portals-main .page-head h1 { font-size: 24px; letter-spacing: -.5px; margin: 0; }
+  #portals-main .page-head p { font-size: 12.5px; }
+  #portals-main #home-search { height: 42px; border-radius: 13px; font-size: 14px; }
+  #portals-main .dx-alert { padding: 10px 16px; margin-bottom: 10px; border-radius: 14px; }
+  #portals-main #home-groups { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+  #portals-main .home-group, #portals-main .home-group-sm { grid-column: 1 / -1; padding: 12px 16px 14px; border-radius: 18px; }
+  #portals-main .home-group[data-g="banco"] { grid-column: span 3; }
+  #portals-main .home-group[data-g="otros"] { grid-column: span 9; }
+  #portals-main .home-group::before { height: 4px; }
+  #portals-main .home-group .sect-label { margin: 0 0 9px; font-size: 11px; }
+  #portals-main .home-group .sect-label::before { height: 14px; }
+  #portals-main .home-group .portal-grid,
+  #portals-main .home-group-sm .portal-grid { gap: 10px; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); }
+  #portals-main .home-group[data-g="banco"] .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #portals-main .home-group .p-card, #portals-main .home-group-sm .p-card { min-height: 92px; padding: 9px 6px 8px; gap: 5px; border-radius: 15px; }
+  #portals-main .home-group .p-logo, #portals-main .home-group-sm .p-logo { width: 40px; height: 40px; border-radius: 12px; }
+  #portals-main .home-group .p-name { font-size: 12.5px; }
+  #portals-main .home-group .p-count { font-size: 10px; padding: 1px 8px; margin-top: 2px; }
+}
+/* Pantallas bajas (portátiles): un poco más compacto todavía para que no haga falta desplazarse. */
+@media (min-width: 1000px) and (max-height: 780px) {
+  #portals-main { padding-top: 8px; padding-bottom: 8px; }
+  #portals-main .page-head { padding: 7px 18px; margin-bottom: 7px; }
+  #portals-main .page-head p { display: none; }
+  #portals-main .page-head h1 { font-size: 20px; }
+  #portals-main #home-search { height: 36px; }
+  #portals-main #home-search + * , #portals-main > div:nth-of-type(2) > div { margin-bottom: 8px !important; }
+  #portals-main #home-groups { gap: 8px; }
+  #portals-main .home-group, #portals-main .home-group-sm { padding: 8px 14px 10px; }
+  #portals-main .home-group .sect-label { margin-bottom: 6px; }
+  #portals-main .home-group .p-card, #portals-main .home-group-sm .p-card { min-height: 76px; padding: 6px 4px 6px; gap: 3px; }
+  #portals-main .home-group .p-logo, #portals-main .home-group-sm .p-logo { width: 32px; height: 32px; border-radius: 10px; }
+  #portals-main .home-group .portal-grid { gap: 8px; }
+}

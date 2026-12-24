@@ -33,6 +33,17 @@ test('trialReply arma el borrador con el enlace y el teléfono', () => {
   assert.match(d.body, /https:\/\/prueba\.test\/x/); assert.match(d.body, /809-555-0000/); assert.equal(d.subject, 'Re: ToPo-CaSa');
   assert.match(L.trialReply({ from_email: 'a@b.com' }, {}).body, /Pegue aquí el enlace/);
 });
+test('trialReply según el producto: Nexo y Direct ofrecen demo (no el enlace de ToPo-CaSa) y un buzón genérico no se saluda por nombre', () => {
+  assert.equal(L.replyOffer({ subject: 'Re: ¿Cómo sabe hoy quién tiene cada tarea en su equipo?' }), 'nexo');
+  assert.equal(L.replyOffer({ subject: 'Re: Nexo: que nada se quede pendiente en el equipo de X' }), 'nexo');
+  assert.equal(L.replyOffer({ subject: 'Re: ¿Cuánto tiempo pierde entrando a los portales de sus clientes?' }), 'direct');
+  assert.equal(L.replyOffer({ subject: 'Re: ToPo-CaSa' }), 'topografia');
+  const n = L.trialReply({ from_name: 'info', from_email: 'info@x.com', subject: 'Re: ¿Cómo sabe hoy quién tiene cada tarea en su equipo?' }, { link: 'https://topocasa.vercel.app', phone: '809-555-0000' });
+  assert.equal(n.offer, 'nexo'); assert.match(n.body, /^Hola, buenas tardes,/); assert.match(n.body, /Nexo/); assert.match(n.body, /demostraci[oó]n breve/); assert.match(n.body, /809-555-0000/);
+  assert.doesNotMatch(n.body, /topocasa|ToPo-CaSa/);
+  const d = L.trialReply({ from_name: 'Ana Pérez', subject: 'Re: Direct: las credenciales y el flujo fiscal' }, {});
+  assert.equal(d.offer, 'direct'); assert.match(d.body, /^Hola Ana Pérez,/); assert.match(d.body, /606 y 607/);
+});
 test('parse lee un correo real (mailparser)', async () => {
   const raw = Buffer.from('From: "Werner" <w@agrim.com>\r\nTo: info@casalabs.com.do\r\nSubject: Re: promo\r\nMessage-ID: <abc@x>\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nMe interesa\r\n');
   const m = await I.parse(raw);

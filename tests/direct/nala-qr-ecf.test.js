@@ -79,3 +79,29 @@ test('documentQr: sin QR válido → 400; con QR lo guarda en el documento y enc
   assert.equal(calls.updates[0].table, 'nala_documents'); assert.equal(calls.updates[0].p.qr[0].params.encf, 'E310000000123');
   assert.equal(calls.jobs[0].kind, 'revalidate'); assert.equal(calls.events[0].action, 'qr_applied');
 });
+
+// Foto SOLO del código QR: el comprobante se crea con lo que dice el QR (sin IA).
+test('QR grande (foto solo del QR) → solo:true; QR pequeño dentro de una factura → no', () => {
+  const r = qr.sanitize([{ page: 1, text: url(), ratio: 0.4 }, { page: 2, text: url({ encf: 'E310000000124' }), ratio: 0.02 }, { page: 3, text: url({ encf: 'E310000000125' }) }]);
+  assert.equal(r[0].solo, true); assert.equal(r[1].solo, undefined); assert.equal(r[2].solo, undefined);
+});
+test('soloRange: exige que TODAS las páginas del rango sean fotos solo-QR', () => {
+  const a = qr.sanitize([{ page: 1, text: url(), ratio: 0.5 }, { page: 2, text: url({ encf: 'E310000000124' }), ratio: 0.5 }]);
+  assert.equal(qr.soloRange(a, 1, 2), true); assert.equal(qr.soloRange(a, 1, 3), false);
+  const b = qr.sanitize([{ page: 1, text: url(), ratio: 0.5 }, { page: 2, text: url({ encf: 'E310000000124' }), ratio: 0.01 }]);
+  assert.equal(qr.soloRange(b, 1, 2), false); assert.equal(qr.soloRange([], 1, 1), false); assert.equal(qr.soloRange(undefined, 1, 1), false);
+});
+test('toRawInvoices: NCF, fecha, total y RNC del QR; ITBIS y base sugeridos al 18 % solo en e-CF gravados', () => {
+  const [g] = qr.toRawInvoices(qr.sanitize([{ page: 1, text: url({ montototal: '1180.00' }), ratio: 0.5 }]), 1);
+  assert.equal(g.ncf, 'E310000000123'); assert.equal(g.fecha_emision, '2026-12-05'); assert.equal(g.total, '1180.00');
+  assert.equal(g.itbis, '180.00'); assert.equal(g.subtotal, '1000.00'); assert.equal(g.emisor.rnc_cedula, '131793916'); assert.equal(g._qr_only, true);
+  const [x] = qr.toRawInvoices(qr.sanitize([{ page: 1, text: url({ encf: 'E440000000007', montototal: '500.00' }), ratio: 0.5 }]), 1);
+  assert.equal(x.itbis, null); assert.equal(x.subtotal, '500.00');
+});
+test('toRawInvoices → toFields: el comprobante queda armado para 606 y 607', () => {
+  const ex = require('../../lib/nala/extractor');
+  const raw = qr.toRawInvoices(qr.sanitize([{ page: 1, text: url({ montototal: '1180.00' }), ratio: 0.5 }]), 1)[0];
+  const f6 = ex.toFields('606', raw, {}).fields; const f7 = ex.toFields('607', raw, {}).fields;
+  assert.equal(f6.ncf, 'E310000000123'); assert.equal(f6.total, '1180.00'); assert.equal(f6.itbis, '180.00'); assert.equal(f6.monto_bienes, '1000.00'); assert.equal(f6.emisor_id, '131793916');
+  assert.equal(f7.monto_facturado, '1000.00'); assert.equal(f7.receptor_id, '101010101');
+});

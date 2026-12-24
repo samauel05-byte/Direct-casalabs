@@ -5,6 +5,12 @@
 (function (root) {
   const MAX_PAGES = 40, MAX_SIDE = 2400, TIMEOUT_MS = 30000;
 
+  // Qué parte de la imagen ocupa el QR (0–1): si es grande, la foto es «solo del QR» y no hay factura que leer con IA.
+  function areaRatio(l, w, h) {
+    try { const pts = [l.topLeftCorner, l.topRightCorner, l.bottomRightCorner, l.bottomLeftCorner]; let a = 0;
+      for (let i = 0; i < 4; i++) { const p = pts[i], q = pts[(i + 1) % 4]; a += p.x * q.y - q.x * p.y; }
+      return Math.max(0, Math.min(1, Math.abs(a) / 2 / (w * h))); } catch (e) { return 0; }
+  }
   function decodeCanvas(canvas) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const tries = [1, 0.5];
@@ -16,7 +22,7 @@
       }
       const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
       const r = root.jsQR(d.data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
-      if (r && r.data) return r.data;
+      if (r && r.data) return { text: r.data, ratio: areaRatio(r.location, c.width, c.height) };
     }
     return null;
   }
@@ -30,8 +36,8 @@
       const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      const text = decodeCanvas(c);
-      return text && isDgii(text) ? [{ page: 1, text }] : [];
+      const q = decodeCanvas(c);
+      return q && isDgii(q.text) ? [{ page: 1, text: q.text, ratio: q.ratio }] : [];
     } finally { URL.revokeObjectURL(url); }
   }
 
@@ -47,8 +53,8 @@
       const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      const text = decodeCanvas(c);
-      if (text && isDgii(text)) out.push({ page: p, text });
+      const q = decodeCanvas(c);
+      if (q && isDgii(q.text)) out.push({ page: p, text: q.text, ratio: q.ratio });
     }
     return out;
   }

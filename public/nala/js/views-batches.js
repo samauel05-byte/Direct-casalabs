@@ -171,6 +171,8 @@
         <label class="f" style="flex:2;min-width:200px"><span>Nombre del lote</span><input id="b-name" maxlength="120" placeholder="Ej. Compras agosto — caja chica"></label></div>`}
       <div class="drop" id="drop" tabindex="0">📎 Arrastre aquí facturas <b>JPG, PNG, PDF o ZIP</b>, o haga clic para elegirlas.<br><small>PDF de varias páginas y varias facturas por página se separan automáticamente. RAR no es compatible: use ZIP.</small></div>
       <input type="file" id="files" multiple accept="${ACCEPT}" hidden>
+      <div class="row" style="gap:10px"><button class="btn" id="qrcam" type="button">📷 Tomar foto del código QR</button><span class="muted">Fotografía solo el QR de la factura electrónica (e-CF): NALA crea el comprobante con el NCF, la fecha, el total y el RNC que dice la DGII. En el celular abre la cámara.</span></div>
+      <input type="file" id="qrcam-file" accept="image/*" capture="environment" hidden>
       ${batch ? '' : `<div class="row" style="gap:10px"><button class="btn" id="xl" type="button">📊 <span id="xl-txt">Subir Excel de ventas (607)</span></button><span class="muted" id="xl-hint">El Excel se carga directo como ventas del 607 de la empresa y el mes de arriba (sin tener que abrir un lote 606).</span></div><input type="file" id="xl-file" accept=".xlsx,.xlsm,.xls,.csv" hidden>`}
       <div id="flist"></div>
       <div class="row"><button class="btn primary" id="go" disabled>${batch ? 'Subir y procesar' : 'Crear lote, subir y procesar'}</button><button class="btn" id="cancel">Cancelar</button></div></div>`;
@@ -225,6 +227,8 @@
     drop.addEventListener('dragleave', () => drop.classList.remove('over'));
     drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); add(e.dataTransfer.files); });
     input.addEventListener('change', () => add(input.files));
+    root.querySelector('#qrcam').addEventListener('click', () => root.querySelector('#qrcam-file').click());
+    root.querySelector('#qrcam-file').addEventListener('change', e => { if (e.target.files.length) add(e.target.files); e.target.value = ''; });
     root.querySelector('#cancel').addEventListener('click', () => NALA.go(batch ? `#/lotes/${batch.id}` : '#/lotes'));
     // Se conserva el lote creado entre reintentos (no se crea uno nuevo cada vez).
     let currentBatch = batch;
